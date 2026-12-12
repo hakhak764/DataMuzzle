@@ -3,6 +3,7 @@
 Handles phone, ID and IBAN formats for the Gulf, Egypt, the Levant and the Maghreb, and Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩ / ۰۱۲۳۴۵۶۷۸۹).
 Person names and places: rule-based layer in names.py (v0.3).
 """
+import os
 import re
 from dataclasses import dataclass
 
@@ -126,6 +127,14 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
             found.append(ent(etype, s, e))
     # names / places come last: numbers and structured IDs keep priority on overlaps
     rule_spans = find_names_locations(norm)
+    if os.environ.get("TAGGER_MODEL"):
+        try:
+            from .tagger import get_tagger
+            from .names import TAGGER_IGNORE
+            rule_spans = rule_spans + [(t, a, b, True) for t, a, b in get_tagger().spans(norm)
+                                       if not all(w.lower() in TAGGER_IGNORE for w in norm[a:b].split())]
+        except Exception:
+            found.append(Entity("UNVERIFIED", 0, 0, ""))   # fail closed: tagger configured but unusable
     if use_llm:
         try:
             llm = llm_entities(norm)

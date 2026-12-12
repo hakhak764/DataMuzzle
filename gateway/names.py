@@ -395,3 +395,11 @@ def _ambiguous_only(span: str) -> bool:
     if len(toks) > 1 and (toks[1] in SURNAMES_AR or toks[1] in ("بن", "بنت", "ابن")):
         return False
     return True
+
+
+# Public entities / common words the learned tagger must not flag on its own (brands, countries, months, days, common nouns).
+TAGGER_IGNORE = ({w.lower() for w in _NOT_NAME_LAT} | _BRANDS_LAT | _NOT_PLACE_AR | _STOP_AR |
+                 set("""january february march april may june july august september october november december monday tuesday wednesday
+                 thursday friday saturday sunday dubai doha riyadh jeddah muscat kuwait abu dhabi lyon marseille bordeaux marrakech casablanca
+                 alger algiers cairo london berlin madrid rome new york america usa uk europe asia africa arab arabie qatar emirates
+                 sahara nord sud est ouest midi lac bloc tower rue avenue de du la le les des et par""".split()))
