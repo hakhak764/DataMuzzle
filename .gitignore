@@ -11,3 +11,6 @@ demo/out/
 
 # trained tagger weights (licences of training data differ) — see docs/18
 *.json.gz
+
+# call-centre demo output (a simulated sample is committed in demo/callcentre/sample)
+demo/callcentre/out/

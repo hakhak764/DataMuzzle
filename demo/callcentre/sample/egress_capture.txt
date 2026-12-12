@@ -1,0 +1,19 @@
+[1] Analyse et compare, étape par étape, deux façons de formuler le script d'accueil pour recueillir le consentement du client avant tout appel de prospection, puis évalue les risques de chacune.
+
+[2] Analyse et compare, étape par étape, trois stratégies pour réduire le temps de traitement moyen sans dégrader la qualité de service, puis évalue les risques.
+
+[3] Analyse et compare, étape par étape, deux politiques de conservation des enregistrements d'appels (courte et longue), puis évalue les risques pour le centre.
+
+[4] Analyse et compare, étape par étape, deux manières de gérer une réclamation répétée sur un prélèvement contesté, puis évalue les risques de chaque approche.
+
+[5] Analyse et compare, étape par étape, un script de relance d'impayé ferme et un script conciliant, puis évalue les risques de réputation.
+
+[6] Analyse et compare, étape par étape, deux méthodes de formation des nouveaux conseillers à la gestion des clients en colère, puis évalue les risques.
+
+[7] Analyse et compare, étape par étape, deux modèles d'escalade vers un superviseur, puis évalue les risques opérationnels.
+
+[8] Analyse et compare, étape par étape, deux façons d'utiliser un assistant IA pour résumer les appels, puis évalue les risques de confidentialité de chacune.
+
+[9] Analyse et compare, étape par étape, deux approches de contrôle qualité des appels (échantillonnage aléatoire ou ciblé), puis évalue les risques.
+
+[10] Analyse et compare, étape par étape, deux plans de continuité en cas de panne du logiciel d'appel, puis évalue les risques.
