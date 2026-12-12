@@ -35,3 +35,19 @@ With the optional Presidio layer (`PII_PRESIDIO=1`, +~130 MB RAM, English model)
 - Fail-closed routing (names unverified without the local-model layer → no external model) and the local-model layer remain the real protection; the local model on the server is still **unmeasured** (`infra/measure-detector.sh`).
 - No Tunisian real-world sample was used. The v4 clean lines include trap words (سعيد, نور, أمل, "Salem"); false alarms on 20 clean lines are a tiny sample.
 - Not done: Portuguese rules; phone numbers written in words in Derja; Arabic names with attached prefixes beyond و/ل/ب/ف.
+
+## v0.7 — names and places that are in no list (shape rules)
+**What changed** (`gateway/names.py`, `_shape_rules`; regex only, **no extra memory, no model**): (1) cue + capitalised name for relations/clients in French/Arabizi ("client X", "m3a X", "3la X", "mta3 X", "Cher X"); (2) Latin place prefixes (Menzel, Oued, Ksour, Cité, Hay…) and residence cues ("sakna fi X", "j'habite à X"); (3) Arabic place prefixes (سيدي، عين، قصر، وادي، بني…) and residence cues ("ساكن في X"); (4) wider kinship/client cues + a name-shaped pair, and "call X" + a bare name; (5) weak shape-only rule: two capitalised words in the middle of non-English text (dropped when the local-model layer is on and does not confirm). English text with ≥2 common English words is skipped, so "New York Times / Machine Learning" is not flagged.
+
+**Protocol.** The old probe's misses were looked at (it was a development aid this round — its numbers are not clean). A **new set, `bench/names_unlisted_v2.txt` (53 PII + 14 clean), was written before any rule change, checked with `check_unlisted.py` and frozen** (`bench/FROZEN_names_v2.sha256`). It is the number to quote. Caveat: written by the same author; 2 of its 86 gold PER/LOC spans still contain a lexicon word.
+
+| Set (rules only) | Before (v0.6) | After (v0.7) |
+|---|---|---|
+| **names_unlisted_v2 (frozen, new)** | 49% · leak 30% (16/53) · FA 1/14 | **76% · leak 9% (5/53)** · FA 1/14 |
+| old probe (looked at its misses → optimistic) | 46% · leak 41% | 77% · leak 13% (5/39) · FA 0/5 |
+| v3 Arabic | 66% · leak 7% · FA 2/40 | 73% · leak 5% (5/111) · FA 2/40 |
+| v2 held-out · v1 · v4 · dev (recall · leak) | 69% · 8% (v0.6 run) / 99% · 0% / 98% · 0% / 99% | 81% · 4% / 99% · 0% / 98% · 0% / 99% |
+| Portuguese | 28% · leak 57% | 85% · leak 7% (2/30) · FA 1/10 (from the capitalised-pair rule; 30 lines, not tuned) |
+| Router labelled set | 88% | 88% |
+
+**Honest reading.** Unlisted-name leakage on the frozen set fell from 30% to 9% of PII sentences; rules still miss bare single names with no cue and Arabic names without a kinship/title cue (e.g. "زكية الخضراوي" in a plain sentence). The shape rule adds false positives (v3: 17 extra spans) — in rules-only mode those lines go to the local model instead of the external one (fail-closed cost, not a leak). Recall on v3 dropped from 76% to 73% only because of the English-skip guard added after English title-case false alarms. Not measured on the server; Presidio and the local-model layer were not re-measured this round.
