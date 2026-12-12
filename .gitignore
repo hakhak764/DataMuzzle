@@ -8,3 +8,6 @@ audit/
 .venv/
 __pycache__/
 demo/out/
+
+# trained tagger weights (licences of training data differ) — see docs/18
+*.json.gz

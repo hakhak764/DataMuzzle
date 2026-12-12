@@ -30,7 +30,7 @@ def sentences(path, sep, min_tokens, split_dot=False):
             if len(sent) >= min_tokens:
                 prev = "O"
                 for k, (w, t) in enumerate(sent):
-                    if t.startswith("I-") and prev != t:
+                    if t.startswith("I-") and prev[2:] != t[2:]:      # an I- tag that does not continue an entity starts one
                         sent[k] = (w, "B-" + t[2:])
                     prev = t
                 yield sent
