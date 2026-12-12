@@ -193,6 +193,7 @@ def find_names_locations(text: str):
 
     # --- v0.6 (Tunisia-first): explicit name cues, kinship cues, surnames, place lexicons ---------------------
     _extra_rules(text, toks, spans)
+    _shape_rules(text, toks, spans)   # v0.7
     # standalone ambiguous first names (common words too) are not evidence on their own
     spans = [x for x in spans if not (x[0] == "PER" and _ambiguous_only(text[x[1]:x[2]]))]
     return spans
@@ -281,6 +282,107 @@ def _extra_rules(text, toks, spans):
         a = m.start() + (1 if text[m.start()] in "وبلف" and text[m.start():m.end()] not in TN_PLACES_AR and
                          text[m.start() + 1:m.end()] in TN_PLACES_AR else 0)
         spans.append(("LOC", a, m.end(), False))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# v0.7: name/place *shape* rules for names that are NOT in any list. No lexicon, no model: a few cue words plus
+# the typographic shape of a name (capital letters, "word + ال-surname", place prefixes). Cheap (regex only).
+# cue-backed spans are strong; pure-shape spans are weak (a local LLM must confirm them when that layer is on).
+# ---------------------------------------------------------------------------------------------------------------
+_BRANDS_LAT = {w.lower() for w in """Microsoft Word Excel Powerpoint Google Windows Linux Mac Macos Docker Kubernetes Python Java Javascript
+Facebook Instagram Whatsapp Youtube Tiktok Linkedin Amazon Apple Android Iphone Telecom Ooredoo Orange Topnet Poste Carthage Sahara
+Tunisie Tunisien Tunisienne France Paris Europe Afrique Algérie Maroc Libye Allemagne Italie Espagne Canada Internet Wifi Index
+B-tree Hash Sql Linux Github Gitlab Excel Teams Zoom Outlook Gmail Paypal Visa Mastercard Ramadan Aïd Noël Covid Etat État
+Banque Centrale Mondiale Nationale Républicain Républic Union Ministère Président République""".split()}
+_PLACE_PFX_LAT = (r"(?:Menzel|Manzel|Ksour|Ksar|Kasr|Oued|Wed|Bir|Ain|Ras|Jebel|Djebel|Hammam|Hammem|Cité|Cite|Hay|Beni|Sidi|Bou|"
+                  r"Dar|Douar|Sakiet|Kalaa|Kelaa|Souk|Zaouia|Haouch|Chott|Gammarth)")
+_RESID_LAT = (r"(?i:sakn[ae]? fi|sak[ie]n fi|saken fi|nesken fi|nous habitons à|j'habite à|habite à|habite au|habite en|"
+              r"r[ée]side à|domicili[ée]e? à|originaire de|natif de|native de|ville de|village de|délégation de|gouvernorat de|"
+              r"[àa] c[ôo]t[ée] de|près de|pres de|vers)")
+_REL_LAT_STRONG = (r"(?i:client|cliente|patient|patiente|coll[eè]gue|voisin|voisine|ami|amie|fr[eè]re|s[oœ]ur|[ée]poux|[ée]pouse|"
+                   r"m[eè]re|p[eè]re|fils|fille|oncle|tante|cousin|cousine|employ[ée]e?|b[ée]n[ée]ficiaire|titulaire|"
+                   r"el client|el clienta|el mouwadhaf|el mouw[a]dhaf|el 3ayel|3ammi|khalti|3amti|khali|jarti|jari|sahbi|sa7bi|"
+                   r"m3a|ma3a|3la|3and|3end|mta3|mt3|m[ae]t[ae]3|ma[aâ]|de la part de|à l'attention de|a l'attention de|"
+                   r"cher|ch[eè]re|dear)")
+_REL_LAT_WEAK = r"(?i:bonjour|bonsoir|salut|avec|chez|merci|pour|salam|ahla|marhba)"
+_RESID_AR = (r"(?:ساكن|ساكنة|ساكنين|نسكن|تسكن|يسكن|تسكن|عايش|عايشة|نعيش|مقيم|مقيمة|قاطن|قاطنة|نخدم|يخدم|تخدم|يعمل|تعمل|"
+             r"نخدمو|مولود|مولودة|متاع|مقرها|مقره)\s+(?:في|ب|بـ|فـ|ف|من|مع)")
+_PLACE_PFX_AR = r"(?:سيدي|بئر|بير|عين|راس|رأس|جبل|حمام|منزل|قصر|قصور|وادي|بني|أولاد|اولاد|دوار|سوق|زاوية|قلعة|الكاف|حي|نهج|شارع)"
+_NOT_PLACE_AR = set("""الدار البيت المدينة القرية الخارج الجنوب الشمال الساحل الغرب الشرق الشركة الإدارة الادارة المكتب الوزارة البنك
+البلاد البلاد تونس فرنسا ألمانيا أوروبا العمل الخدمة الجامعة المدرسة الكلية المعهد المستشفى هنا هناك غادي مكان""".split())
+_REL_AR_EXTRA = (r"(?:خالتي|خالي|عمي|عمتي|عمّي|جدي|جدتي|ابني|ابنتي|مرتي|راجلي|زوجتي|الكليان|الكليانة|الزبون|الزبونة|الحريف|"
+                 r"الحريفة|المريض|المريضة|الموظف|الموظفة|المستفيد|المستفيدة|الجار|الجارة|الصديق|الصديقة|الزميل|الزميلة)")
+_CALL_AR = r"(?:كلم|كلّم|كلمو|كلمي|عيطلي ع|عيط ل|عيط لـ|اتصل ب|اتصلي ب|اسأل|سلّم|سلم|سلملي|بلغ|بلّغ|ابعث ل|ابعثلي)"
+
+
+def _shape_rules(text, toks, spans):
+    low = text.lower()
+    cap_seq = LAT_CAP + r"(?:\s+(?:" + LAT_PARTICLES + r"\s+)?" + LAT_CAP + r"){0,2}"
+
+    def trim(words):
+        keep = []
+        for w in words:
+            if w in _NOT_NAME_LAT or w.lower() in _BRANDS_LAT or w.lower() in CITIES_LAT and not keep and False:
+                break
+            keep.append(w)
+        return keep
+
+    # L1. Latin place prefixes: Menzel Jemil, Oued Ellil, Ksour Essaf, Cité Mahrajène ...
+    for m in re.finditer(r"\b" + _PLACE_PFX_LAT + r"\s+(?:El\s+|Es\s+|Ez\s+|Ed\s+|En\s+)?" + LAT_CAP + r"(?:\s+" + LAT_CAP + r")?", text):
+        words = m.group(0).split()
+        if words[-1].lower() in _BRANDS_LAT or words[-1] in _NOT_NAME_LAT:
+            words = words[:-1]
+        if len(words) >= 2 and not (words[0] in ("Sidi", "Bou", "Dar") and False):
+            spans.append(("LOC", m.start(), m.start() + len(" ".join(words)), True))
+    # L2. residence cue + capitalised place (strong); a single capitalised word that is not a brand/month/country
+    for m in re.finditer(r"\b" + _RESID_LAT + r"\s+(?:(?:la|le|l'|el|les|à|au)\s+)?(" + LAT_CAP + r"(?:\s+" + LAT_CAP + r")?)", text):
+        words = trim(m.group(1).split())
+        if words:
+            a = m.start(1)
+            spans.append(("LOC", a, a + len(" ".join(words)), True))
+    # L3. relation / client cue + capitalised name: "client Fakhri Mnasri", "m3a Fakhri", "3la Racem"
+    for rx, strong in ((_REL_LAT_STRONG, True), (_REL_LAT_WEAK, False)):
+        for m in re.finditer(r"\b" + rx + r"\s+(?:(?:Mr|M\.|Mme|Mlle|Monsieur|Madame|Si|Sidi)\s+)?(" + cap_seq + r")", text):
+            words = trim(m.group(1).split())
+            if words:
+                a = m.start(1)
+                spans.append(("PER", a, a + len(" ".join(words)), strong))
+    # L4. "ya Chiheb," / vocative: ya + Cap handled in _extra_rules; here greeting + Cap + comma
+    # L5. two capitalised words in the middle of a sentence (not the first word, no brand): weak name evidence
+    english = len(re.findall(r"\b(?:the|and|of|how|what|why|is|are|for|with|to|in|on|a|an|vs|between|about)\b", low)) >= 2
+    for m in ([] if english else re.finditer(r"(?<=[a-zà-ÿ0-9,;:)\"'] )(" + LAT_CAP + r"\s+" + LAT_CAP + r")\b", text)):
+        w = m.group(1).split()
+        if any(x in _NOT_NAME_LAT or x.lower() in _BRANDS_LAT or x.lower() in CITIES_LAT for x in w):
+            continue
+        spans.append(("PER", m.start(1), m.end(1), False))
+    # A1. Arabic place prefixes (+1 word, حي/نهج/شارع +up to 2)
+    for m in re.finditer(r"(?<![ء-ي])" + _PLACE_PFX_AR + r"\s+(" + AR_WORD + r")(?:\s+(" + AR_WORD + r"))?", text):
+        w1, w2 = m.group(1), m.group(2)
+        if w1 in _STOP_AR or w1 in _NOT_PLACE_AR or re.fullmatch(r"\d+", w1):
+            continue
+        end = m.end(1)
+        if w2 and m.group(0).split()[0] in ("حي", "نهج", "شارع", "منزل", "حمام", "قصر", "بئر", "عين", "وادي") \
+                and w2 not in _STOP_AR and w2 not in _NOT_PLACE_AR and w2.startswith("ال") is False:
+            pass  # one place word is enough; a second word is covered by AR_LOC_CUES for حي/نهج/شارع
+        spans.append(("LOC", m.start(), end, True))
+    # A2. residence cue + place word (strong): "ساكن في النفيضة", "نخدم في بوفيشة"
+    for m in re.finditer(r"(?<![ء-ي])" + _RESID_AR + r"\s+(" + AR_WORD + r")", text):
+        w = m.group(1)
+        if w in _STOP_AR or w in _NOT_PLACE_AR or w in FIRST_AR:
+            continue
+        spans.append(("LOC", m.start(1), m.end(1), True))
+    # A3. wider kin / client cues + name-shaped pair, and "call X" + a single bare name
+    for m in re.finditer(r"(?<![ء-ي])" + _REL_AR_EXTRA + r"\s+(" + AR_WORD + r"\s+(?:ال" + AR_WORD[1:-1] + r"+|بن\s+" + AR_WORD + r"))", text):
+        first = m.group(1).split()[0]
+        if first in _STOP_AR or first in CITIES_AR or first.startswith("ال"):
+            continue
+        spans.append(("PER", m.start(1), m.end(1), True))
+    for m in re.finditer(r"(?<![ء-ي])" + _CALL_AR + r"\s+(" + AR_WORD + r")(?:\s+(ال" + AR_WORD[1:-1] + r"+))?", text):
+        w = m.group(1)
+        if w in _STOP_AR or w in _NOT_PLACE_AR or w.startswith("ال") or w in CITIES_AR or len(w) < 3:
+            continue
+        end = m.end(2) if m.group(2) and m.group(2) not in _STOP_AR else m.end(1)
+        spans.append(("PER", m.start(1), end, bool(m.group(2))))
 
 
 def _ambiguous_only(span: str) -> bool:

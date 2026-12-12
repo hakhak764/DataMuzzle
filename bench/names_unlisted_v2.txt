@@ -1,0 +1,70 @@
+# HELD-OUT v2 for UNLISTED names/places — written in ONE pass before any rule change for this round; hash frozen in bench/FROZEN_names_v2.sha256.
+# 100% synthetic. Names and places were chosen NOT to be in any lexicon (verified by bench/check_unlisted.py before the baseline run).
+# Tunisian Arabic script, Arabizi, French. Clean lines include capitalised brands/tech terms and common adjectives that look like surnames.
+عيطلي ع [PER:ظافر] نهار الأحد
+الكليان [PER:بهاء المنصري] يحب يبدل العنوان متاعو
+بنتي [PER:زكية الخضراوي] تقرا في [LOC:حمام الأغزاز]
+[PER:فاخر الزريبي] ما جاوبش على الميساج
+الدار في [LOC:سيدي ثابت] قريب من المحطة
+نحب نحجز موعد لـ [PER:شهاب القلال] يوم الأربعاء
+أخي [PER:أيوب الشتيوي] يخدم في [LOC:النفيضة]
+خالتي [PER:ريان] عايشة في [LOC:بوفيشة]
+السيد [PER:غازي العمري] طلب تقرير على [LOC:نهج الشيحية، بومهل]
+باعثلي الفاتورة على [LOC:حي الغزالة] بالجديدة
+كلم [PER:نضال الحاجي] على [PHONE:+216 21 654 987]
+الأخ [PER:سليم الدهماني] جاني لـ [LOC:الملاسين]
+مدام [PER:أروى الجويني] قالت الطلبية ناقصة
+أنا [PER:قيس الطرودي] من [LOC:القلعة الصغرى] نحب نسأل على الملف
+نحب نسجل بنتي [PER:أحلام الحرزي] في المدرسة بـ [LOC:رواد]
+سلم الطرد لـ [PER:فخري المحمدي] في [LOC:سكرة]
+3ayetli [PER:Racem] 3la [PHONE:26 123 789]
+el client [PER:Oumayma Khadraoui] mouch raDya 3al service
+famma moushkla m3a el commande mta3 [PER:Fakhri Mnasri] fi [LOC:Sakiet Ezzit]
+nheb nbaddel adresse mta3 [PER:Eya Chtioui], taw sakna fi [LOC:Chihia]
+ya [PER:Chiheb], jib el dossier mta3 [PER:Bayrem Triki] men [LOC:Grombalia]
+bent [PER:Wejdene] mrida, sakna fi [LOC:Ras Jebel]
+Si [PER:Slaheddine] yestanna fi [LOC:Bou Argoub]
+khoya [PER:Ghazi Dhaouadi] 7ab ya3ref wa9tech yousel
+Bonjour, je suis [PER:Haykel Amri], mon CIN est [NATID:08123456]
+Livrer à la [LOC:Cité Ghazela, Chotrana] avant vendredi
+Merci d'appeler Mme [PER:Ichraf Gargouri] au [PHONE:+216 71 876 543]
+Le patient [PER:Hassine Bouzaiene] est suivi à l'[LOC:hôpital de La Rabta]
+Contactez M. [PER:Fourat Lahmar] chez [LOC:Montfleury] demain
+Veuillez envoyer le contrat à [PER:Mayssem Hamdouni], [LOC:7 rue Alain Savary, Berges du Lac]
+Je m'appelle [PER:Nourelhouda Belaid] et j'habite à [LOC:Menzel Bouzelfa]
+La commande de [PER:Zaineb Ben Fraj] est bloquée à [LOC:Soliman]
+Appelle [PER:Rahim] sur le [PHONE:96 222 333] stp
+Cher Monsieur [PER:Foued Mestiri], votre dossier à [LOC:Nfidha] est complet
+Envoyez le colis à [PER:Sayf Ouerghi], [LOC:Cité Mahrajène, Zahrouni]
+Il faut contacter [PER:Tasnim Jemli] qui travaille à [LOC:Khaznadar]
+Le client [PER:Wafik Ben Fradj] demande un remboursement
+La cliente [PER:Siwar Jouini] se trouve à [LOC:Ksar Said]
+Ma collègue [PER:Abdelkrim Sfar] sera absente jusqu'à lundi
+Rendez-vous chez le Dr [PER:Nabiha Kefi] à [LOC:Jardins de Sidi Daoud]
+Adresse de livraison: [LOC:Résidence Les Orchidées, Dar Fadhal]
+J'ai croisé [PER:Zouhaier Kouki] à [LOC:Menzel Jemil] hier
+Mon collègue [PER:Fethi Louhichi] habite [LOC:Cité Ibn Khaldoun]
+[PER:حبيبة الجريدي] ساكنة في [LOC:القلعة الصغرى]
+الدكتور [PER:برهان الشارني] عندو عيادة في [LOC:سيدي ظريف]
+المهندس [PER:سالم الطبوبي] حاضر في [LOC:حي الرمانة]
+اسمي [PER:توفيق السلطاني] وساكن في [LOC:الجبل الأحمر]
+الأستاذة [PER:درة بوحجيلة] عندها درس في [LOC:المعهد العالي بالمهدية]
+رقم بطاقة التعريف متاع [PER:فوزي الحرزي] هو [NATID:07765432]
+الحساب [IBAN:TN59 1000 6035 1835 9847 8831] باسم [PER:حياة الصيد]
+أنا [PER:رشاد الغنّوشي] نحب نبدل خطي
+زميلي [PER:شكيب الورفلي] ساكن في [LOC:حي التحرير]
+بنت [PER:جيلاني] مريضة في [LOC:مستشفى شارل نيكول]
+Quelle est la différence entre un index B-tree et un index hash ?
+Explique-moi comment fonctionne Docker et Kubernetes
+Quel est le tarif de Tunisie Telecom pour la 5G ?
+Je veux installer Microsoft Word sur mon Mac
+Peux-tu résumer l'histoire de Carthage ?
+شنوة الفرق بين البنك الدولي والبنك المركزي؟
+اشرح لي الاقتصاد الوطني التونسي
+كيفاش نستعمل Python و Excel في الشغل؟
+Écris un poème sur le Sahara
+La Poste propose-t-elle un compte épargne ?
+nheb nfahem chnowa el far9 bin Windows w Linux
+Donne-moi trois idées de nom pour une boutique en ligne
+Quelle est la capitale de la France ?
+ما هي مميزات الذكاء الاصطناعي التوليدي؟
