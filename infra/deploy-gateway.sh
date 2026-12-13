@@ -2,13 +2,13 @@
 # Deploys the gateway on the lab server, behind Caddy.
 #   Internet -> Caddy (TLS) -> gateway 127.0.0.1:8080 (keys, PII routing, audit) -> Ollama 127.0.0.1:11434
 # Usage (as root): bash deploy-gateway.sh <client-name>
-#   Optional env: REF=<tag|commit|branch> (default main; pin a reviewed commit in production),
-#                 DOMAIN=<host>, LOCAL_MODEL=<ollama model>
+#   Required env: REF=<tag|commit|branch> (no default; pin a reviewed commit SHA in production)
+#   Optional env: DOMAIN=<host>, LOCAL_MODEL=<ollama model>
 set -euo pipefail
 CLIENT="${1:-demo-client}"
 REPO="https://github.com/hakhak764/private-ai-lab.git"
 APP="/opt/private-ai-lab"
-REF="${REF:-main}"
+REF="${REF:?set REF to the reviewed commit SHA (or tag) to deploy; there is no default}"
 DOMAIN="${DOMAIN:-104-248-193-220.sslip.io}"
 LOCAL_MODEL="${LOCAL_MODEL:-qwen2.5:0.5b}"
 
