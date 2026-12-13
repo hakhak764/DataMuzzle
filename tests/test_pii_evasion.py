@@ -67,3 +67,43 @@ def test_presidio_layer_adds_names_and_fails_closed(monkeypatch):
         raise RuntimeError("model missing")
     monkeypatch.setattr(pl, "presidio_spans", boom)
     assert any(e.type == "UNVERIFIED" for e in detect(text, False, True))     # enabled but broken -> fail closed
+
+
+# ---- red team 2026-12: digit scripts and separators that used to reach the external model -----------------------------------
+
+def _digits(s, zero):
+    return "".join(chr(zero + int(c)) if c.isdigit() else c for c in s)
+
+
+@pytest.mark.parametrize("zero", [0x966, 0x9E6, 0xE50, 0x17E0, 0xF20, 0x7C0], ids=["devanagari", "bengali", "thai", "khmer", "tibetan", "nko"])
+def test_other_unicode_digit_scripts_are_detected(zero):
+    assert detect("Appelle " + _digits("0551234567", zero) + " merci"), "digits in another script slipped through"
+
+
+@pytest.mark.parametrize("phone", ["0551 - 234 - 567", "0551  234  567", "05 51/23 45 67", "0551,234,567", "0551_234_567", "0551|234|567", "0551:234:567"])
+def test_phone_with_unusual_separators_is_detected(phone):
+    assert detect("Appelle " + phone + " merci")
+
+
+@pytest.mark.parametrize("card", ["4111/1111/1111/1111", "4111|1111|1111|1111", "4111 - 1111 - 1111 - 1111"])
+def test_card_with_unusual_separators_is_detected(card):
+    assert any(e.type == "CARD" for e in detect("Carte " + card))
+
+
+def test_redaction_removes_digits_written_in_another_script():
+    text = "Appelle " + _digits("0551234567", 0x966) + " merci"
+    assert _digits("0551234567", 0x966) not in redact(text)[0]
+
+
+@pytest.mark.parametrize("text", ["Revenue 1,234,567,890,128 USD this year", "Scores 1, 2, 3, 4, 5, 6, 7, 8 done", "Time 10:30:45:12:34 elapsed",
+                                  "Meeting at 09:30, 10:15, 11:45 and 14:00", "Prices 1,200 2,300 3,400 4,500 EUR", "rows: 12,45,78,90,11,22,33,44"],
+                         ids=["thousands", "digit-list", "time", "times", "prices", "csv"])
+def test_wider_separators_do_not_flag_ordinary_numbers(text):
+    """Review finding: ',' and ':' only count as separators after an explicit phone prefix, not between arbitrary digits."""
+    assert not detect(text), text
+
+
+def test_offsets_stay_aligned_with_other_script_digits_next_to_arabic_and_zero_width():
+    text = "اتصل بـ ٠٥٥١​" + _digits("234567", 0x966) + " ثم 0551 234 567 شكراً"
+    out = redact(text)[0]
+    assert "[" in out and _digits("234567", 0x966) not in out and "شكراً" in out and "اتصل" in out

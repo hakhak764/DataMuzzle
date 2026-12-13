@@ -26,14 +26,16 @@ _TOKENS = [re.compile(p) for p in (
     r"\b[sr]k_(?:live|test)_[A-Za-z0-9]{16,}",
     r"\beyJ[A-Za-z0-9_\-]{8,}\.eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}",   # JWT
     r"(?i)\bbearer\s+[A-Za-z0-9._~+/=\-]{20,}",
+    r"\bglpat-[A-Za-z0-9_\-]{20,}",                                              # GitLab personal access token
+    r"(?i)\bauthorization[\"']?\s*[:=]\s*[\"']?basic\s+(?=[A-Za-z0-9+/]*[0-9=+/])[A-Za-z0-9+/=]{8,}",   # HTTP Basic header: real base64 (has a digit, = + or /), not the word "authentication"
 )]
 _URL_CRED = re.compile(r"\b[a-z][a-z0-9+.\-]*://[^\s:/@]+:([^\s@/]+)@")          # scheme://user:PASSWORD@host
 _LABEL = re.compile(
     r"(?i)(?:pass(?:word|wd)?|pwd|secret|api[_\- ]?key|apikey|access[_\- ]?key|auth[_\- ]?token|token|"
     r"mot de passe|mdp|clé api|"
-    r"كلمة (?:ال)?(?:مرور|سر)|الرقم السري|مفتاح)\s*(?:is|est|هي|هو|:|=|=>|->|：)\s*[\"'`]?([^\s\"'`,;]{4,})")
+    r"كلمة (?:ال)?(?:مرور|سر)|الرقم السري|مفتاح|(?:ال)?باسورد|(?:ال)?بسورد)[\"'`]?\s*(?:is|est|هي|هو|:|=|=>|->|：)\s*[\"'`]?([^\s\"'`,;]{4,})")
 _LABEL_FILLER = re.compile(   # "mot de passe du serveur est X", "the db password for prod is X": value must look like a secret (digit or symbol)
-    r"(?i)(?:mot de passe|password|passwd|mdp|كلمة (?:ال)?(?:مرور|سر))(?:\s+[\w'’\-]+){1,3}?\s+(?:is|est|:|=)\s*[\"'`]?"
+    r"(?i)(?:mot de passe|password|passwd|mdp|كلمة (?:ال)?(?:مرور|سر)|(?:ال)?باسورد)(?:\s+[\w'’\-]+){1,3}?(?:\s+(?:is|est|هو|هي)|\s*[:=])\s*[\"'`]?(?![a-z][a-z0-9+.\-]*://|/)"
     r"((?=[^\s\"'`,;]*(?:\d|[^\w\s]))[^\s\"'`,;]{6,})")
 _FLAG = re.compile(r"(?<=\s)(?:-p(?=[^\s]*(?:\d|[^\w\s]))([^\s]{6,})|--(?:password|passwd|pwd|token|api-key|secret)[= ]\s*[\"']?([^\s\"']{4,}))")  # mysql -pSECRET, --password X
 _PLACEHOLDER = re.compile(r"(?i)^(?:<.*>|\[.*\]|\{.*\}|\$\{.*|\*+|x+|\.+|your[_\-].*|example.*|changeme|null|none|true|false|string|password|"
