@@ -114,3 +114,29 @@ def test_load_key_creates_private_file_once(tmp_path, monkeypatch):
     k1, k2 = load_key(p), load_key(p)
     assert k1 == k2 and len(k1) == 32
     assert oct(os.stat(tmp_path / "audit.key").st_mode)[-3:] == "600"
+
+
+# ---- regression: the tail window can start inside a multi-byte character -----------------------------------------
+
+def test_append_survives_tail_window_cutting_a_multibyte_char(tmp_path):
+    """_last_line reads the last 8192 bytes. If that window starts in the middle of 'ع' (2 bytes), decoding the whole
+    window as UTF-8 raised UnicodeDecodeError and, since the file no longer grew, every later append failed the same way."""
+    p = tmp_path / "a.jsonl"
+    last = b'{"seq":2,"ts":1,"prev":"p","hash":"h"}\n'
+    head = b'{"a":"' + "ع".encode()                      # the 2nd byte of 'ع' sits at offset 7
+    k = 8192 + 7 - len(head) - len(b'"}\n') - len(last)  # size is chosen so that size - 8192 == 7
+    p.write_bytes(head + b"x" * k + b'"}\n' + last)
+    assert p.stat().st_size - 8192 == 7 and p.read_bytes()[7] & 0xC0 == 0x80
+    AuditLog(p).append(client="عميل")                     # raised UnicodeDecodeError before the fix
+    assert json.loads(p.read_text().splitlines()[-1])["seq"] == 3
+
+
+def test_many_appends_with_arabic_client_name_never_fail(tmp_path):
+    import random
+    rnd = random.Random(7)
+    p = tmp_path / "a.jsonl"
+    log = AuditLog(p, b"k" * 32)
+    for _ in range(400):   # entry sizes vary like real traffic, so the 8192-byte window start keeps moving
+        log.append(client="عميل-الاختبار", reason="x" * rnd.randint(8, 25), pii_types=rnd.sample(["PHONE", "EMAIL", "IBAN", "PER"], rnd.randint(0, 4)),
+                   latency_ms=rnd.randint(5, 99999))
+    assert verify(p, b"k" * 32)[:2] == (True, 400)
