@@ -169,7 +169,7 @@ def test_rate_limit_per_client(tmp_path, monkeypatch):
 
 
 def test_failed_auth_is_logged_and_throttled(tmp_path, monkeypatch):
-    c, h, _, audit = make_app(tmp_path, monkeypatch, env={"AUTH_FAIL_PER_MIN": "3"})
+    c, h, _, audit = make_app(tmp_path, monkeypatch, env={"AUTH_FAIL_PER_MIN": "3", "TRUSTED_PROXIES": "testclient"})  # TestClient's peer name
     bad = {"Authorization": "Bearer nope", "X-Forwarded-For": "203.0.113.9"}
     codes = [c.post("/v1/chat", json={"prompt": "hi"}, headers=bad).status_code for _ in range(5)]
     assert codes[:3] == [401, 401, 401] and codes[3:] == [429, 429]
@@ -274,3 +274,22 @@ def test_frontier_quota_zero_means_unlimited(tmp_path, monkeypatch):
     import gateway.app as m
     m._tokens[("acme", _day())] = 10**9
     assert c.post("/v1/chat", json={"prompt": HARD}, headers=h).json()["route"] == "frontier"
+
+def _bad_codes(c, xffs):
+    return [c.post("/v1/chat", json={"prompt": "hi"}, headers={"Authorization": "Bearer nope", "X-Forwarded-For": x}).status_code for x in xffs]
+
+
+def test_forged_forwarded_for_from_untrusted_peer_is_ignored(tmp_path, monkeypatch):
+    # peer ("testclient") is not a trusted proxy: a new fake address per request must not reset the throttle
+    c, _, _, audit = make_app(tmp_path, monkeypatch, env={"AUTH_FAIL_PER_MIN": "3"})
+    codes = _bad_codes(c, [f"10.9.{i}.1" for i in range(6)])
+    assert codes == [401, 401, 401, 429, 429, 429]
+    assert json.loads(audit.read_text().splitlines()[0])["source_ip"] == "testclient"
+
+
+def test_only_the_proxy_added_forwarded_for_value_counts(tmp_path, monkeypatch):
+    # trusted proxy: the left-most values are client-supplied; the last one is what the proxy appended
+    c, _, _, audit = make_app(tmp_path, monkeypatch, env={"AUTH_FAIL_PER_MIN": "3", "TRUSTED_PROXIES": "testclient"})
+    codes = _bad_codes(c, [f"10.9.{i}.1, 198.51.100.7" for i in range(6)])
+    assert codes == [401, 401, 401, 429, 429, 429]
+    assert json.loads(audit.read_text().splitlines()[0])["source_ip"] == "198.51.100.7"
