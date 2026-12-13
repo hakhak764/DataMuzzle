@@ -19,6 +19,14 @@ def _fold_digits(s: str) -> str:
 
 _SEP = r"[\s.\-/|_·]{0,3}"      # up to 3 separator chars: "0551 - 234 - 567", "4111/1111/1111/1111", "0551_234_567"
 _SEP_P = r"[\s.\-/|_·,:]{0,3}"  # after an explicit phone prefix only, "," and ":" too ("0551,234,567"); elsewhere they are thousands/time/list separators
+# letters typed for digits: "055l234567", "O551234567" (O/o -> 0, I/l -> 1). 1 char -> 1 char; used for the number patterns only
+_LOOKALIKE = re.compile(r"(?<=\d)[OoIl](?=\d)|(?<!\w)[Oo](?=\d{3})")
+
+
+def _fold_lookalikes(s: str) -> str:
+    return _LOOKALIKE.sub(lambda m: "0" if m.group() in "Oo" else "1", s)
+
+
 _CC = r"(?:966|971|974|965|973|968|20|961|962|963|964|212|213|216|218|33|32|34|39|31|49|44|55|351|1)"  # Gulf, Egypt, Levant, Maghreb, + FR/EU/UK/US
 _IBAN_CC = r"(?:SA|AE|QA|KW|BH|OM|EG|LB|JO|IQ|MA|DZ|TN|LY|FR|BE|DE|GB|ES|IT|NL)"
 _NUMWORDS = (r"zero|one|two|three|four|five|six|seven|eight|nine|oh|"
@@ -142,8 +150,9 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
         for i in range(ss, se):
             taken[i] = True
         found.append(ent(etype, ss, se))
+    numtext = _fold_lookalikes(norm)
     for etype, rx in PATTERNS:
-        for m in rx.finditer(norm):
+        for m in rx.finditer(numtext):
             s, e = m.span()
             if any(taken[s:e]):
                 continue

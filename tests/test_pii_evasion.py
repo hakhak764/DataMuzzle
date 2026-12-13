@@ -107,3 +107,14 @@ def test_offsets_stay_aligned_with_other_script_digits_next_to_arabic_and_zero_w
     text = "اتصل بـ ٠٥٥١​" + _digits("234567", 0x966) + " ثم 0551 234 567 شكراً"
     out = redact(text)[0]
     assert "[" in out and _digits("234567", 0x966) not in out and "شكراً" in out and "اتصل" in out
+
+
+@pytest.mark.parametrize("text", ["Appelle 055l234567", "Appelle O551234567", "Appelle 0551 2O4 567", "Appelle 05512l4567"], ids=["l-for-1", "O-for-0-leading", "O-for-0-inside", "l-inside"])
+def test_letter_lookalikes_between_digits_are_detected(text):
+    assert detect(text), text
+
+
+@pytest.mark.parametrize("text", ["Boeing 747 and Airbus A380", "l'an 2024 et O2 mobile", "Il est 3l de lait", "Option 1 or option 2", "Ol 123 is a code"],
+                         ids=["plane", "french", "litres", "option", "code"])
+def test_lookalike_folding_does_not_flag_ordinary_words(text):
+    assert not detect(text), text
