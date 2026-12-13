@@ -3,6 +3,13 @@
 Server user `hakim` (root SSH disabled). Use the DigitalOcean Recovery Console, then `sudo -i`. Run one command at a time.
 Step 0 of each phase is a check; stop and report if it is not as stated.
 
+## Updating an existing deployment (one command)
+After the first deploy, update with the script in the checkout. It never creates a client key and never touches `keys.json`, the audit log or `gateway.env`. It records the running commit, checks out `REF`, reinstalls requirements, restarts, checks `/health` and that a sensitive prompt still routes local, and **rolls back to the recorded commit by itself** if any step fails:
+```
+REF=<full SHA> bash <(curl -fsSL https://raw.githubusercontent.com/hakhak764/private-ai-lab/<full SHA>/infra/update-gateway.sh)
+```
+It does not rewrite the systemd unit or the Caddyfile; if `infra/` changed it prints a note, and then `deploy-gateway.sh` is needed (it mints a new client key). Tested locally with a stand-in `systemctl`: good update, same commit, broken app (rolled back), router that sends PII to frontier (rolled back); not run on the real server.
+
 ## Phase 1 — deploy and MEASURE (frontier stays OFF; no API key anywhere)
 1. Pin the exact reviewed commit (after the PR is merged by the owner):
 ```
@@ -13,7 +20,7 @@ git ls-remote https://github.com/hakhak764/private-ai-lab.git refs/heads/main
 REF=<SHA> bash <(curl -fsSL https://raw.githubusercontent.com/hakhak764/private-ai-lab/<SHA>/infra/deploy-gateway.sh) <client>
 ```
    It prints the client key once and the audit anchor. Save both **off the server**.
-3. Check health (expect `"frontier":"not configured"`):
+3. Check health (expect `{"status":"ok"}`; `/health` is deliberately minimal, configuration is only on authenticated `/v1/status`):
 ```
 curl -s 127.0.0.1:8080/health
 ```
@@ -35,7 +42,7 @@ cd /opt/private-ai-lab && bash infra/measure-detector.sh qwen2.5:0.5b
 ```
 echo 'PII_LLM=1' >> /etc/gateway/gateway.env
 ```
-2. Restart and check `"pii_layer_not_verified"` no longer applies:
+2. Restart and check the service answers, then read the layer state on `/v1/status` (authenticated):
 ```
 systemctl restart gateway && sleep 3 && curl -s 127.0.0.1:8080/health
 ```
