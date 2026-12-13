@@ -49,8 +49,11 @@ PATTERNS = [  # order = priority when spans overlap
     ("CARD", re.compile(r"(?<!\d)(?:\d" + _SEP + r"){12,18}\d(?!\d)")),
     ("RIB", re.compile(r"(?<!\d)(?:\d" + _SEP + r"){19}\d(?!\d)")),
     # phones: international, then local mobile formats
-    ("PHONE", re.compile(r"(?:\+|00)" + _CC + _SEP_P + r"\d(?:" + _SEP_P + r"\d){6,10}(?!\d)")),
+    ("PHONE", re.compile(r"(?:\+|00)" + _CC + r"(?:\s?\(0\))?" + _SEP_P + r"\d(?:" + _SEP_P + r"\d){6,10}(?!\d)")),
     ("PHONE", re.compile(r"(?<!\d)0(?:5\d|1[0125]|[67]" + _SEP_P + r"\d)(?:" + _SEP_P + r"\d){7,8}(?!\d)")),  # SA/AE 05x, EG 01x, MA 06/07
+    ("PHONE", re.compile(r"(?<!\d)\(0\d{2}\)[\s.\-]?\d{3}[\s.\-]?\d{4}(?!\d)")),              # local with bracketed prefix: (055) 123 4567
+    ("PHONE", re.compile(r"(?<![\d+])(?:966|971)5\d{8}(?!\d)")),                              # Gulf mobile written without "+": 966551234567
+    ("PHONE", re.compile(r"(?<![\d+])(?:\+?1[\s.\-])?(?:\(\d{3}\)\s?|\d{3}[\s.\-])\d{3}[\s.\-]\d{4}(?!\d)")),   # US/CA: (415) 555-2671, 415-555-2671
     ("NATID", re.compile(r"(?<!\d)[12]\d{9}(?!\d)")),                     # Saudi national ID / iqama (10)
     ("PHONE", re.compile(r"(?<!\d)(?!(?:19|20)\d\d[-/.]\d\d[-/.]\d\d)[2-9](?:" + _SEP + r"\d){7}(?!\d)")),  # Tunisia 8-digit (also spaced out)
     ("NATID", re.compile(r"(?<!\d)[01]\d{7}(?!\d)")),                     # Tunisia CIN (8)
