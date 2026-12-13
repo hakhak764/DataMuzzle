@@ -51,6 +51,7 @@ systemctl restart gateway && sleep 3 && curl -s 127.0.0.1:8080/health
 read -rs K; curl -s -H "Authorization: Bearer $K" -H 'content-type: application/json' -d '{"prompt":"My name is Hiba, call 0541236887"}' 127.0.0.1:8080/v1/chat; unset K
 ```
    Expect route `local`, never `frontier`.
+   Cost cap: `FRONTIER_DAILY_TOKENS` (default 200000 tokens per client per UTC day; over it, requests are answered locally with reason `frontier_quota_exceeded`; `0` = unlimited) can be changed in `/etc/gateway/gateway.env`. The counter is in memory: a restart resets it, and the check happens before the call, so one request can overshoot.
 4. Frontier (Claude) stays off until the owner adds `ANTHROPIC_API_KEY` to `/etc/gateway/gateway.env` himself, via `read -rs` + `sed`/editor. Claude never receives or uses the key.
 
 ## Phase 3 (optional) — Presidio layer, only after measuring memory (server has 1 GB)

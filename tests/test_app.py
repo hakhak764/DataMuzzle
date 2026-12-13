@@ -253,6 +253,28 @@ def test_egress_ledger_records_what_left_only_for_frontier(tmp_path, monkeypatch
     assert lines[1]["egress"] is None and lines[1]["route"] == "local"
 
 
+def _day():
+    import time
+    return time.strftime("%Y-%m-%d", time.gmtime())
+
+
+def test_frontier_quota_is_on_by_default(tmp_path, monkeypatch):
+    monkeypatch.delenv("FRONTIER_DAILY_TOKENS", raising=False)
+    c, h, _, _ = make_app(tmp_path, monkeypatch, frontier=True)
+    import gateway.app as m
+    assert m.FRONTIER_DAILY_TOKENS == 200000
+    assert c.post("/v1/chat", json={"prompt": HARD}, headers=h).json()["route"] == "frontier"
+    m._tokens[("acme", _day())] = m.FRONTIER_DAILY_TOKENS           # this client has used its whole day
+    r = c.post("/v1/chat", json={"prompt": HARD}, headers=h).json()
+    assert r["route"] == "local" and r["reason"] == "frontier_quota_exceeded"
+
+
+def test_frontier_quota_zero_means_unlimited(tmp_path, monkeypatch):
+    c, h, _, _ = make_app(tmp_path, monkeypatch, frontier=True, env={"FRONTIER_DAILY_TOKENS": "0"})
+    import gateway.app as m
+    m._tokens[("acme", _day())] = 10**9
+    assert c.post("/v1/chat", json={"prompt": HARD}, headers=h).json()["route"] == "frontier"
+
 def _bad_codes(c, xffs):
     return [c.post("/v1/chat", json={"prompt": "hi"}, headers={"Authorization": "Bearer nope", "X-Forwarded-For": x}).status_code for x in xffs]
 
