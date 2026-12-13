@@ -118,3 +118,20 @@ def test_letter_lookalikes_between_digits_are_detected(text):
                          ids=["plane", "french", "litres", "option", "code"])
 def test_lookalike_folding_does_not_flag_ordinary_words(text):
     assert not detect(text), text
+
+
+# --- everyday formats (SEC-012) -------------------------------------------------
+@pytest.mark.parametrize("text", [
+    "(055) 123 4567", "(055) 123-4567", "+966 (0) 55 123 4567", "+33 (0)6 12 34 56 78",
+    "whatsapp 966551234567", "+1 (415) 555-2671", "(415) 555-2671", "415-555-2671", "415.555.2671",
+])
+def test_everyday_phone_formats_are_detected(text):
+    assert detect(f"appelle {text} merci"), text
+
+
+@pytest.mark.parametrize("text", [
+    "version 3.11.4 released", "ip 192.168.100.200", "2024-555-1234 is not a phone? ref", "pages 123-456-789 of 1000",
+    "ratio 415/555/2671", "total 1,234,567 units", "call at 10:30 or 11:45",
+])
+def test_everyday_phone_patterns_do_not_flag_ordinary_text(text):
+    assert not [e for e in detect(text) if e.type == "PHONE"], text

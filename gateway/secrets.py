@@ -31,8 +31,8 @@ _TOKENS = [re.compile(p) for p in (
 )]
 _URL_CRED = re.compile(r"\b[a-z][a-z0-9+.\-]*://[^\s:/@]+:([^\s@/]+)@")          # scheme://user:PASSWORD@host
 _LABEL = re.compile(
-    r"(?i)(?:pass(?:word|wd)?|pwd|secret|api[_\- ]?key|apikey|access[_\- ]?key|auth[_\- ]?token|token|"
-    r"mot de passe|mdp|clé api|"
+    r"(?i)(?:pass(?:word|wd)?|pwd|secret(?:[_\- ]?key)?|api[_\- ]?key|apikey|access[_\- ]?key|auth[_\- ]?token|token|"
+    r"mot de passe|mdp|clé api|senha|contrase[ñn]a|passwort|الرمز السري|"
     r"كلمة (?:ال)?(?:مرور|سر)|الرقم السري|مفتاح|(?:ال)?باسورد|(?:ال)?بسورد)[\"'`]?\s*(?:is|est|هي|هو|:|=|=>|->|：)\s*[\"'`]?([^\s\"'`,;]{4,})")
 _LABEL_FILLER = re.compile(   # "mot de passe du serveur est X", "the db password for prod is X": value must look like a secret (digit or symbol)
     r"(?i)(?:mot de passe|password|passwd|mdp|كلمة (?:ال)?(?:مرور|سر)|(?:ال)?باسورد)(?:\s+[\w'’\-]+){1,3}?(?:\s+(?:is|est|هو|هي)|\s*[:=])\s*[\"'`]?(?![a-z][a-z0-9+.\-]*://|/)"

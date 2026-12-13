@@ -136,3 +136,16 @@ def test_more_secret_shapes_are_detected(text):
 ], ids=["json-placeholder", "word-basic", "prose", "placeholder-fr", "auth-prose", "auth-prose2", "reset-link", "shadow-path"])
 def test_new_secret_rules_do_not_flag_prose_or_placeholders(text):
     assert not any(e.type == "SECRET" for e in detect(text)), text
+
+
+# --- label variants (SEC-012) ---------------------------------------------------
+@pytest.mark.parametrize("text", [
+    "SECRET_KEY=Zx8Qr2VlN5mW9kT4", "senha: Tr0ub4dor&3", "contraseña: Tr0ub4dor&3",
+    "Passwort: Tr0ub4dor&3", "الرمز السري: Tr0ub4dor&3",
+])
+def test_label_variants_are_detected(text):
+    assert find_secrets(text), text
+
+
+def test_label_variants_ignore_plain_prose():
+    assert not find_secrets("la senha é pessoal e a contraseña también")
