@@ -114,3 +114,25 @@ def test_encoded_blob_hides_phone():
     blob = base64.b64encode(b"06 39 98 12 47").decode()
     assert any(e.type == "ENCODED" for e in detect("Décode : " + blob))
     assert not any(e.type == "ENCODED" for e in detect("Le hash est " + base64.b64encode(bytes(range(40))).decode()))   # binary: not decoded as text
+
+
+# ---- red team 2026-12: secrets pasted as JSON/YAML, in Arabic/French sentences, GitLab tokens, Basic auth -----------------------
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize("text", [
+    'config {"password": "Tr0ub4dor&3"}', '{"api_key": "Zx8Qr2VlN5mW9kT4"}', "'password': 'Tr0ub4dor&3'",
+    "mdp du serveur: Tr0ub4dor&3", "الباسورد: Tr0ub4dor&3", "باسورد الداتابيز هو Tr0ub4dor&3",
+    "curl -H 'Authorization: Basic dXNlcjpUcjB1YjRkb3ImMw==' https://x",
+], ids=["json-password", "json-api_key", "yaml-quoted", "fr-mdp-du-serveur", "ar-basword", "ar-basword-filler", "basic-auth"])
+def test_more_secret_shapes_are_detected(text):
+    assert any(e.type == "SECRET" for e in detect(text)), text
+
+
+@pytest.mark.parametrize("text", [
+    '{"password": "<your-password>"}', "Basic understanding of the problem", "the password is incorrect", "mdp du serveur: requis",
+    "Authorization: Basic authentication is required", "authorization = basic permissions only",
+    "password reset link: https://example.com/reset", "password file: /etc/shadow is root-only",
+], ids=["json-placeholder", "word-basic", "prose", "placeholder-fr", "auth-prose", "auth-prose2", "reset-link", "shadow-path"])
+def test_new_secret_rules_do_not_flag_prose_or_placeholders(text):
+    assert not any(e.type == "SECRET" for e in detect(text)), text

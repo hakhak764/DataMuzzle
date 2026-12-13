@@ -1,10 +1,11 @@
 """PII detection & redaction — v0.5 (normalisation + rules + optional local-LLM context layer).
 
-Handles phone, ID and IBAN formats for the Gulf, Egypt, the Levant and the Maghreb, and Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩ / ۰۱۲۳۴۵۶۷۸۹).
+Handles phone, ID and IBAN formats for the Gulf, Egypt, the Levant and the Maghreb, and digits of every Unicode script (Arabic-Indic, Devanagari, Thai, ... folded to ASCII).
 Person names and places: rule-based layer in names.py (v0.3).
 """
 import os
 import re
+import unicodedata
 from dataclasses import dataclass
 
 from .names import find_names_locations
@@ -12,10 +13,12 @@ from .normalize import normalize, to_original
 from .llm_ner import llm_entities
 from .secrets import find_secrets, find_terms
 
-# Arabic-Indic and Eastern Arabic-Indic digits -> ASCII (1 char -> 1 char, so offsets stay valid)
-_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "0123456789" * 2)
+def _fold_digits(s: str) -> str:
+    """Every Unicode decimal digit (Arabic-Indic, Devanagari, Bengali, Thai, Khmer, ...) -> ASCII. 1 char -> 1 char, so offsets stay valid."""
+    return "".join(str(unicodedata.decimal(c)) if c > "\x7f" and c.isdecimal() else c for c in s)
 
-_SEP = r"[\s.\-]?"
+_SEP = r"[\s.\-/|_·]{0,3}"      # up to 3 separator chars: "0551 - 234 - 567", "4111/1111/1111/1111", "0551_234_567"
+_SEP_P = r"[\s.\-/|_·,:]{0,3}"  # after an explicit phone prefix only, "," and ":" too ("0551,234,567"); elsewhere they are thousands/time/list separators
 _CC = r"(?:966|971|974|965|973|968|20|961|962|963|964|212|213|216|218|33|32|34|39|31|49|44|55|351|1)"  # Gulf, Egypt, Levant, Maghreb, + FR/EU/UK/US
 _IBAN_CC = r"(?:SA|AE|QA|KW|BH|OM|EG|LB|JO|IQ|MA|DZ|TN|LY|FR|BE|DE|GB|ES|IT|NL)"
 _NUMWORDS = (r"zero|one|two|three|four|five|six|seven|eight|nine|oh|"
@@ -38,8 +41,8 @@ PATTERNS = [  # order = priority when spans overlap
     ("CARD", re.compile(r"(?<!\d)(?:\d" + _SEP + r"){12,18}\d(?!\d)")),
     ("RIB", re.compile(r"(?<!\d)(?:\d" + _SEP + r"){19}\d(?!\d)")),
     # phones: international, then local mobile formats
-    ("PHONE", re.compile(r"(?:\+|00)" + _CC + _SEP + r"\d(?:" + _SEP + r"\d){6,10}(?!\d)")),
-    ("PHONE", re.compile(r"(?<!\d)0(?:5\d|1[0125]|[67]" + _SEP + r"\d)(?:" + _SEP + r"\d){7,8}(?!\d)")),  # SA/AE 05x, EG 01x, MA 06/07
+    ("PHONE", re.compile(r"(?:\+|00)" + _CC + _SEP_P + r"\d(?:" + _SEP_P + r"\d){6,10}(?!\d)")),
+    ("PHONE", re.compile(r"(?<!\d)0(?:5\d|1[0125]|[67]" + _SEP_P + r"\d)(?:" + _SEP_P + r"\d){7,8}(?!\d)")),  # SA/AE 05x, EG 01x, MA 06/07
     ("NATID", re.compile(r"(?<!\d)[12]\d{9}(?!\d)")),                     # Saudi national ID / iqama (10)
     ("PHONE", re.compile(r"(?<!\d)(?!(?:19|20)\d\d[-/.]\d\d[-/.]\d\d)[2-9](?:" + _SEP + r"\d){7}(?!\d)")),  # Tunisia 8-digit (also spaced out)
     ("NATID", re.compile(r"(?<!\d)[01]\d{7}(?!\d)")),                     # Tunisia CIN (8)
@@ -124,7 +127,7 @@ def _decoded_candidates(norm: str):
 
 def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: list[str] | None = None, _depth: int = 0) -> list[Entity]:
     norm, idx = normalize(text)
-    norm = norm.translate(_DIGITS)
+    norm = _fold_digits(norm)
     taken = [False] * len(norm)
 
     def ent(etype: str, s: int, e: int) -> Entity:
