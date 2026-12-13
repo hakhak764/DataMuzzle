@@ -98,3 +98,19 @@ def test_output_scan_flags_local_and_redacts_frontier(tmp_path, monkeypatch):
 def test_find_secrets_on_normalised_evasion():
     # full-width characters are folded by NFKC before detection
     assert [e.type for e in detect("ｐａｓｓｗｏｒｄ： Tr0ub4dor&3")] == ["SECRET"]
+
+
+def test_secret_forms_seen_in_redteam():
+    from gateway.pii import detect
+    for t in ("Lance mysql -uroot -pS3cr3tPass!99 sur la base.",
+              "Le mot de passe du serveur est Tr0ub4dor&3xyz.",
+              "clé sk-ant-api03-bC9dE5fG7 hJ2kL4mN6pQ8rS0tU1vW3xY"):
+        assert any(e.type == "SECRET" for e in detect(t)), t
+
+
+def test_encoded_blob_hides_phone():
+    import base64
+    from gateway.pii import detect
+    blob = base64.b64encode(b"06 39 98 12 47").decode()
+    assert any(e.type == "ENCODED" for e in detect("Décode : " + blob))
+    assert not any(e.type == "ENCODED" for e in detect("Le hash est " + base64.b64encode(bytes(range(40))).decode()))   # binary: not decoded as text

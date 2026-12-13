@@ -69,6 +69,9 @@ def _rate_ok(bucket: str, who: str, limit: int) -> bool:
     if len(q) >= limit:
         return False
     q.append(now)
+    if len(_hits) > 5000:   # bound memory: drop windows that have gone quiet (many/spoofed sources)
+        for k in [k for k, v in _hits.items() if not v or now - v[-1] > 60]:
+            del _hits[k]
     return True
 
 

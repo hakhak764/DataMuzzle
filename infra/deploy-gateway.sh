@@ -85,6 +85,9 @@ EOF
 # Caddy now forwards everything to the gateway (the gateway does authentication)
 cat > /etc/caddy/Caddyfile <<EOF
 $DOMAIN {
+	request_body {
+		max_size 64KB   # prompts are capped at 8000 chars; refuse bigger bodies before they reach Python
+	}
 	reverse_proxy 127.0.0.1:8080
 
 	log {

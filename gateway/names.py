@@ -347,6 +347,12 @@ def _shape_rules(text, toks, spans):
             if words:
                 a = m.start(1)
                 spans.append(("PER", a, a + len(" ".join(words)), strong))
+    # L3b. same strong cues + ALL-CAPS surname(s): "le client KARIM BENSALAH"
+    for m in re.finditer(r"\b" + _REL_LAT_STRONG + r"\s+(?:(?:Mr|M\.|Mme|Mlle|Monsieur|Madame)\s+)?([A-ZÀ-Ý]{3,}(?:\s+[A-ZÀ-Ý]{3,}){0,2})\b", text):
+        words = [w for w in m.group(1).split() if w.lower() not in _BRANDS_LAT and w not in _NOT_NAME_LAT and w.lower() not in TAGGER_IGNORE]
+        if words:
+            a = m.start(1)
+            spans.append(("PER", a, a + len(m.group(1)), True))
     # L4. "ya Chiheb," / vocative: ya + Cap handled in _extra_rules; here greeting + Cap + comma
     # L5. two capitalised words in the middle of a sentence (not the first word, no brand): weak name evidence
     english = len(re.findall(r"\b(?:the|and|of|how|what|why|is|are|for|with|to|in|on|a|an|vs|between|about)\b", low)) >= 2

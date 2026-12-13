@@ -16,6 +16,7 @@ from pathlib import Path
 _PEM = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)", re.S)
 _TOKENS = [re.compile(p) for p in (
     r"\bsk-ant-[A-Za-z0-9_\-]{20,}",
+    r"\bsk-(?:ant-)?[A-Za-z0-9_\-]{4,}(?:[ \t]+(?=[A-Za-z0-9_\-]*\d)[A-Za-z0-9_\-]{6,}){1,3}",   # key split by spaces
     r"\bsk-(?:proj-)?[A-Za-z0-9_\-]{20,}",
     r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b",
     r"\bgh[pousr]_[A-Za-z0-9]{30,}",
@@ -31,6 +32,10 @@ _LABEL = re.compile(
     r"(?i)(?:pass(?:word|wd)?|pwd|secret|api[_\- ]?key|apikey|access[_\- ]?key|auth[_\- ]?token|token|"
     r"mot de passe|mdp|clé api|"
     r"كلمة (?:ال)?(?:مرور|سر)|الرقم السري|مفتاح)\s*(?:is|est|هي|هو|:|=|=>|->|：)\s*[\"'`]?([^\s\"'`,;]{4,})")
+_LABEL_FILLER = re.compile(   # "mot de passe du serveur est X", "the db password for prod is X": value must look like a secret (digit or symbol)
+    r"(?i)(?:mot de passe|password|passwd|mdp|كلمة (?:ال)?(?:مرور|سر))(?:\s+[\w'’\-]+){1,3}?\s+(?:is|est|:|=)\s*[\"'`]?"
+    r"((?=[^\s\"'`,;]*(?:\d|[^\w\s]))[^\s\"'`,;]{6,})")
+_FLAG = re.compile(r"(?<=\s)(?:-p(?=[^\s]*(?:\d|[^\w\s]))([^\s]{6,})|--(?:password|passwd|pwd|token|api-key|secret)[= ]\s*[\"']?([^\s\"']{4,}))")  # mysql -pSECRET, --password X
 _PLACEHOLDER = re.compile(r"(?i)^(?:<.*>|\[.*\]|\{.*\}|\$\{.*|\*+|x+|\.+|your[_\-].*|example.*|changeme|null|none|true|false|string|password|"
     r"incorrect|wrong|required|invalid|missing|empty|expired|stored|hashed|encrypted|optional|hidden|secure|weak|strong|"
     r"case-sensitive|too|not|the|your|my|a|an|at|least|between|مطلوبة|خاطئة|incorrecte|requis|invalide|expiré)$")
@@ -51,6 +56,12 @@ def find_secrets(text: str) -> list[tuple[str, int, int]]:
     for m in _LABEL.finditer(text):
         if not _PLACEHOLDER.match(m.group(1)):
             spans.append(m.span(1))
+    for m in _LABEL_FILLER.finditer(text):
+        if not _PLACEHOLDER.match(m.group(1)):
+            spans.append(m.span(1))
+    for m in _FLAG.finditer(text):
+        g = 1 if m.group(1) else 2
+        spans.append(m.span(g))
     for m in _ENTROPY_CAND.finditer(text):
         v = m.group()
         # mixed letters+digits, high entropy; plain hex hashes/UUIDs and long words are not flagged
