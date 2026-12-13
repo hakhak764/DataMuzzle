@@ -54,9 +54,10 @@ def _last_line(f) -> str | None:
     while True:
         start = max(0, size - chunk)
         f.seek(start)
-        lines = [ln for ln in f.read(size - start).decode("utf-8").split("\n") if ln.strip()]
+        # split on BYTES: the window may start inside a multi-byte character, so only the last (complete) line is decoded
+        lines = [ln for ln in f.read(size - start).split(b"\n") if ln.strip()]
         if len(lines) >= 2 or start == 0:
-            return lines[-1] if lines else None
+            return lines[-1].decode("utf-8") if lines else None
         chunk *= 4
 
 
