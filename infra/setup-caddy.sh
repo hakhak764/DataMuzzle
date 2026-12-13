@@ -2,6 +2,9 @@
 # Puts Caddy in front of Ollama: HTTPS (auto Let's Encrypt) + API-key check.
 # Ollama stays bound to 127.0.0.1 and is never exposed directly.
 set -euo pipefail
+echo "DEPRECATED: this exposes Ollama directly behind one shared key and BYPASSES the gateway (no PII check, no audit)." >&2
+echo "Use infra/deploy-gateway.sh instead. Continue only if you know why (set ALLOW_LEGACY=1)." >&2
+[ "${ALLOW_LEGACY:-0}" = "1" ] || exit 1
 DOMAIN="104-248-193-220.sslip.io"
 
 apt-get install -yq caddy

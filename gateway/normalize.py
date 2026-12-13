@@ -5,9 +5,12 @@ full-width and presentation-form characters (NFKC), Arabic diacritics and tatwee
 Every output character maps to the index of the original character it came from, so spans found on
 the normalised text can be applied to (and redacted from) the original text.
 """
+import re
 import unicodedata
 
-_STRIP = {chr(c) for c in range(0x064B, 0x0660)} | {"ٰ", "ـ", "­"}
+_STRIP = {chr(c) for c in range(0x064B, 0x0660)} | {"ٰ", "ـ", "­", "\ufe0f", "\u20e3"}   # + emoji variation selector / keycap
+# "K a r i m": four or more single letters separated by single spaces are one word
+_SPACED = re.compile(r"(?<![^\W\d_])[^\W\d_](?: [^\W\d_]){3,}(?![^\W\d_])")
 
 
 def normalize(text: str) -> tuple[str, list[int]]:
@@ -19,7 +22,17 @@ def normalize(text: str) -> tuple[str, list[int]]:
         for c in unicodedata.normalize("NFKC", ch):
             out.append(c)
             idx.append(i)
-    return "".join(out), idx
+    joined = "".join(out)
+    if " " in joined:
+        keep = [True] * len(joined)
+        for m in _SPACED.finditer(joined):
+            for i in range(m.start(), m.end()):
+                if joined[i] == " ":
+                    keep[i] = False
+        if not all(keep):
+            joined = "".join(c for c, k in zip(joined, keep) if k)
+            idx = [x for x, k in zip(idx, keep) if k]
+    return joined, idx
 
 
 def to_original(idx: list[int], s: int, e: int) -> tuple[int, int]:
