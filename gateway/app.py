@@ -42,6 +42,7 @@ REQUIRE_PII_LLM = os.getenv("REQUIRE_PII_LLM", "1") == "1"
 MAX_PROMPT_CHARS = int(os.getenv("MAX_PROMPT_CHARS", "8000"))
 RATE_LIMIT_PER_MIN = int(os.getenv("RATE_LIMIT_PER_MIN", "30"))          # per client key
 AUTH_FAIL_PER_MIN = int(os.getenv("AUTH_FAIL_PER_MIN", "20"))            # per source IP
+TRUSTED_PROXIES = {p.strip() for p in os.getenv("TRUSTED_PROXIES", "127.0.0.1,::1").split(",") if p.strip()}  # peers whose X-Forwarded-For is believed
 FRONTIER_DAILY_TOKENS = int(os.getenv("FRONTIER_DAILY_TOKENS", "0"))     # per client, 0 = unlimited
 # Optional: ask the PRIVATE local model whether an "easy" (by keywords) prompt is really hard. Off by default —
 # adds one local call per request and its accuracy has not been measured on real traffic yet.
@@ -76,9 +77,15 @@ def _rate_ok(bucket: str, who: str, limit: int) -> bool:
 
 
 def _source_ip(request: Request) -> str:
-    # behind Caddy on loopback the real address arrives in X-Forwarded-For (set by Caddy, not by the client)
-    xff = request.headers.get("x-forwarded-for", "")
-    return xff.split(",")[0].strip() or (request.client.host if request.client else "unknown")
+    """The ONE place the client address is decided (throttle and audit both use it).
+    X-Forwarded-For is believed only when the TCP peer is a trusted proxy (Caddy on loopback by default), and then
+    only its LAST value: that is the one the proxy itself added, anything to its left is client-controlled."""
+    peer = request.client.host if request.client else "unknown"
+    if peer in TRUSTED_PROXIES:
+        last = request.headers.get("x-forwarded-for", "").split(",")[-1].strip()
+        if last:
+            return last
+    return peer
 
 
 def _client_for(authorization: str | None, request: Request) -> str:
