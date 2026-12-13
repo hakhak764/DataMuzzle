@@ -42,7 +42,7 @@ REQUIRE_PII_LLM = os.getenv("REQUIRE_PII_LLM", "1") == "1"
 MAX_PROMPT_CHARS = int(os.getenv("MAX_PROMPT_CHARS", "8000"))
 RATE_LIMIT_PER_MIN = int(os.getenv("RATE_LIMIT_PER_MIN", "30"))          # per client key
 AUTH_FAIL_PER_MIN = int(os.getenv("AUTH_FAIL_PER_MIN", "20"))            # per source IP
-FRONTIER_DAILY_TOKENS = int(os.getenv("FRONTIER_DAILY_TOKENS", "0"))     # per client, 0 = unlimited
+FRONTIER_DAILY_TOKENS = int(os.getenv("FRONTIER_DAILY_TOKENS", "200000"))  # external-model tokens per client per UTC day; over it, requests stay local. 0 = unlimited
 # Optional: ask the PRIVATE local model whether an "easy" (by keywords) prompt is really hard. Off by default —
 # adds one local call per request and its accuracy has not been measured on real traffic yet.
 DIFFICULTY_LLM = os.getenv("DIFFICULTY_LLM", "0") == "1"
