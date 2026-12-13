@@ -57,7 +57,7 @@ cd /opt/private-ai-lab && .venv/bin/pip install -r requirements-presidio.txt && 
 ```
 cd /opt/private-ai-lab && .venv/bin/python bench/measure_resources.py --presidio && .venv/bin/python bench/run_bench.py bench/arabic_pii_v3_heldout.txt --presidio
 ```
-Only if memory is comfortable: `echo 'PII_PRESIDIO=1' >> /etc/gateway/gateway.env && systemctl restart gateway`, then `curl -s 127.0.0.1:8080/health` must show `"pii_presidio_layer":true`, and `free -m` again. Unverified risk: the service unit sets `MemoryDenyWriteExecute=true`; spaCy/numpy were not tested under it. If the gateway crashes or everything routes local after enabling, check `journalctl -u gateway -n 30` and report — do not loosen the sandbox without review. If the model is missing the gateway fails closed (everything routes local) — it does not leak.
+Only if memory is comfortable: `echo 'PII_PRESIDIO=1' >> /etc/gateway/gateway.env && systemctl restart gateway`, then `read -rs K; curl -s -H "Authorization: Bearer $K" 127.0.0.1:8080/v1/status; unset K` must show `"pii_presidio_layer":true` (`/health` is deliberately minimal and does not show it), and `free -m` again. Unverified risk: the service unit sets `MemoryDenyWriteExecute=true`; spaCy/numpy were not tested under it. If the gateway crashes or everything routes local after enabling, check `journalctl -u gateway -n 30` and report — do not loosen the sandbox without review. If the model is missing the gateway fails closed (everything routes local) — it does not leak.
 
 ## Phase 4 — client terms (secrets/injection/output scan are already on by default after deploying this version)
 Per-client confidential terms (project and customer names, internal codes), one per line. Replace `<client>` with the client name used at deploy:
