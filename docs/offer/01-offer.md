@@ -23,7 +23,7 @@
 ## Engagement
 | Step | What | Price |
 |---|---|---|
-| Mini-audit | You send ~20 anonymised sample prompts; we return a one-page report of what would have left | Free |
+| Mini-audit | You send ~20 anonymised sample prompts; we return a one-page rules-only report of what would have left (the private model and names/places layer run during the pilot) | Free |
 | Pilot (2 weeks) | See [02-pilot-scope.md](02-pilot-scope.md) | 1,500 TND (Maghreb) · 900 EUR (Europe/Gulf). Fully credited against Production if signed within 30 days of the pilot's end |
 | Production | Hardened deployment in your environment, handover, runbook, short staff training | 4,500 TND · 2,500 EUR (one-time) |
 | Monitoring | Monthly proof report, detector re-measurement, updates, business-hours support | 750 TND · 400 EUR / month, 3-month minimum, then 1 month notice |

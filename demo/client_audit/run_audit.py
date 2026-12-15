@@ -4,7 +4,9 @@ Fait passer les requêtes d'un fichier texte dans le VRAI gateway (gateway/app.p
 en français à partir du journal d'audit (chaîne HMAC) et de la capture de sortie. Même mécanique que demo/callcentre.
 
   --live (recommandé pour un audit) : modèle PRIVÉ = votre Ollama (LOCAL_MODEL, défaut qwen3:8b), couche contexte noms/lieux activée.
-  sans --live : modèles simulés, règles seules — pour vérifier le fichier d'entrée, PAS pour un rapport remis au client.
+  sans --live : PRÉ-AUDIT GRATUIT, règles seules (réponses des modèles simulées). Le rapport peut être remis au client : il porte
+  ce titre et écrit ses limites (pas de modèle privé ni de couche noms/lieux). L'audit complet (--live) se fait pendant le pilote,
+  sur le serveur du client.
 Dans les deux modes, le modèle EXTERNE est un ENREGISTREUR : ce qui partirait vers Internet est capturé mot pour mot, rien n'est envoyé.
 
 Entrée (--input) : texte UTF-8, une demande à l'IA par bloc, blocs séparés par une ligne contenant seulement ---
@@ -119,11 +121,18 @@ def build_report(client, rows, egress, a, anc, watch, layers):
     types = Counter(t for r in rows for t in r["pii"])
     inv_ok = a["ok"]
     mode = (f"RÉEL (modèle privé local {layers['local_model']}, couche contexte noms/lieux activée)" if layers["live"]
-            else "SIMULÉ (règles seules, réponses factices) — essai technique, à ne pas remettre comme rapport d'audit")
-    L = [("h1", f"Audit de confidentialité IA — {client}"),
-         ("warn", "Éléments de preuve techniques sur un échantillon, pas un certificat de conformité ni un avis juridique."),
+            else "PRÉ-AUDIT GRATUIT — règles seules (sans modèle privé ni couche noms/lieux ; réponses du modèle simulées)")
+    title = "Audit de confidentialité IA" if layers["live"] else "Pré-audit gratuit de confidentialité IA (règles seules)"
+    L = [("h1", f"{title} — {client}"),
+         ("warn", "Éléments de preuve techniques sur un échantillon, pas un certificat de conformité ni un avis juridique.")]
+    if not layers["live"]:
+        L.append(("warn", "Pré-audit par règles seules : le modèle privé et la couche de contexte noms/lieux n'étaient pas actifs. "
+                          "Les noms de personnes et de lieux sans formule d'appel sont souvent manqués (sur corpus publics, environ "
+                          "6 phrases sur 10 contenant un nom ou un lieu). L'audit complet, avec le modèle privé, se fait pendant le "
+                          "pilote de 2 semaines, sur le serveur du client."))
+    L += [
          ("p", f"Date : {date.today().isoformat()} · gateway v{layers['version']} · mode : {mode} · {n} requêtes de l'échantillon fourni par le client · "
-               f"{a['entries']} entrées de journal · durée : {layers['elapsed_s']} s · exécuté entièrement sur l'ordinateur de l'auditeur ; "
+               f"{a['entries']} entrées de journal · durée : {layers['elapsed_s']} s · exécuté entièrement dans l'environnement de l'auditeur ; "
                "le modèle externe est un enregistreur (aucune donnée envoyée sur Internet)."),
          ("h2", f"1. Verdict des garanties automatiques : {'TOUTES TIENNENT' if inv_ok else 'UNE GARANTIE A ÉCHOUÉ'}"),
          ("table", (["#", "Garantie vérifiée", "Résultat", "Preuve"],
@@ -172,7 +181,7 @@ if __name__ == "__main__":
     prompts = read_blocks(a.input)
     if not prompts:
         sys.exit("Fichier d'entrée vide (séparer les demandes par une ligne ---).")
-    print(f"Audit {a.client} — {len(prompts)} requêtes — mode {'réel' if a.live else 'SIMULÉ (essai)'}")
+    print(f"Audit {a.client} — {len(prompts)} requêtes — mode {'réel' if a.live else 'pré-audit (règles seules)'}")
     rep = run(prompts, a.client, "live" if a.live else "simulate", read_lines(a.watch), read_lines(a.terms), a.out)
     s = rep["summary"]
     print(f"\nRésultat : {s['n_requests']} requêtes · {s['n_external']} vers l'extérieur · données détectées dans {s['n_pii']} "

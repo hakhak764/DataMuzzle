@@ -10,11 +10,12 @@ un enregistreur : rien ne part sur Internet, aucune clé API.
 - `termes.txt` (optionnel) : noms de projets / clients confidentiels, un par ligne.
 
 ## Commandes (depuis le dossier du dépôt, venv activé, Ollama lancé)
-Essai (règles seules, 5 s) — vérifie le fichier, ne pas remettre au client :
+Pré-audit gratuit (règles seules, quelques secondes, sans Ollama — peut tourner sur une machine sans GPU ni modèle) :
+le rapport s'intitule « Pré-audit gratuit … (règles seules) » et écrit ses limites en tête. Il peut être remis au client.
 ```
 python demo/client_audit/run_audit.py --client "Nom" --input echantillon.txt --watch valeurs.txt --terms termes.txt --out audit_nom
 ```
-Audit réel (modèle privé local, couche noms/lieux active) :
+Audit complet (modèle privé local, couche noms/lieux active) — pendant le pilote payant, sur le serveur du client :
 ```
 python demo/client_audit/run_audit.py --client "Nom" --input echantillon.txt --watch valeurs.txt --terms termes.txt --out audit_nom --live
 ```
@@ -25,6 +26,8 @@ python -m gateway.verify_audit audit_nom/audit.jsonl --key-hex "$(cat audit_nom/
 
 ## Règles
 - Le rapport fournit des éléments de preuve techniques, pas un certificat de conformité. Ne jamais dire « conforme » ni « 100 % ».
+- Le pré-audit gratuit (sans `--live`) ne doit jamais être présenté comme l'audit complet : il ne voit pas bien les noms et lieux.
+  Le dire au client et proposer l'audit complet dans le pilote.
 - Chiffres de détection à citer : ceux de `docs/16`–`18` et ceux que le rapport imprime, rien d'autre.
 - `egress_capture.txt`, `audit_key.hex` et l'échantillon sont remis au client puis supprimés de la machine de l'auditeur.
 - `--live` n'a pas été exécuté par l'auteur du code (pas d'Ollama dans son environnement) : faire un essai complet avant le premier client.

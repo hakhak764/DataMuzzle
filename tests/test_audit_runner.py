@@ -28,4 +28,6 @@ def test_simulated_audit_keeps_known_values_and_terms_inside(tmp_path, monkeypat
     assert s["n_pii_external"] == 0 and s["watched_seen"] == 0
     out = (tmp_path / "egress_capture.txt").read_text(encoding="utf-8")
     assert "Orion" not in out and "Dubois" not in out
-    assert "pas un certificat" in (tmp_path / "rapport_audit_fr.md").read_text(encoding="utf-8")
+    md = (tmp_path / "rapport_audit_fr.md").read_text(encoding="utf-8")
+    assert "pas un certificat" in md
+    assert "Pré-audit gratuit" in md and "pilote" in md
