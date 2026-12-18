@@ -37,12 +37,19 @@ jobs:
           (ollama serve > ollama.log 2>&1 &)
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:11434/api/version && break; sleep 2; done
           for m in $MODELS; do ollama pull "$m"; done
-      - name: Measure
+      - name: Measure (one model at a time; each set capped at 10 minutes, partial numbers are kept)
         env:
           MODELS: ${{ github.event.inputs.models || 'qwen2.5:0.5b qwen2.5:1.5b' }}
         run: |
-          bash bench/ci_model_bench.sh $MODELS
+          OUT=model_bench.md bash bench/ci_model_bench.sh      # rules-only reference first
           cat model_bench.md >> "$GITHUB_STEP_SUMMARY"
+          for m in $MODELS; do
+            OUT="bench_$m.md"; OUT="${OUT//[:\/]/_}"
+            echo "### $m" >> "$GITHUB_STEP_SUMMARY"
+            NO_CAT=1 OUT="$OUT" SET_TIMEOUT=600 bash bench/ci_model_bench.sh "$m" || true
+            sed -n '/^## Rules + local model/,$p' "$OUT" >> "$GITHUB_STEP_SUMMARY"
+            sed -n '/^## Rules + local model/,$p' "$OUT" >> model_bench.md
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
