@@ -47,7 +47,10 @@ jobs:
             OUT="bench_$m.md"; OUT="${OUT//[:\/]/_}"
             echo "### $m" >> "$GITHUB_STEP_SUMMARY"
             NO_CAT=1 OUT="$OUT" SET_TIMEOUT=600 bash bench/ci_model_bench.sh "$m" || true
-            sed -n '/^## Rules + local model/,$p' "$OUT" | tee -a "$GITHUB_STEP_SUMMARY" >> model_bench.md   # also in the job log
+            sed -n '/^## Rules + local model/,$p' "$OUT" > part.md
+            cat part.md                                   # in the job log (readable without the artifact)
+            cat part.md >> "$GITHUB_STEP_SUMMARY"
+            cat part.md >> model_bench.md
           done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
