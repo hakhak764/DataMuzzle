@@ -1,0 +1,23 @@
+[package]
+name = "redact"
+version = "0.1.0"
+edition = "2021"
+description = "Prototype: Rust port of the Private AI Lab rules-only PII filter (gateway/pii.py), for speed measurement"
+publish = false
+
+[lib]
+name = "redact"
+path = "src/lib.rs"
+
+[[bin]]
+name = "redact-bench"
+path = "src/main.rs"
+
+[dependencies]
+fancy-regex = "0.21"
+unicode-normalization = "0.1.26"
+serde_json = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1
