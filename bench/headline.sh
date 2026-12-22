@@ -28,7 +28,7 @@ PY
 summ() { grep -E "^(PER|LOC|ALL) |LEAK|False alarms"; }
 for mode in rules tagger; do
   if [ "$mode" = tagger ]; then [ -n "${TAGGER_MODEL:-}" ] || continue; export TAGGER_MODEL; else saved=${TAGGER_MODEL:-}; unset TAGGER_MODEL; fi
-  echo "### Private AI Lab, $mode"
+  echo "### DataMuzzle, $mode"
   for f in "$TMP/ar.txt" "$TMP/fr.txt" $OWN; do echo "-- $(basename "$f")"; python bench/run_bench.py "$f" | summ; done
   [ "$mode" = rules ] && [ -n "$saved" ] && TAGGER_MODEL=$saved
 done

@@ -1,4 +1,4 @@
-# Contributing to Private AI Lab
+# Contributing to DataMuzzle
 
 Thanks for helping. This project protects personal data, so two rules come before everything else:
 

@@ -128,7 +128,7 @@ def main() -> int:
     k = load_key(log)
     saved_anchor = anchor(log)        # in real life: stored OFF the server
     res = analyse(log, k, saved_anchor)
-    md = render(res, "Private AI Gateway — Proof Report (demo run)", "audit.jsonl")
+    md = render(res, "DataMuzzle — Proof Report (demo run)", "audit.jsonl")
     (out / "proof_report.md").write_text(md, encoding="utf-8")
     print("\n" + "-" * 92 + "\n PROOF REPORT (machine-checked invariants, written to " + str(out / "proof_report.md") + ")\n" + "-" * 92)
     for name, (ok, ev) in res["inv"].items():

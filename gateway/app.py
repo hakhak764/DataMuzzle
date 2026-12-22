@@ -49,7 +49,7 @@ FRONTIER_DAILY_TOKENS = int(os.getenv("FRONTIER_DAILY_TOKENS", "200000"))  # ext
 # adds one local call per request and its accuracy has not been measured on real traffic yet.
 DIFFICULTY_LLM = os.getenv("DIFFICULTY_LLM", "0") == "1"
 
-app = FastAPI(title="Private AI Gateway", version="0.3")
+app = FastAPI(title="DataMuzzle gateway", version="0.3")
 app.state.transport = None  # tests inject a mock transport here
 audit = AuditLog(AUDIT_FILE, load_key(AUDIT_FILE))
 

@@ -43,7 +43,7 @@ fi
 
 cat > /etc/systemd/system/gateway.service <<EOF
 [Unit]
-Description=Private AI Gateway
+Description=DataMuzzle gateway
 After=network.target ollama.service
 
 [Service]

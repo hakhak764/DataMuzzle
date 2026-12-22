@@ -1,6 +1,6 @@
 # Arabic and Maghrebi PII benchmark
 
-How well does Private AI Lab find personal data in Arabic, French and Tunisian-style mixed text, and how does that compare with
+How well does DataMuzzle find personal data in Arabic, French and Tunisian-style mixed text, and how does that compare with
 Microsoft Presidio, the most used open-source PII tool? This page gives the numbers, including the bad ones, and the commands to
 reproduce every one of them.
 
@@ -18,16 +18,16 @@ the private model for no reason. Both matter: a tool can reach a low leak rate b
 | tool | leak | false alarms | person recall | place recall |
 |---|---|---|---|---|
 | Presidio, default analyzer (no Arabic model exists, so English spaCy) | 12% (81/677) | **80% (81/101)** | 30% | 31% |
-| Private AI Lab, rules only | 52% (352/677) | 9% (9/101) | 26% | 16% |
-| Private AI Lab, rules + learned tagger | **13% (87/677)** | 12% (12/101) | 62% | 79% |
+| DataMuzzle, rules only | 52% (352/677) | 9% (9/101) | 26% | 16% |
+| DataMuzzle, rules + learned tagger | **13% (87/677)** | 12% (12/101) | 62% | 79% |
 
 ### French newspapers: Europeana BnF, first 3,000 sentences (1,517 with a person or place)
 
 | tool | leak | false alarms | person recall | place recall |
 |---|---|---|---|---|
 | Presidio, default analyzer (French spaCy `fr_core_news_sm`) | **6% (85/1517)** | 24% (351/1483) | 87% | 85% |
-| Private AI Lab, rules only | 32% (492/1517) | 6% (88/1483) | 42% | 58% |
-| Private AI Lab, rules + learned tagger | 9% (143/1517) | **7% (104/1483)** | 85% | 79% |
+| DataMuzzle, rules only | 32% (492/1517) | 6% (88/1483) | 42% | 58% |
+| DataMuzzle, rules + learned tagger | 9% (143/1517) | **7% (104/1483)** | 85% | 79% |
 
 **How to read this honestly**
 
