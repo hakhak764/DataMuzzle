@@ -2,7 +2,7 @@
 
 Until now the rules knew Tunisian, Gulf, Egyptian, French and Brazilian ID formats. Identifiers that clients in Europe, the Gulf,
 Libya or India type every day went to the external model untouched: a US SSN, a UK National Insurance number, a Spanish DNI,
-a Qatari QID, a Libyan national number, a passport number. `gateway/intl_ids.py` adds them.
+a Qatari QID, a Libyan national number, a passport number. `gateway/rules/intl_ids.py` adds them (an MIT-licensed rule pack).
 
 ## What is covered
 
