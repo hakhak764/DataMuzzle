@@ -146,9 +146,9 @@ The most useful contributions:
    the biggest gap in the benchmark. Open an issue first, and never paste real personal data into an issue.
 2. **Country packs.** New identifier formats with a checksum (German tax ID, Dutch BSN, Polish PESEL, Turkish TC Kimlik), each
    with valid and invalid test values.
-3. **Bypasses.** Found a way to sneak personal data past the detector? Open an issue with an invented example.
+3. **Bypasses.** Found a way to sneak personal data past the detector? Report it privately as [`SECURITY.md`](SECURITY.md) says.
 
-Rule for every detector change: write the test set first, freeze its hash in `bench/FROZEN_*.sha256`, then change the rules,
+Details are in [`CONTRIBUTING.md`](CONTRIBUTING.md); bypasses go through [`SECURITY.md`](SECURITY.md). Rule for every detector change: write the test set first, freeze its hash in `bench/FROZEN_*.sha256`, then change the rules,
 and report the numbers before and after.
 
 ## Project journal

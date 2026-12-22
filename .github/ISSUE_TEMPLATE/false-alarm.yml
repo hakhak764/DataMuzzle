@@ -1,0 +1,26 @@
+name: False alarm
+description: Text with no personal data that the detector flagged anyway
+labels: ["false-alarm"]
+body:
+  - type: textarea
+    id: text
+    attributes:
+      label: The clean text
+      description: The sentence that was flagged. It should contain no personal data at all.
+    validations:
+      required: true
+  - type: input
+    id: flagged
+    attributes:
+      label: What was flagged, and as what
+      placeholder: "INV-2026-0412 flagged as PHONE"
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Language or dialect
+  - type: input
+    id: commit
+    attributes:
+      label: Commit or version tested
