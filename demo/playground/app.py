@@ -12,18 +12,14 @@ from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
+from demo.playground.examples import SCENARIOS
 from gateway.pii import detect, redact
 
 MAX_CHARS = 5000
 
 app = FastAPI(title="DataMuzzle playground", version="0.1", docs_url=None, redoc_url=None)
 
-EXAMPLES = [
-    "Hi, this is Sarah Okonkwo. Please refund my order to GB29 NWBK 6016 1331 9268 19 and call me on +44 7700 900123.",
-    "اتصل بي على 98123456، أنا محمد بن صالح، ورقم حسابي (IBAN): TN59 1000 6035 1835 9847 8831",
-    "Le client Karim Haddad, QID 28763412345, demande un devis par mail: k.haddad@example.qa",
-    "My API key is sk-live-4f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c, please debug the billing script.",
-]
+EXAMPLES = [x["text"] for x in SCENARIOS]   # realistic, invented; docs/EXAMPLES.md shows the same set with its misses
 
 
 class RedactIn(BaseModel):
@@ -65,14 +61,16 @@ PAGE = """<!doctype html>
 <div id="ex"></div>
 <button class="go" id="go">Mask it</button>
 <div class="label">What the external model would receive</div><div class="box" id="out" dir="auto"></div>
+<p class="note" id="vis"></p>
 <div class="label">What was found (stays on your server)</div><table id="found"></table>
 <p class="note">Honest limits: rules alone miss about half the Arabic news sentences with a name or place, and a third of French ones.
 Phones, emails, IBANs, cards and national IDs are caught far more reliably. Full numbers: BENCHMARK.md in the repository.</p>
 <script>
 const EX = __EXAMPLES__;
 const ex = document.getElementById('ex');
-EX.forEach((s, i) => { const b = document.createElement('button'); b.textContent = 'Example ' + (i + 1);
-  b.onclick = () => { document.getElementById('t').value = s; run(); }; ex.appendChild(b); });
+EX.forEach(s => { const b = document.createElement('button'); b.textContent = s.label;
+  b.onclick = () => { document.getElementById('t').value = s.text; document.getElementById('vis').textContent = 'Left visible: ' + s.visible; run(); };
+  ex.appendChild(b); });
 async function run() {
   const text = document.getElementById('t').value; if (!text.trim()) return;
   const r = await fetch('/api/redact', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text})});
@@ -82,11 +80,11 @@ async function run() {
   if (!j.found.length) { const tr = tb.insertRow(); tr.insertCell().textContent = 'Nothing detected'; }
   j.found.forEach(f => { const tr = tb.insertRow(); tr.insertCell().textContent = f.tag; tr.insertCell().textContent = f.value; });
 }
-document.getElementById('go').onclick = run;
+document.getElementById('go').onclick = () => { document.getElementById('vis').textContent = ''; run(); };
 </script></body></html>"""
 
 
 @app.get("/", response_class=HTMLResponse)
 def page():
     import json
-    return PAGE.replace("__EXAMPLES__", json.dumps(EXAMPLES, ensure_ascii=False).replace("</", "<\\/"))
+    return PAGE.replace("__EXAMPLES__", json.dumps([{"label": x["id"], "text": x["text"], "visible": x["visible"]} for x in SCENARIOS], ensure_ascii=False).replace("</", "<\\/"))

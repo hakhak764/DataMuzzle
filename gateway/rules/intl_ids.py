@@ -109,7 +109,7 @@ INTL_PATTERNS = [
     # labelled first: the label decides the type even where an unlabelled rule would also fit the digits
     ("NATID", re.compile(_SSN_LABEL + r"[^\d\n]{0,12}?(?P<v>(?<!\d)\d{3}[\s\-]?\d{2}[\s\-]?\d{4})(?!\d)"), ssn_ok),
     ("PASSPORT", re.compile(_PASS_LABEL + r"[^A-Z0-9\n]{0,14}?(?P<v>(?<![A-Z0-9])(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])?[A-Z0-9]{6,9})(?![A-Za-z0-9])"), _any),
-    ("NATID", re.compile(_NATNUM_LABEL + r"[^\d\n]{0,25}?(?P<v>(?<!\d)\d(?:[\s\-]?\d){7,13})(?!\d)"), _any),
+    ("NATID", re.compile(_NATNUM_LABEL + r"[^\d\n]{0,25}?(?P<v>(?<!\d)\d(?:[\s\-]?\d){7,14})(?!\d)"), _any),   # up to 15 digits: UAE 784-YYYY-NNNNNNN-N
     # unlabelled, checksum-validated
     ("NATID", re.compile(r"(?<!\d)(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?![\d\-])"), ssn_ok),   # US SSN, dashed only
     ("NATID", re.compile(r"(?<![A-Za-z0-9])(?!BG|GB|NK|KN|TN|NT|ZZ)[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z]\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-D](?![A-Za-z0-9])"), _any),   # UK NINO

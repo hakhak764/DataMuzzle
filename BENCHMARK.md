@@ -26,7 +26,7 @@ the private model for no reason. Both matter: a tool can reach a low leak rate b
 | tool | leak | false alarms | person recall | place recall |
 |---|---|---|---|---|
 | Presidio, default analyzer (French spaCy `fr_core_news_sm`) | **6% (85/1517)** | 24% (351/1483) | 87% | 85% |
-| DataMuzzle, rules only | 32% (492/1517) | 6% (88/1483) | 42% | 58% |
+| DataMuzzle, rules only | 32% (491/1517) | 6% (88/1483) | 43% | 58% |
 | DataMuzzle, rules + learned tagger | 9% (143/1517) | **7% (104/1483)** | 85% | 79% |
 
 **How to read this honestly**
