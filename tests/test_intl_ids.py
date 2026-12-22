@@ -1,7 +1,7 @@
-"""International identifiers (gateway/intl_ids.py). All values are invented; checksum-valid where the format has one."""
+"""International identifiers (gateway/rules/intl_ids.py). All values are invented; checksum-valid where the format has one."""
 import pytest
 
-from gateway.intl_ids import cf_ok, dni_ok, iban_ok, ssn_ok, verhoeff_ok
+from gateway.rules.intl_ids import cf_ok, dni_ok, iban_ok, ssn_ok, verhoeff_ok
 from gateway.pii import detect, redact
 
 
@@ -41,7 +41,7 @@ def test_iban_not_swallowing_next_word():
 
 
 def test_bad_checksum_not_from_the_generic_iban_rule():
-    from gateway.intl_ids import find_intl_ids
+    from gateway.rules.intl_ids import find_intl_ids
     assert find_intl_ids("CH80 0076 2011 6238 5294") == []   # CH is not in the older country list; one digit off fails mod-97
 
 
@@ -79,7 +79,7 @@ def test_fuzz_checksum_shapes_stay_rare():
     """Checksum-validated shapes on random values: close to the theoretical pass rate (1/23, 1/26, 1/10), never more than 12%."""
     import random
     import string
-    from gateway.intl_ids import find_intl_ids
+    from gateway.rules.intl_ids import find_intl_ids
     r = random.Random(1)
     d = lambda n: "".join(r.choice(string.digits) for _ in range(n))  # noqa: E731
     up = lambda n: "".join(r.choice(string.ascii_uppercase) for _ in range(n))  # noqa: E731

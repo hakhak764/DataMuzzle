@@ -20,5 +20,9 @@ Une passerelle d'IA respectueuse de la vie privée, construite étape par étape
 Voir [`docs/`](docs/) — un fichier par étape (en anglais), avec les problèmes rencontrés et leurs solutions.
 
 ## Licence
-[GNU AGPL-3.0](LICENSE). Vous pouvez utiliser, modifier et partager le code. Si vous proposez une version modifiée comme service en
-ligne, vous devez en fournir le code source à ses utilisateurs. Une licence commerciale est possible sur demande (ouvrez une issue).
+
+- **Passerelle et moteur de détection :** [GNU AGPL-3.0](LICENSE). Vous pouvez utiliser, modifier et partager le code. Si vous
+  proposez une version modifiée comme service en ligne, vous devez en fournir le code source à ses utilisateurs. Une licence
+  commerciale est possible sur demande (ouvrez une issue).
+- **Packs de règles de détection** dans [`gateway/rules/`](gateway/rules/) (formats d'identifiants et de téléphones, avec leurs
+  sommes de contrôle) : [MIT](gateway/rules/LICENSE), réutilisables librement dans tout projet.
