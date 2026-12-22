@@ -1,5 +1,7 @@
 # Private AI Lab
 
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
+
 🇫🇷 [Version française](README.fr.md)
 
 A privacy-aware AI gateway, built step by step while learning DevOps and cybersecurity.
@@ -26,3 +28,8 @@ Reproduce with `bash bench/headline.sh`.
 
 ## Journal
 See [`docs/`](docs/) — one file per step, including the problems hit and how they were solved.
+
+## License
+[GNU AGPL-3.0](LICENSE). You can use, change and share the code. If you run a modified version as a network service, you must
+offer its source to the people who use it. For use under other terms (for example inside a closed commercial product), commercial
+licensing is available on request: open an issue.
