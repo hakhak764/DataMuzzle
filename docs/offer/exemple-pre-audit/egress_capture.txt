@@ -4,4 +4,4 @@
 
 [3] Analyse la cause racine d'une hausse des réclamations sur les délais de rendez-vous et propose une stratégie étape par étape pour la corriger.
 
-[4] Analyse étape par étape pourquoi Brevik refuse le nouveau créneau proposé et compare deux réponses possibles pour le rassurer.
+[4] Analyse étape par étape pourquoi brevik refuse le nouveau créneau proposé et compare deux réponses possibles pour le rassurer.

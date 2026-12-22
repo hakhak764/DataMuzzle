@@ -34,7 +34,7 @@ def test_simulated_audit_keeps_known_values_and_terms_inside(tmp_path, monkeypat
 
 
 def test_sample_24_reports_a_missed_bare_surname(tmp_path, monkeypatch):
-    """The public sample shows the known weak point honestly: a bare surname in a 'hard' request is missed by rules
+    """The public sample shows the known weak point honestly: a bare lowercase surname in a "hard" request is missed by rules
     alone and would leave. The report must say so in section 1, not only in the counts."""
     for k in ("KEYS_FILE", "AUDIT_FILE", "ANTHROPIC_API_KEY", "PII_LLM", "REQUIRE_PII_LLM", "RATE_LIMIT_PER_MIN",
               "AUTH_FAIL_PER_MIN", "INJECTION_CHECK", "TERMS_DIR"):
