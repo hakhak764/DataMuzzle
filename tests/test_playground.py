@@ -35,3 +35,8 @@ def test_clean_text_and_limits():
 def test_page_escapes_script_end_in_examples():
     assert "</script></body>" in client.get("/").text
     assert client.get("/").text.count("</script>") == 1
+
+
+def test_favicon():
+    r = client.get("/favicon.png")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png" and r.content[:4] == b"\x89PNG"

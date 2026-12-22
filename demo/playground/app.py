@@ -8,8 +8,10 @@ Rules only (no model, no API key, nothing leaves the machine). It runs the same 
 
 This is a local demo page, not the gateway: no client keys, no routing, no audit log. Do not expose it on the internet.
 """
+from pathlib import Path
+
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel, Field
 
 from demo.playground.examples import SCENARIOS
@@ -44,7 +46,7 @@ def health():
 
 PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DataMuzzle playground</title>
+<title>DataMuzzle playground</title><link rel="icon" type="image/png" href="/favicon.png">
 <style>
  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;color:#1f2328;background:#fff}
  h1{margin:.2rem 0;font-size:1.6rem} .sub{color:#57606a;margin:0 0 1.2rem}
@@ -82,6 +84,14 @@ async function run() {
 }
 document.getElementById('go').onclick = () => { document.getElementById('vis').textContent = ''; run(); };
 </script></body></html>"""
+
+
+_FAVICON = Path(__file__).with_name("favicon.png").read_bytes()   # the fox icon, docs/assets/logo
+
+
+@app.get("/favicon.png", include_in_schema=False)
+def favicon():
+    return Response(_FAVICON, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
 
 @app.get("/", response_class=HTMLResponse)

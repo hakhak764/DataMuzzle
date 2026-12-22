@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo/datamuzzle-logo-on-dark.png">
+    <img src="docs/assets/logo/datamuzzle-logo-transparent.png" alt="DataMuzzle logo: a fox with a padlock muzzle" width="220">
+  </picture>
+</p>
+
 # DataMuzzle
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
