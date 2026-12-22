@@ -15,9 +15,10 @@ It does not rewrite the systemd unit or the Caddyfile; if `infra/` changed it pr
 ```
 git ls-remote https://github.com/hakhak764/private-ai-lab.git refs/heads/main
 ```
-2. Deploy (replace `<SHA>` with the full hash printed above; `<client>` with a name):
+2. Deploy (replace `<SHA>` with the full hash printed above, `<client>` with a name, and `<host>` with the server's public
+   hostname; for the lab box that is its IP with dashes plus `.sslip.io`, kept out of the repository):
 ```
-REF=<SHA> bash <(curl -fsSL https://raw.githubusercontent.com/hakhak764/private-ai-lab/<SHA>/infra/deploy-gateway.sh) <client>
+REF=<SHA> DOMAIN=<host> bash <(curl -fsSL https://raw.githubusercontent.com/hakhak764/private-ai-lab/<SHA>/infra/deploy-gateway.sh) <client>
 ```
    It prints the client key once and the audit anchor. Save both **off the server**.
 3. Check health (expect `{"status":"ok"}`; `/health` is deliberately minimal, configuration is only on authenticated `/v1/status`):
