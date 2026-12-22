@@ -18,5 +18,11 @@ A privacy-aware AI gateway, built step by step while learning DevOps and cyberse
 
 **Try it (no server, no API key):** `python demo/run_demo.py`
 
+## Benchmark
+Honest numbers, bad ones included, against Microsoft Presidio on public Arabic and French text: see [`BENCHMARK.md`](BENCHMARK.md).
+On public Arabic news, rules alone still miss about half the sentences with a person or place (52%); with the optional learned
+tagger the leak is 13% with 12% false alarms, where Presidio's default analyzer leaks 12% but flags 80% of clean sentences.
+Reproduce with `bash bench/headline.sh`.
+
 ## Journal
 See [`docs/`](docs/) — one file per step, including the problems hit and how they were solved.
