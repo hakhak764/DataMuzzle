@@ -36,7 +36,7 @@ Python 3.13. The gateway has no model or API key requirement for tests: upstream
 2. **Freeze it** before touching the rules:
    `sha256sum bench/your_set.txt > bench/FROZEN_your_set.sha256` and commit both on their own.
 3. **Measure the baseline**: `python bench/run_bench.py bench/your_set.txt -v`.
-4. **Add the rule.** Formats with a checksum go in `gateway/intl_ids.py` with a validator; formats without one must require
+4. **Add the rule.** Formats with a checksum go in the MIT rule packs (`gateway/rules/intl_ids.py`) with a validator; formats without one must require
    their label (for example "passport no." or "QID") so that order numbers and invoices are not flagged.
 5. **Add unit tests** with valid and invalid values in `tests/`.
 6. **Check nothing else moved**: run every set in `bench/` before and after, and `python bench/attack_replay.py`.
@@ -53,5 +53,5 @@ If you wrote both the test set and the rule, say so: the numbers are optimistic 
 
 ## Licence
 
-The project is licensed under the [GNU AGPL-3.0](LICENSE). By contributing, you agree that your contribution is licensed under
-the same terms.
+The core gateway is licensed under the [GNU AGPL-3.0](LICENSE) and the rule packs in `gateway/rules/` under [MIT](gateway/rules/LICENSE).
+By contributing, you agree that your contribution is licensed under the licence of the files you change.
