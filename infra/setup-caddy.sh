@@ -5,7 +5,7 @@ set -euo pipefail
 echo "DEPRECATED: this exposes Ollama directly behind one shared key and BYPASSES the gateway (no PII check, no audit)." >&2
 echo "Use infra/deploy-gateway.sh instead. Continue only if you know why (set ALLOW_LEGACY=1)." >&2
 [ "${ALLOW_LEGACY:-0}" = "1" ] || exit 1
-DOMAIN="104-248-193-220.sslip.io"
+DOMAIN="${DOMAIN:?set DOMAIN to the public hostname of this server}"
 
 apt-get install -yq caddy
 KEY=$(openssl rand -hex 32)
