@@ -1,0 +1,29 @@
+name: docker-demo
+# Builds the one-command demo image and checks that it masks a sample prompt.
+on:
+  pull_request:
+    paths: [Dockerfile, docker-compose.yml, .dockerignore, requirements.txt, "gateway/**", "demo/playground/**", .github/workflows/docker-demo.yml]
+  push:
+    branches: [main]
+    paths: [Dockerfile, docker-compose.yml, .dockerignore, requirements.txt, "gateway/**", "demo/playground/**"]
+permissions:
+  contents: read
+jobs:
+  build-and-smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: docker compose build
+      - run: docker compose up -d
+      - name: Wait for the page, then mask a sample
+        run: |
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/health && break; sleep 1; done
+          out=$(curl -sf -X POST http://127.0.0.1:8000/api/redact -H 'Content-Type: application/json' \
+                -d '{"text":"Call Wei Zhang on 415-555-0132"}')
+          echo "$out"
+          echo "$out" | grep -q '"masked":"Call \[PER_1\] on \[PHONE_1\]"'
+          curl -sf http://127.0.0.1:8000/ | grep -q "DataMuzzle playground"
+      - if: always()
+        run: docker compose logs && docker compose down
