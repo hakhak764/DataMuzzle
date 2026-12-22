@@ -7,24 +7,180 @@
 
 # DataMuzzle
 
+[![Licence : AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
+[![Tests](https://github.com/hakhak764/DataMuzzle/actions/workflows/tests.yml/badge.svg)](https://github.com/hakhak764/DataMuzzle/actions/workflows/tests.yml)
+![Python 3.13](https://img.shields.io/badge/python-3.13-blue.svg)
+
 🇬🇧 [English version](README.md)
 
-**Passerelle de confidentialité auto-hébergée pour les LLM.** DataMuzzle retire les données personnelles des requêtes avant qu'elles n'atteignent un modèle externe. Le projet a été construit étape par étape pendant mon apprentissage du DevOps et de la cybersécurité.
+**Passerelle de confidentialité auto-hébergée pour les LLM. Elle retire les données personnelles des requêtes avant qu'elles
+n'atteignent OpenAI, Anthropic ou tout autre modèle externe, garde les requêtes sensibles sur un modèle privé, et consigne ce qui
+est sorti dans un journal d'audit infalsifiable. Conçue pour l'arabe, les dialectes maghrébins et du Golfe, le français, l'anglais
+et les textes mélangés, et mesurée en public, échecs compris.**
 
-**Le problème :** les entreprises veulent une IA de pointe, mais ne peuvent pas envoyer leurs données sensibles (clients, contrats, santé, finance) à des API externes. Les outils d'anonymisation génériques sont surtout conçus pour l'anglais et ratent noms, numéros et adresses en arabe, en dialecte tunisien/maghrébin et dans les textes mêlant arabe et français.
+![Cinq cas réels, banque, clinique, développeur, Libye et cabinet d'avocats : ce que l'utilisateur a tapé, et ce que reçoit le LLM externe](docs/assets/datamuzzle-examples.png)
 
-**L'approche :** une passerelle qui garde les requêtes sensibles sur un modèle privé contrôlé par l'entreprise, n'envoie aux modèles de pointe que du travail anonymisé et non sensible, et journalise chaque décision dans une piste d'audit infalsifiable.
+Plus : [20 exemples réalistes](docs/EXAMPLES.md) (banques, cliniques, cabinets d'avocats, RH, développeurs) en arabe, en français
+et en anglais, avec ce que chacun laisse visible et les deux cas que le filtre rate.
 
-## Feuille de route
-- [x] Phase 1 — Poste de travail + premier LLM local (Ollama) ; comparaison petit vs moyen modèle
-- [x] Phase 2 — Serveur cloud durci : SSH par clé uniquement, pas de root, ufw, fail2ban, mises à jour de sécurité automatiques
-- [x] Phase 3 — API d'IA privée derrière un reverse proxy avec TLS + authentification
-- [ ] Phase 4 — **Passerelle hybride** : chaque requête vers le modèle privé ou une API de pointe ; journal d'audit infalsifiable
-- [ ] Phase 5 — **Détection de données personnelles en arabe / darija / français**, avec un benchmark chiffré face à un outil générique
-- [ ] Phase 6 — Supervision, sauvegardes, démo client et offre « audit de fuite de données IA »
+## L'essayer en 60 secondes
 
-## Journal
-Voir [`docs/`](docs/) — un fichier par étape (en anglais), avec les problèmes rencontrés et leurs solutions.
+Aucun modèle, aucune clé d'API, rien ne quitte votre machine. Ouvrez la page, collez un texte, voyez ce qui est masqué.
+
+Avec Docker :
+
+```bash
+git clone https://github.com/hakhak764/DataMuzzle && cd DataMuzzle
+docker compose up            # puis ouvrez http://127.0.0.1:8000
+```
+
+Sans Docker (Python 3.13) :
+
+```bash
+git clone https://github.com/hakhak764/DataMuzzle && cd DataMuzzle
+pip install -r requirements.txt
+uvicorn demo.playground.app:app --port 8000          # puis ouvrez http://127.0.0.1:8000
+python demo/playground/redact.py "Appelez Karim Haddad au +216 22 345 678"   # ou directement dans le terminal
+```
+
+La page de démo n'utilise que la couche de règles, le même détecteur que la passerelle. C'est une page locale sans
+authentification : ne l'exposez pas sur Internet.
+
+## Avant et après
+
+Sortie réelle de la couche de règles (`gateway.pii.redact`), sans modèle. Toutes les valeurs sont inventées.
+
+| cas | ce que l'utilisateur a tapé | ce que reçoit le modèle externe |
+|---|---|---|
+| Clinique | Compte rendu: la patiente Leïla Mansouri, née le 12/03/1987, CIN 08123456, suivie pour un diabète de type 2. Contacter le Dr Youssef Gharbi au 71 234 567 avant le renouvellement. | Compte rendu: la patiente `[PER_1]`, `[DOB_1]`, `[NATID_1]`, suivie pour un diabète de type 2. Contacter le `[PER_2]` au `[PHONE_1]` avant le renouvellement. |
+| RH | HR note: employee Ahmed Al-Mansoori (ID EMP-20931) asks to change his salary account to AE94 0260 0010 1555 5555 555. Personal email: ahmed.m@gmail.com. Passport number: N1234567. | HR note: employee `[PER_1]` (ID EMP-20931) asks to change his salary account to `[IBAN_1]`. Personal email: `[EMAIL_1]`. Passport number: `[PASSPORT_1]`. |
+| Développeur | Voici mon .env: STRIPE_KEY=sk_live_51HxYzAbCdEfGhIjKlMnOp, DB_PASSWORD=Tunis2026!, et le token GitHub ghp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789. | Voici mon .env: STRIPE_KEY=`[SECRET_1]`, DB_PASSWORD=`[SECRET_2]`, et le token GitHub `[SECRET_3]`. |
+| Golfe | عزيزي فريق الدعم، أنا عبدالله القحطاني، رقم الهوية 1012345678، وجوالي 0551234567. أرجو تحويل المبلغ إلى SA03 8000 0000 6080 1016 7519. | عزيزي فريق الدعم، أنا `[PER_1]`، رقم الهوية `[NATID_1]`، وجوالي `[PHONE_1]`. أرجو تحويل المبلغ إلى `[IBAN_1]`. |
+| Maghreb | Bonjour, je suis Nadia Benjelloun, CIN BE123456, RIB MA64 0115 1900 0001 2050 0053 4921. Mon numéro: 06 12 34 56 78. | Bonjour, je suis `[PER_1]`, `[NATID_1]`, RIB `[IBAN_1]`. Mon numéro: `[PHONE_1]`. |
+| Bureau | ناقش المدير مع رنيم الكبيسي خطة الربع القادم، وأرسلت تقريرها إلى سوزان. | ناقش المدير مع `[PER_1]` خطة الربع القادم، وأرسلت تقريرها إلى سوزان. |
+
+Laissés visibles volontairement : le diagnostic et la demande sur le salaire, dont le modèle a besoin (le routeur peut garder une
+telle requête sur votre modèle privé). **Ratés** par la couche de règles, et montrés comme tels : l'identifiant interne `EMP-20931`
+et le prénom seul سوزان. Tous les cas, avec leurs notes : [docs/EXAMPLES.md](docs/EXAMPLES.md).
+
+La correspondance (`[PER_1]` → le vrai nom) ne quitte jamais la passerelle. Avec le routage par défaut, une requête contenant des
+données personnelles ne sort pas du tout : c'est le modèle privé qui répond. Le masquage protège ce qui peut sortir.
+
+## Des chiffres honnêtes
+
+**Fuite** = phrases contenant une personne ou un lieu où rien n'a été détecté : la phrase partirait sans protection.
+**Fausses alertes** = phrases propres signalées à tort. Jeux de test publics, annotés par des humains, que nous n'avons pas écrits.
+Méthode complète et commandes : [`BENCHMARK.md`](BENCHMARK.md).
+
+| jeu de test public | Microsoft Presidio (par défaut) | DataMuzzle, règles seules | DataMuzzle, règles + tagger appris |
+|---|---|---|---|
+| Presse arabe, CLEANANERCorp (677 phrases avec données, 101 propres) : fuite / fausses alertes | 12 % / 80 % | 52 % / 9 % | 13 % / 12 % |
+| Presse française, Europeana (1 517 / 1 483) : fuite / fausses alertes | 6 % / 24 % | 32 % / 6 % | 9 % / 7 % |
+
+Ce que cela veut dire :
+
+- **Les règles seules ne suffisent pas à détecter les noms dans un texte libre.** Elles ratent la moitié des phrases de presse
+  arabe qui contiennent un nom ou un lieu.
+- En arabe, la faible fuite de Presidio vient de ce qu'il signale 4 phrases propres sur 5. Le tagger optionnel atteint la même
+  fuite avec sept fois moins de fausses alertes. En français, Presidio fuit moins que nous.
+- Téléphones, e-mails, IBAN, cartes et identifiants nationaux sont repérés par motifs et sommes de contrôle, bien plus fiablement
+  que les noms. Les noms et les lieux sont la partie difficile, pour tous les outils.
+- Le dialecte (darija tunisienne, arabizi, mélange arabe-français) n'a pas de corpus public annoté. Nos propres jeux dialectaux
+  donnent de bien meilleurs scores, mais nous les avons écrits : [`BENCHMARK.md`](BENCHMARK.md) les donne en effectifs et les
+  marque comme optimistes.
+- Le rejeu d'attaques tourne à chaque pull request (données inventées) : 1 valeur déguisée sur 59 passe, 13 injections de prompt
+  sur 16 sont signalées, 0 phrase sur 30 contenant un secret passe inaperçue.
+
+## Démarrage rapide
+
+Python 3.13. Pas de serveur, pas de clé d'API, quelques secondes :
+
+```bash
+git clone https://github.com/hakhak764/DataMuzzle
+cd DataMuzzle
+pip install -r requirements-dev.txt
+python demo/run_demo.py        # démo complète : routage, ce qui sortirait, contrôles de falsification du journal
+pytest -q                      # toute la suite de tests
+```
+
+Utiliser le détecteur directement :
+
+```python
+from gateway.pii import redact
+texte_sur, correspondance = redact("Appelez Karim Haddad au +216 22 345 678")
+# texte_sur == "Appelez [PER_1] au [PHONE_1]"
+```
+
+Lancer la passerelle :
+
+```bash
+python -m gateway.add_key mon-app            # affiche une clé client une seule fois ; seule son empreinte est stockée
+export ANTHROPIC_API_KEY=...                 # optionnel : sans elle, tout reste sur le modèle privé
+uvicorn gateway.app:app --port 8080          # modèle privé : Ollama en local par défaut (LOCAL_BACKEND=ollama|openai)
+```
+
+## Comment ça marche
+
+Chaque requête passe par la détection (règles, sommes de contrôle, et en option un tagger appris ou un modèle local), puis par le
+routage. Premier cas qui s'applique, la confidentialité toujours avant le coût ou la qualité :
+
+1. Données personnelles trouvées, ou une couche de détection configurée n'a pas répondu : **modèle privé**. Le client ne peut pas
+   passer outre.
+2. Le client a demandé le local : modèle privé.
+3. Aucune clé de modèle de pointe configurée : modèle privé.
+4. Tâche difficile sans données personnelles, ou le client a demandé le modèle de pointe : masquage, puis modèle de pointe.
+5. Tâche facile sans données personnelles : modèle privé.
+
+Chaque décision est écrite dans un journal d'audit chaîné par HMAC, avec une empreinte et la taille de ce qui est sorti, pas le
+texte lui-même. `python -m gateway.verify_audit` détecte les entrées modifiées, supprimées ou forgées. Schéma complet et
+configuration : [version anglaise](README.md#how-it-works).
+
+## Ce que c'est, et ce que ce n'est pas
+
+- **C'est** une passerelle et une bibliothèque de détection que vous hébergez vous-même, avec clés par client, limites de débit,
+  quota quotidien vers le modèle de pointe, contrôles d'injection de prompt et de sortie, et des benchmarks reproductibles.
+- **Ce n'est pas** un certificat de conformité, un service hébergé, ni une garantie que rien ne fuit. Les chiffres ci-dessus disent
+  à quelle fréquence il échoue.
+- **Pas encore fait :** aucun déploiement en production, aucun client payant, aucune évaluation indépendante sur de vrais messages
+  clients, détection d'adresses seulement partielle (mots-repères comme « rue » ou « avenue »).
+
+## Couverture
+
+| type | exemples |
+|---|---|
+| Téléphones | Golfe, Égypte, Levant, Maghreb (Libye comprise), UE, Royaume-Uni, États-Unis, Brésil ; chiffres de toute écriture, espacés ou écrits en lettres |
+| Banque et carte | IBAN de 88 pays (mod-97), RIB tunisien, numéros de carte (Luhn) |
+| Identifiants nationaux | Emirates ID, identité saoudienne, égyptienne, CIN tunisienne, CIN/CNIE marocaine (après son libellé), NIR français, SSN, NINO, DNI et NIE, codice fiscale, Aadhaar, CPF et CNPJ ; QID qatari, ID civil koweïtien, CPR bahreïni, numéros nationaux libyen et jordanien après leur libellé |
+| Autres identifiants | passeports et dates de naissance (après un libellé), matricule fiscal et plaques tunisiennes, e-mails, blocs encodés (base64, hex) |
+| Noms et lieux | arabe, dialecte, arabizi, français, anglais : règles et listes, plus un tagger appris optionnel ([`docs/18`](docs/18-learned-tagger.md)) et une couche de modèle local optionnelle |
+| Secrets | clés d'API, jetons, mots de passe, clés privées, et les termes confidentiels propres à chaque client |
+
+## Contribuer
+
+Les contributions les plus utiles :
+
+1. **Données dialectales annotées.** Un échantillon consenti et anonymisé de vrais messages en tunisien, libyen, dialecte du Golfe
+   ou autre est le plus grand manque du benchmark. Ouvrez d'abord une issue, et ne collez jamais de vraies données personnelles
+   dans une issue.
+2. **Packs pays.** De nouveaux formats d'identifiants avec somme de contrôle, ajoutés aux packs de règles MIT dans
+   `gateway/rules/`, chacun avec des valeurs de test valides et invalides.
+3. **Contournements.** Vous avez trouvé un moyen de faire passer une donnée personnelle ? Signalez-le en privé comme l'indique
+   [`SECURITY.md`](SECURITY.md).
+
+Détails dans [`CONTRIBUTING.md`](CONTRIBUTING.md). Règle pour toute modification du détecteur : écrire d'abord le jeu de test,
+figer son empreinte dans `bench/FROZEN_*.sha256`, puis modifier les règles et publier les chiffres avant et après.
+
+## Journal du projet
+
+Construit étape par étape pendant mon apprentissage du DevOps et de la cybersécurité. Un fichier par étape dans [`docs/`](docs/)
+(en anglais), avec les problèmes rencontrés et leurs solutions.
+
+- [x] Poste de travail et premier LLM local (Ollama) ; comparaison petit et moyen modèle
+- [x] Serveur cloud durci : SSH par clé uniquement, pas de root, ufw, fail2ban, mises à jour de sécurité automatiques
+- [x] API d'IA privée derrière un reverse proxy avec TLS et authentification
+- [x] Passerelle hybride avec routage et journal d'audit infalsifiable
+- [x] Détection en arabe, en dialecte et en français, mesurée face à un outil générique ([`BENCHMARK.md`](BENCHMARK.md))
+- [~] Démo client et rapport de preuve ; déploiement, supervision et sauvegardes encore à faire
 
 ## Licence
 
