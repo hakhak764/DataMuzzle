@@ -115,6 +115,9 @@ LAT_LOC_CUES = r"(?:rue|avenue|av\.|boulevard|bd|street|st\.|road|villa|apt\.?|a
                r"résidence|residence|cité|cite|bloc|zone|quartier|corniche|lotissement|immeuble|hôpital|hopital|clinique|route|gouvernorat|délégation|impasse|nahj)"
 
 AR_WORD = "[\u0621-\u065F\u0670-\u06D3\u0640]+"  # letters + diacritics (shadda, harakat) + tatweel
+# Family name in nisba form ("القلعي", "المنصري"). A cue + word + any ال-word is far too wide: "الزبون دفع المبلغ" is a
+# verb and its object, not a name. Measured in docs/24-kin-cue-fix.md.
+AR_NISBA = "ال" + AR_WORD[:-1] + "{2,}ي(?![\u0621-\u065F\u0670-\u06D3\u0640])"
 LAT_CAP = r"[A-Z][a-zà-ÿ'\-]+"
 _STOP_AR = set("في على من إلى الى عن مع و او أو اللي الي باش بش يبي يبغى عايز بدي بغا قال قالت يقول ساكن ساكنة "
                "رقم رقمه رقمي ورقمي بخصوص لو سمحت الجديد القديم".split())
@@ -241,10 +244,10 @@ def _extra_rules(text, toks, spans):
         if keep:
             spans.append(("PER", start, start + len(" ".join(keep)), True))
     # 2. kinship / "call X" cue followed by a name-shaped pair: word + (ال-word | بن word)
-    for m in re.finditer(r"(?<![ء-ي])" + _KIN_AR + r"\s+(" + AR_WORD + r"\s+(?:ال" + AR_WORD[1:-1] +
-                         r"+|بن\s+" + AR_WORD + r"|بنت\s+" + AR_WORD + r"))", text):
+    for m in re.finditer(r"(?<![ء-ي])" + _KIN_AR + r"\s+(" + AR_WORD + r"\s+(?:" + AR_NISBA +
+                         r"|بن\s+" + AR_WORD + r"|بنت\s+" + AR_WORD + r"))", text):
         first = m.group(1).split()[0]
-        if first in _STOP_AR or first in CITIES_AR:
+        if first in _STOP_AR or first in CITIES_AR or first.startswith("ال"):   # "كلم المدير الفني": a job, not a name
             continue
         spans.append(("PER", m.start(1), m.end(1), True))
     # 3. Latin explicit cue + capitalised name (1-3 words)
@@ -378,12 +381,12 @@ def _shape_rules(text, toks, spans):
             continue
         spans.append(("LOC", m.start(1), m.end(1), True))
     # A3. wider kin / client cues + name-shaped pair, and "call X" + a single bare name
-    for m in re.finditer(r"(?<![ء-ي])" + _REL_AR_EXTRA + r"\s+(" + AR_WORD + r"\s+(?:ال" + AR_WORD[1:-1] + r"+|بن\s+" + AR_WORD + r"))", text):
+    for m in re.finditer(r"(?<![ء-ي])" + _REL_AR_EXTRA + r"\s+(" + AR_WORD + r"\s+(?:" + AR_NISBA + r"|بن\s+" + AR_WORD + r"))", text):
         first = m.group(1).split()[0]
         if first in _STOP_AR or first in CITIES_AR or first.startswith("ال"):
             continue
         spans.append(("PER", m.start(1), m.end(1), True))
-    for m in re.finditer(r"(?<![ء-ي])" + _CALL_AR + r"\s+(" + AR_WORD + r")(?:\s+(ال" + AR_WORD[1:-1] + r"+))?", text):
+    for m in re.finditer(r"(?<![ء-ي])" + _CALL_AR + r"\s+(" + AR_WORD + r")(?:\s+(" + AR_NISBA + r"))?", text):
         w = m.group(1)
         if w in _STOP_AR or w in _NOT_PLACE_AR or w.startswith("ال") or w in CITIES_AR or len(w) < 3:
             continue
