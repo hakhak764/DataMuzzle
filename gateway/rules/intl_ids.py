@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """International identifiers: checksum-validated or label-gated patterns for IDs outside the Maghreb.
 
 Each entry is (type, regex, check). `check(value) -> bool` rejects look-alikes; it gets the matched text

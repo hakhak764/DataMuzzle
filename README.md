@@ -144,7 +144,7 @@ The most useful contributions:
 
 1. **Labelled dialect data.** A consented, anonymised sample of real Tunisian, Libyan, Gulf or other Arabic-dialect messages is
    the biggest gap in the benchmark. Open an issue first, and never paste real personal data into an issue.
-2. **Country packs.** New identifier formats with a checksum (German tax ID, Dutch BSN, Polish PESEL, Turkish TC Kimlik), each
+2. **Country packs.** New identifier formats with a checksum, added to the MIT rule packs in `gateway/rules/` (German tax ID, Dutch BSN, Polish PESEL, Turkish TC Kimlik), each
    with valid and invalid test values.
 3. **Bypasses.** Found a way to sneak personal data past the detector? Open an issue with an invented example.
 
@@ -165,6 +165,8 @@ how they were solved.
 
 ## License
 
-[GNU AGPL-3.0](LICENSE). You can use, change and share the code. If you run a modified version as a network service, you must
-offer its source to the people who use it. For use under other terms, for example inside a closed commercial product, commercial
-licensing is available on request: open an issue.
+- **Core gateway and detection engine:** [GNU AGPL-3.0](LICENSE). You can use, change and share the code. If you run a modified
+  version as a network service, you must offer its source to the people who use it. For use under other terms, for example
+  inside a closed commercial product, commercial licensing is available on request: open an issue.
+- **Detection rule packs** in [`gateway/rules/`](gateway/rules/) (identifier and phone formats with their checksums): [MIT](gateway/rules/LICENSE),
+  so anyone can reuse them freely, in any project.
