@@ -16,9 +16,9 @@ Délai : 48 heures ouvrées après réception de l'échantillon. Gratuit, sans e
 ## Exemple de résultat (données entièrement fictives)
 Échantillon de 24 demandes de centre d'appels écrit par nous : [rapport complet](exemple-pre-audit/rapport_audit_fr.md).
 
-- 10 demandes contenaient des données détectées (téléphone, IBAN, carte, identifiant national, e-mail, nom avec formule d'appel, terme confidentiel) : **aucune ne serait sortie**.
+- 11 demandes contenaient des données détectées (téléphone, IBAN, carte, identifiant national, e-mail, nom avec formule d'appel, terme confidentiel) : **aucune ne serait sortie**.
 - 4 demandes sans donnée détectée, jugées complexes, seraient parties vers le modèle externe.
-- **Une de ces 4 contenait un nom de famille seul (« Brevik »), sans « Monsieur » ni prénom : les règles l'ont manqué et il serait sorti.** Le rapport le signale en tête.
+- **Une de ces 4 contenait un nom de famille seul et sans majuscule (« brevik »), sans « Monsieur » ni prénom : les règles l'ont manqué et il serait sorti.** Le rapport le signale en tête.
 
 C'est le point faible connu des règles seules, et c'est pour cela que l'audit complet existe.
 

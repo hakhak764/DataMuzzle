@@ -28,6 +28,7 @@ Router bench unchanged (88%). Tests: 186 pass.
 ## Still missed
 - An Arabic name whose surname is not a ي nisba ("صفاء الحشيشة") or a single Arabic given name with no cue.
 - A bare Latin name with no role word and no verb after it.
+- A bare surname typed without a capital ("pourquoi brevik refuse"): both Latin rules need the capital. The public pre-audit sample shows this case.
 - Old false alarms remain: "طلب العميل تعويض", "الأستاذ الجامعي قدّم" (from the v0.7 kin/title rule).
 
 ## What may be said

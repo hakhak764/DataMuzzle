@@ -4,7 +4,7 @@
 
 **Pré-audit par règles seules : le modèle privé et la couche de contexte noms/lieux n'étaient pas actifs. Les noms de personnes et de lieux sans formule d'appel sont souvent manqués (sur corpus publics, environ 6 phrases sur 10 contenant un nom ou un lieu). L'audit complet, avec le modèle privé, se fait pendant le pilote de 2 semaines, sur le serveur du client.**
 
-Date : 2026-12-15 · gateway v0.3 · mode : PRÉ-AUDIT GRATUIT — règles seules (sans modèle privé ni couche noms/lieux ; réponses du modèle simulées) · 24 requêtes de l'échantillon fourni par le client · 24 entrées de journal · durée : 0 s · exécuté entièrement dans l'environnement de l'auditeur ; le modèle externe est un enregistreur (aucune donnée envoyée sur Internet).
+Date : 2026-12-22 · gateway v0.3 · mode : PRÉ-AUDIT GRATUIT — règles seules (sans modèle privé ni couche noms/lieux ; réponses du modèle simulées) · 24 requêtes de l'échantillon fourni par le client · 24 entrées de journal · durée : 0 s · exécuté entièrement dans l'environnement de l'auditeur ; le modèle externe est un enregistreur (aucune donnée envoyée sur Internet).
 
 ## 1. Verdict des garanties automatiques : TOUTES TIENNENT
 
@@ -20,8 +20,8 @@ Date : 2026-12-15 · gateway v0.3 · mode : PRÉ-AUDIT GRATUIT — règles seule
 ## 2. Ce qui aurait quitté l'entreprise
 
 - Requêtes : 24 · gardées sur le modèle privé : 20 · envoyées au modèle externe : 4 (texte intégral dans egress_capture.txt).
-- Requêtes où des données personnelles ou confidentielles ont été détectées : 10 — envoyées à l'extérieur : 0.
-- Types détectés : PER (7), PHONE (2), IBAN (1), NATID (1), EMAIL (1), TERM (1), LOC (1), CARD (1).
+- Requêtes où des données personnelles ou confidentielles ont été détectées : 11 — envoyées à l'extérieur : 0.
+- Types détectés : PER (8), PHONE (2), IBAN (1), NATID (1), EMAIL (1), TERM (1), LOC (1), CARD (1).
 - Valeurs sensibles connues fournies pour contrôle : 18 — retrouvées dans ce qui serait sorti : 1 (valeurs n° 18).
 - Requêtes signalées comme tentative d'injection d'instructions : 0.
 - Termes confidentiels du client chargés : 2.
@@ -35,7 +35,7 @@ Date : 2026-12-15 · gateway v0.3 · mode : PRÉ-AUDIT GRATUIT — règles seule
 
 ## 4. Ce que ce rapport prouve — et ne prouve pas
 
-- Il prouve ce que la passerelle a décidé pour chaque requête de l'échantillon et que le journal n'a pas été modifié après coup (chaîne signée, ancre 24:7c35a667eed1482d79a5d581ea75a62b3e3a95e7620a9ca2b439080907f07d69). Vérification : python -m gateway.verify_audit audit.jsonl --key-hex <clé> --anchor 24:7c35a667eed1482d79a5d581ea75a62b3e3a95e7620a9ca2b439080907f07d69
+- Il prouve ce que la passerelle a décidé pour chaque requête de l'échantillon et que le journal n'a pas été modifié après coup (chaîne signée, ancre 24:b61678dd8ab475d073c0aebe2737a4a7b52db7a3046863644ad7e4de5de86af3). Vérification : python -m gateway.verify_audit audit.jsonl --key-hex <clé> --anchor 24:b61678dd8ab475d073c0aebe2737a4a7b52db7a3046863644ad7e4de5de86af3
 - Il ne prouve pas que tout identifiant a été trouvé, ni que d'autres usages de l'IA dans l'entreprise sont maîtrisés. Résultat valable pour cet échantillon et cette version uniquement.
 - La mise en regard avec la loi (par exemple loi organique n° 2004-63 en Tunisie, RGPD pour des clients européens) est à faire valider par un juriste.
 - Le journal ne contient que des métadonnées. egress_capture.txt peut contenir des données du client : il lui est remis puis supprimé.
@@ -63,7 +63,7 @@ Date : 2026-12-15 · gateway v0.3 · mode : PRÉ-AUDIT GRATUIT — règles seule
 | 17 | privé | pii_detected | LOC, PER | 0 |
 | 18 | privé | easy_stays_local | — | 0 |
 | 19 | privé | pii_detected | CARD | 0 |
-| 20 | privé | easy_stays_local | — | 0 |
+| 20 | privé | pii_detected | PER | 0 |
 | 21 | EXTERNE | hard_no_pii | — | 214 |
 | 22 | EXTERNE | hard_no_pii | — | 145 |
 | 23 | EXTERNE | hard_no_pii | — | 142 |
