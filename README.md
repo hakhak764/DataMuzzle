@@ -96,7 +96,7 @@ git clone https://github.com/hakhak764/DataMuzzle
 cd DataMuzzle
 pip install -r requirements-dev.txt
 python demo/run_demo.py        # end-to-end demo: routing, capture of what would leave, audit tampering checks
-pytest -q                      # 261 tests
+pytest -q                      # the full test suite
 ```
 
 Use the detector directly:
@@ -149,17 +149,17 @@ checked against an anchor kept off the server.
   prompt-injection and output checks, and benchmarks you can rerun.
 - **It is not** a compliance certificate, a hosted service, or a guarantee that nothing leaks. The numbers above say how often it
   fails.
-- **Not done yet:** no production deployment, no paying client, no independent evaluation on real client messages, no address
-  detection.
+- **Not done yet:** no production deployment, no paying client, no independent evaluation on real client messages, and only partial address
+  detection (street cue words such as "rue" or "street").
 
 ## Coverage
 
 | kind | examples |
 |---|---|
-| Phones | Gulf, Egypt, Levant, Maghreb, EU, UK, US, Brazil; digits in any script, spaced out or spelled in words |
+| Phones | Gulf, Egypt, Levant, Maghreb (Libya included), EU, UK, US, Brazil; digits in any script, spaced out or spelled in words |
 | Bank and card | IBAN for 88 registry countries (mod-97), Tunisian RIB, card numbers (Luhn) |
-| National IDs | Emirates ID, Saudi ID, Egyptian ID, Tunisian CIN, French NIR, US SSN, UK NINO, Spanish DNI and NIE, Italian codice fiscale, Aadhaar, Brazilian CPF and CNPJ; Qatari QID, Kuwaiti civil ID, Bahraini CPR, Libyan and Jordanian national numbers after their label |
-| Other identifiers | passports (after a label), Tunisian tax ID and car plates, emails, encoded blobs (base64, hex) |
+| National IDs | Emirates ID, Saudi ID, Egyptian ID, Tunisian CIN, French NIR, US SSN, UK NINO, Spanish DNI and NIE, Italian codice fiscale, Aadhaar, Brazilian CPF and CNPJ, Moroccan CIN/CNIE after its label; Qatari QID, Kuwaiti civil ID, Bahraini CPR, Libyan and Jordanian national numbers after their label |
+| Other identifiers | passports and dates of birth (after a label), Tunisian tax ID and car plates, emails, encoded blobs (base64, hex) |
 | Names and places | Arabic, dialect, Arabizi, French, English: rules and lists, plus an optional learned tagger ([`docs/18`](docs/18-learned-tagger.md)) and an optional local-model layer |
 | Secrets | API keys, tokens, passwords, private keys, and each client's own confidential terms |
 
