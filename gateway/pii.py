@@ -1,6 +1,6 @@
 """PII detection & redaction — v0.5 (normalisation + rules + optional local-LLM context layer).
 
-Handles phone, ID and IBAN formats for the Gulf, Egypt, the Levant and the Maghreb, and digits of every Unicode script (Arabic-Indic, Devanagari, Thai, ... folded to ASCII).
+Handles phone, ID and IBAN formats for the Gulf, Egypt, the Levant and the Maghreb (plus international IDs in intl_ids.py: IBAN of every registry country, US SSN, UK NINO, ES DNI/NIE, IT codice fiscale, Aadhaar, labelled national numbers and passports), and digits of every Unicode script (Arabic-Indic, Devanagari, Thai, ... folded to ASCII).
 Person names and places: rule-based layer in names.py (v0.3).
 """
 import os
@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from .names import find_names_locations
 from .normalize import normalize, to_original
+from .intl_ids import find_intl_ids
 from .llm_ner import llm_entities
 from .secrets import find_secrets, find_terms
 
@@ -160,6 +161,13 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
             taken[i] = True
         found.append(ent(etype, ss, se))
     numtext = _fold_lookalikes(norm)
+    # international IDs (checksum-validated, or label-gated where the format has no checksum): before the generic number patterns
+    for etype, s, e in find_intl_ids(numtext):
+        if any(taken[s:e]):
+            continue
+        for i in range(s, e):
+            taken[i] = True
+        found.append(ent(etype, s, e))
     for etype, rx in PATTERNS:
         for m in rx.finditer(numtext):
             s, e = m.span()

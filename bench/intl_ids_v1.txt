@@ -1,0 +1,75 @@
+# International identifiers benchmark v1 — 100% invented values (checksum-valid where the format has a checksum; the IBANs are the
+# published example accounts of each country's IBAN registry entry). Written and hashed BEFORE the detector change, by the same author
+# as the rules, so read the numbers as optimistic. One identifier per PII line and no names, so a leak means the identifier was missed.
+# Types: IBAN, NATID (national ID / SSN / NINO / DNI / NIE / codice fiscale / Aadhaar / QID / civil ID / national number), PASSPORT.
+Please wire the deposit to [IBAN:GB29 NWBK 6016 1331 9268 19] before Friday.
+Überweisung bitte auf [IBAN:DE89 3704 0044 0532 0130 00] mit Verwendungszweck Miete.
+Our Dutch supplier asked us to use [IBAN:NL91ABNA0417164300] from now on.
+Le remboursement sera versé sur le compte [IBAN:CH80 0076 2011 6238 5295].
+Bitte die Rechnung auf [IBAN:AT61 1904 3002 3457 3201] bezahlen.
+Proszę o przelew na konto [IBAN:PL61 1090 1014 0000 0712 1981 2874].
+Salary goes to [IBAN:SE45 5000 0000 0583 9825 7466] every month.
+O pagamento deve ser feito para [IBAN:PT50 0002 0123 1234 5678 9015 4].
+Refund to [IBAN:IE29 AIBK 9311 5212 3456 78] please, the card was cancelled.
+Kira ödemesi [IBAN:TR33 0006 1005 1978 6457 8413 26] hesabına yapılacak.
+حوّل المبلغ على الحساب [IBAN:PS92 PALS 0000 0000 0400 1234 5670 2] لو سمحت
+الدفع على الآيبان [IBAN:QA58 DOHB 0000 1234 5678 90AB CDEF G] قبل نهاية الشهر
+Send the invoice payment to [IBAN:NO9386011117947] and confirm by email.
+Virement sur [IBAN:LU28 0019 4006 4475 0000] pour la caution.
+The applicant's SSN is [NATID:512-48-3921] and the form is attached.
+Employee social security number: [NATID:SSN 618 27 4405] (payroll needs it).
+My social security number is [NATID:233-71-9084], can you fill in the W-4?
+For the background check, [NATID:SSN: 412739586].
+His National Insurance number is [NATID:JK 38 72 91 B] for the payslip.
+NI number [NATID:PR482917A] is missing from the starter form.
+El cliente aportó su [NATID:DNI 48291736Q] para el contrato.
+Mi número de DNI es [NATID:07362514-F] y vivo en Valencia.
+Para el permiso de residencia indicó [NATID:NIE X3829174L].
+NIE del trabajador: [NATID:Y-6152738-E].
+Il codice fiscale del cliente è [NATID:RSSMRA85T10A562S].
+Inserisci [NATID:BNCLRA92E45F205F] nel modulo della banca.
+Aadhaar number [NATID:2345 6789 0124] was shared for the KYC check.
+رقم الهوية الإماراتية [NATID:784-1990-1234567-6] مطلوب لفتح الحساب
+Emirates ID [NATID:784199012345676] attached for the tenancy contract.
+QID [NATID:28763412345] needed for the visa renewal.
+الرقم الشخصي القطري [NATID:28763412345] للعميل
+Kuwait [NATID:Civil ID 289012345678] is required for the SIM card.
+رقم البطاقة المدنية [NATID:289012345678] لازم للعقد
+الرقم الوطني [NATID:119880123456] متاع الزبون في طرابلس
+الرقم الوطني الليبي [NATID:219951234567] مطلوب في استمارة التسجيل
+Libyan national number [NATID:120010987654] for the account opening.
+الرقم الوطني الأردني [NATID:9881012345] مطلوب لتجديد الاشتراك
+Bahrain CPR number [NATID:880512345] for the lease.
+Passport number [PASSPORT:N1234567] expires next year.
+رقم جواز السفر [PASSPORT:A12345678] للحجز
+Numéro de passeport : [PASSPORT:18AB12345], valable jusqu'en 2030.
+Pasaporte n.º [PASSPORT:PAA123456] para el check-in.
+جواز سفري رقم [PASSPORT:P0987654] لازم للتأشيرة
+Reisepass-Nr. [PASSPORT:C01X00T47] liegt bei.
+Please update my passport no. [PASSPORT:K7654321] on the booking.
+# clean lines: no personal identifiers (hard negatives for the new rules)
+The SSN field on the form is still empty, please leave it blank.
+Bring two passport photos and a copy of the lease.
+Our IBAN changed last year, the new one is on the website.
+Release v3.12.0 fixes the export bug from v3.11.4.
+Invoice INV-2026-0412 is due on 2026-12-31.
+The meeting is in room B-204 at 14:30.
+The DNI office opens at 9 on weekdays.
+Codice fiscale e partita IVA sono richiesti per la fattura.
+Flight QR 1234 departs at 08:15 from Doha.
+The package weighs 2.5 kg and costs €129.99.
+We sold 1,284 units in November, up 12% from October.
+مطلوب رقم الهوية والبطاقة المدنية عند الحضور
+أحضر جواز السفر الأصلي وصورتين شخصيتين
+Total amount due: 4,500 TND before January.
+Error code E1234-5678 appears when the printer jams.
+The board approved the 2027 budget of 3.2 million.
+Bitte bringen Sie Ihren Reisepass zum Termin mit.
+The model number is GB2900 and the serial starts with AX.
+Population of Qatar is about 3 million people.
+Le passeport doit être valide six mois après le retour.
+Use port 8080 for the staging server.
+The national number format has 12 digits.
+Chapter 12, section 3.4, page 287.
+Ticket #45812 was closed yesterday.
+Our office is open from 9 to 17, Monday to Friday.
