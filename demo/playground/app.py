@@ -20,7 +20,7 @@ app = FastAPI(title="DataMuzzle playground", version="0.1", docs_url=None, redoc
 
 EXAMPLES = [
     "Hi, this is Sarah Okonkwo. Please refund my order to GB29 NWBK 6016 1331 9268 19 and call me on +44 7700 900123.",
-    "عيطلي على 98123456، أنا محمد بن صالح، والآيبان متاعي TN59 1000 6035 1835 9847 8831",
+    "اتصل بي على 98123456، أنا محمد بن صالح، ورقم حسابي (IBAN): TN59 1000 6035 1835 9847 8831",
     "Le client Karim Haddad, QID 28763412345, demande un devis par mail: k.haddad@example.qa",
     "My API key is sk-live-4f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c, please debug the billing script.",
 ]

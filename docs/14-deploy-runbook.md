@@ -6,19 +6,19 @@ Step 0 of each phase is a check; stop and report if it is not as stated.
 ## Updating an existing deployment (one command)
 After the first deploy, update with the script in the checkout. It never creates a client key and never touches `keys.json`, the audit log or `gateway.env`. It records the running commit, checks out `REF`, reinstalls requirements, restarts, checks `/health` and that a sensitive prompt still routes local, and **rolls back to the recorded commit by itself** if any step fails:
 ```
-REF=<full SHA> bash <(curl -fsSL https://raw.githubusercontent.com/hakhak764/private-ai-lab/<full SHA>/infra/update-gateway.sh)
+REF=<full SHA> bash <(curl -fsSL https://raw.githubusercontent.com/hakhak764/DataMuzzle/<full SHA>/infra/update-gateway.sh)
 ```
 It does not rewrite the systemd unit or the Caddyfile; if `infra/` changed it prints a note, and then `deploy-gateway.sh` is needed (it mints a new client key). Tested locally with a stand-in `systemctl`: good update, same commit, broken app (rolled back), router that sends PII to frontier (rolled back); not run on the real server.
 
 ## Phase 1 — deploy and MEASURE (frontier stays OFF; no API key anywhere)
 1. Pin the exact reviewed commit (after the PR is merged by the owner):
 ```
-git ls-remote https://github.com/hakhak764/private-ai-lab.git refs/heads/main
+git ls-remote https://github.com/hakhak764/DataMuzzle.git refs/heads/main
 ```
 2. Deploy (replace `<SHA>` with the full hash printed above, `<client>` with a name, and `<host>` with the server's public
    hostname; for the lab box that is its IP with dashes plus `.sslip.io`, kept out of the repository):
 ```
-REF=<SHA> DOMAIN=<host> bash <(curl -fsSL https://raw.githubusercontent.com/hakhak764/private-ai-lab/<SHA>/infra/deploy-gateway.sh) <client>
+REF=<SHA> DOMAIN=<host> bash <(curl -fsSL https://raw.githubusercontent.com/hakhak764/DataMuzzle/<SHA>/infra/deploy-gateway.sh) <client>
 ```
    It prints the client key once and the audit anchor. Save both **off the server**.
 3. Check health (expect `{"status":"ok"}`; `/health` is deliberately minimal, configuration is only on authenticated `/v1/status`):

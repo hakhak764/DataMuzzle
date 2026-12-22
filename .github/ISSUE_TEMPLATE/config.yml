@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: Report a bypass privately
-    url: https://github.com/hakhak764/private-ai-lab/security/advisories/new
+    url: https://github.com/hakhak764/DataMuzzle/security/advisories/new
     about: Ways to sneak data past the gateway or tamper with the audit log. Please do not open a public issue for these.
