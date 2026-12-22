@@ -1,0 +1,39 @@
+name: Missed identifier
+description: Personal data that the detector did not mask
+labels: ["detection-gap"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste real personal data.** Replace every real name, number and address with an invented one in the same shape.
+        If the miss needs a trick (encoding, splitting, prompt manipulation), report it privately instead: see SECURITY.md.
+  - type: textarea
+    id: text
+    attributes:
+      label: Invented example text
+      description: The full sentence, exactly as a user would type it, with invented values.
+    validations:
+      required: true
+  - type: input
+    id: missed
+    attributes:
+      label: What should have been masked
+      placeholder: "QID 28763412345"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of data
+      options: [Person name, Place or address, Phone, Email, Bank account or card, National ID or passport, Secret or API key, Other]
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Language or dialect
+      placeholder: "Tunisian Darija, Arabizi, Gulf Arabic, French, English, mixed..."
+  - type: input
+    id: commit
+    attributes:
+      label: Commit or version tested
