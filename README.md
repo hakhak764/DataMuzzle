@@ -10,7 +10,9 @@
 external model, keeps sensitive requests on a private model, and records what left in a tamper-evident audit log. Built for
 Arabic, Maghrebi and Gulf dialects, French, English and mixed-language text, and measured in public, failures included.**
 
-![Before and after: what the user typed, and what the external LLM receives](docs/assets/before-after.png)
+![Five real cases, bank, clinic, developer, Libya and law firm: what the user typed, and what the external LLM receives](docs/assets/datamuzzle-examples.png)
+
+More: [20 realistic examples](docs/EXAMPLES.md) across banks, clinics, law firms, HR and developers, in Arabic, French and English, with what each one leaves visible and the two it misses.
 
 ## Try it in 60 seconds
 
@@ -39,11 +41,18 @@ do not expose it on the internet.
 
 Real output of the rules layer (`gateway.pii.redact`), no model involved. All values are invented.
 
-| what the user typed | what the external model receives |
-|---|---|
-| Hi, this is Sarah Okonkwo. Please refund my order to GB29 NWBK 6016 1331 9268 19 and call me on +44 7700 900123. | Hi, this is `[PER_1]`. Please refund my order to `[IBAN_1]` and call me on `[PHONE_1]`. |
-| اتصل بي على 98123456، أنا محمد بن صالح، ورقم حسابي (IBAN): TN59 1000 6035 1835 9847 8831 | اتصل بي على `[PHONE_1]`، أنا `[PER_1]`، ورقم حسابي (IBAN): `[IBAN_1]` |
-| Le client Karim Haddad, QID 28763412345, demande un devis par mail: k.haddad@example.qa | Le client `[PER_1]`, QID `[NATID_1]`, demande un devis par mail: `[EMAIL_1]` |
+| case | what the user typed | what the external model receives |
+|---|---|---|
+| Clinic | Compte rendu: la patiente Leïla Mansouri, née le 12/03/1987, CIN 08123456, suivie pour un diabète de type 2. Contacter le Dr Youssef Gharbi au 71 234 567 avant le renouvellement. | Compte rendu: la patiente `[PER_1]`, `[DOB_1]`, `[NATID_1]`, suivie pour un diabète de type 2. Contacter le `[PER_2]` au `[PHONE_1]` avant le renouvellement. |
+| HR | HR note: employee Ahmed Al-Mansoori (ID EMP-20931) asks to change his salary account to AE94 0260 0010 1555 5555 555. Personal email: ahmed.m@gmail.com. Passport number: N1234567. | HR note: employee `[PER_1]` (ID EMP-20931) asks to change his salary account to `[IBAN_1]`. Personal email: `[EMAIL_1]`. Passport number: `[PASSPORT_1]`. |
+| Developer | Voici mon .env: STRIPE_KEY=sk_live_51HxYzAbCdEfGhIjKlMnOp, DB_PASSWORD=Tunis2026!, et le token GitHub ghp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789. | Voici mon .env: STRIPE_KEY=`[SECRET_1]`, DB_PASSWORD=`[SECRET_2]`, et le token GitHub `[SECRET_3]`. |
+| Gulf | عزيزي فريق الدعم، أنا عبدالله القحطاني، رقم الهوية 1012345678، وجوالي 0551234567. أرجو تحويل المبلغ إلى SA03 8000 0000 6080 1016 7519. | عزيزي فريق الدعم، أنا `[PER_1]`، رقم الهوية `[NATID_1]`، وجوالي `[PHONE_1]`. أرجو تحويل المبلغ إلى `[IBAN_1]`. |
+| Maghreb | Bonjour, je suis Nadia Benjelloun, CIN BE123456, RIB MA64 0115 1900 0001 2050 0053 4921. Mon numéro: 06 12 34 56 78. | Bonjour, je suis `[PER_1]`, `[NATID_1]`, RIB `[IBAN_1]`. Mon numéro: `[PHONE_1]`. |
+| Office | ناقش المدير مع رنيم الكبيسي خطة الربع القادم، وأرسلت تقريرها إلى سوزان. | ناقش المدير مع `[PER_1]` خطة الربع القادم، وأرسلت تقريرها إلى سوزان. |
+
+Left visible on purpose: the diagnosis and the salary request, which the model needs (the router can keep such a request on
+your private model). **Missed** by the rules layer, and shown as missed: the internal ID `EMP-20931` and the lone first name
+سوزان. Every case, with notes: [docs/EXAMPLES.md](docs/EXAMPLES.md).
 
 The mapping (`[PER_1]` → the real name) never leaves the gateway. With the default routing, a prompt with personal data does not
 go out at all: the private model answers it. Masking is what makes the PII-free remainder safe to send.

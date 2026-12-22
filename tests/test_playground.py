@@ -9,7 +9,7 @@ client = TestClient(app)
 def test_page_loads_with_examples():
     r = client.get("/")
     assert r.status_code == 200 and "DataMuzzle playground" in r.text
-    assert "Sarah Okonkwo" in r.text
+    assert "Sarah Okonkwo" in r.text and "libya-file-ar" in r.text and "Left visible" in r.text
 
 
 def test_every_example_is_masked():
@@ -22,7 +22,8 @@ def test_every_example_is_masked():
 
 def test_english_example_output():
     j = client.post("/api/redact", json={"text": EXAMPLES[0]}).json()
-    assert j["masked"] == "Hi, this is [PER_1]. Please refund my order to [IBAN_1] and call me on [PHONE_1]."
+    assert j["masked"] == ("Support ticket #8812: customer [PER_1] says her Visa card [CARD_1] was charged twice for $1,240. "
+                           "Please refund to [IBAN_1] and reply to [EMAIL_1].")
 
 
 def test_clean_text_and_limits():

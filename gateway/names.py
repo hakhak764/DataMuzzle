@@ -118,7 +118,7 @@ AR_WORD = "[\u0621-\u065F\u0670-\u06D3\u0640]+"  # letters + diacritics (shadda,
 # Family name in nisba form ("القلعي", "المنصري"). A cue + word + any ال-word is far too wide: "الزبون دفع المبلغ" is a
 # verb and its object, not a name. Measured in docs/24-kin-cue-fix.md.
 AR_NISBA = "ال" + AR_WORD[:-1] + "{2,}ي(?![\u0621-\u065F\u0670-\u06D3\u0640])"
-LAT_CAP = r"[A-Z][a-zà-ÿ'\-]+"
+LAT_CAP = r"[A-Z][a-zà-ÿ'\-]+(?:[A-Z][a-zà-ÿ'\-]+)?"   # one capital, or a hyphenated pair: Al-Mansoori, Ben-Ali
 _STOP_AR = set("في على من إلى الى عن مع و او أو اللي الي باش بش يبي يبغى عايز بدي بغا قال قالت يقول ساكن ساكنة "
                "رقم رقمه رقمي ورقمي بخصوص لو سمحت الجديد القديم".split())
 
@@ -159,6 +159,10 @@ def find_names_locations(text: str):
                 gap = text[end:ns]
                 if not re.fullmatch(r"\s+", gap) or nw in _STOP_AR or nw in CITIES_AR:
                     break
+                if nw in ("عبد", "أبو", "ابو") and j + 1 < len(toks) and toks[j + 1][2].startswith("ال") \
+                        and re.fullmatch(r"\s+", text[ne:toks[j + 1][0]]):
+                    end, j, extra = toks[j + 1][1], j + 2, extra + 1   # compound family name: عبد الفتاح, أبو الخير
+                    continue
                 if is_title or nw.startswith("ال") or nw in FIRST_AR or nw in ("بن", "بنت", "ابن", "بنعلي"):
                     end, j, extra = ne, j + 1, extra + 1
                     if nw in ("بن", "بنت", "ابن"):
@@ -199,7 +203,20 @@ def find_names_locations(text: str):
     _shape_rules(text, toks, spans)   # v0.7
     # standalone ambiguous first names (common words too) are not evidence on their own
     spans = [x for x in spans if not (x[0] == "PER" and _ambiguous_only(text[x[1]:x[2]]))]
-    return spans
+    return _merge_per(spans)
+
+
+def _merge_per(spans):
+    """Overlapping PER spans become one ("المريضة فاطمة الزهراء" + "فاطمة الزهراء العلوي"), so no surname is left outside the mask."""
+    per = sorted((x for x in spans if x[0] == "PER"), key=lambda x: (x[1], x[2]))
+    merged = []
+    for t, s, e, strong in per:
+        if merged and s < merged[-1][2]:
+            _, ms, me, mst = merged[-1]
+            merged[-1] = ("PER", ms, max(me, e), mst or strong)
+        else:
+            merged.append((t, s, e, strong))
+    return [x for x in spans if x[0] != "PER"] + merged
 
 
 # ---------------------------------------------------------------------------------------------------------

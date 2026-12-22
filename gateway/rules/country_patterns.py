@@ -25,13 +25,16 @@ _NUMWORDS = (r"zero|one|two|three|four|five|six|seven|eight|nine|oh|"
              r"ثمانية|ثمانيه|تمانية|ثماني|تسعة|تسع|"
              r"zéro|sifr|wahed|ithnin|tnin|thletha|tlata|arb3a|arba3a|khamsa|sitta|sab3a|tmanya|tes3a|tis3a")
 PATTERNS = [  # order = priority when spans overlap
-    ("EMAIL", re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+\.[\w.-]+")),   # lookbehind: one scan per run, not one per start (was O(n^2))
+    ("EMAIL", re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+")),   # a sentence's final "." stays outside the mask   # lookbehind: one scan per run, not one per start (was O(n^2))
     ("EMAIL", re.compile(r"(?<![\w.+-])[\w.+-]+\s*[\[(]\s*(?:at|arobase)\s*[\])]\s*[\w-]+(?:\s*[\[(]\s*(?:dot|point)\s*[\])]\s*[\w-]+)+", re.I)),
     ("TAXID", re.compile(r"(?<![\w/])\d{6,7}\s*/?\s*[A-Za-z]\s*/\s*[A-Za-z]\s*/\s*\d{3}(?!\d)")),   # Tunisia matricule fiscal
     # Tunisia (formats from public descriptions; all test values are invented)
     ("TAXID", re.compile(r"(?<![\w/])\d{7}\s*/?\s*[A-HJ-NP-TV-Z]\s*/\s*[ABDNP]\s*/\s*[MPCNE]\s*/\s*\d{3}(?!\d)")),   # 4-part matricule fiscal 1234567/A/B/M/000
     ("TAXID", re.compile(r"(?i:matricule fiscale?|identifiant fiscal|m\.?f\.?|المعرف الجبائي|المعرّف الجبائي)\s*[:\-]?\s*\d{7}\s*/?\s*[A-HJ-NP-TV-Z](?![A-Za-z])")),   # short form needs its label
     ("NATID", re.compile(r"(?i:\bCIN\b|بطاقة (?:ال)?تعريف(?: الوطنية)?|carte d.identit[ée])\W{0,12}(?:(?:n[°o]|numéro|رقم)\W{0,6})?\d{8}(?!\d)")),   # CIN of any first digit, after its label
+    ("NATID", re.compile(r"(?:\bCIN\b|\bCNIE\b|(?i:carte nationale|البطاقة الوطنية))\W{0,12}(?:(?i:n[°o]|numéro|رقم)\W{0,6})?[A-Z]{1,2}\s?\d{5,6}(?![\dA-Za-z])")),   # Morocco CIN/CNIE: 1-2 letters + digits, after its label
+    ("DOB", re.compile(r"(?i:\bn[ée]e? le|date de naissance|date of birth|\bDOB\b|born on|تاريخ الميلاد|تاريخ الولادة|من مواليد|المولود في|المولودة في)\s*:?\s*"
+                       r"(?:\d{1,2}[/.\-]\d{1,2}[/.\-](?:19|20)?\d{2}|(?:19|20)\d{2}-\d{2}-\d{2})(?!\d)")),   # date of birth, only after its label
     ("PLATE", re.compile(r"(?i)(?<!\d)\d{1,4}\s*(?:تونس|TUN)\s*\d{1,4}(?!\d)")),   # Tunisian plate: serial, تونس / TUN, number
     ("PLATE", re.compile(r"(?<![A-Za-z])RS\s*\d{5,6}(?!\d)")),   # régime suspensif plates
     ("IBAN", re.compile(r"\b" + _IBAN_CC + r"\d{2}(?:\s?[A-Z0-9]){11,30}\b", re.I)),
@@ -40,18 +43,19 @@ PATTERNS = [  # order = priority when spans overlap
     ("CNPJ", re.compile(r"(?<!\d)\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}(?!\d)")),
     # national IDs
     ("NATID", re.compile(r"(?<!\d)[12]\s?\d{2}\s?(?:0[1-9]|1[0-2]|[2-9]\d)\s?(?:\d{2}|2[AB])\s?\d{3}\s?\d{3}\s?\d{2}(?!\d)")),   # French NIR (15)
-    ("NATID", re.compile(r"(?<!\d)784-?\d{4}-?\d{7}-?\d(?!\d)")),        # UAE Emirates ID
+    ("NATID", re.compile(r"(?<!\d)784-?\d{4}-?\d{7}-?\d(?!\d)")),        # UAE Emirates ID (also run before the labelled-number rule, see pii.detect)
     ("NATID", re.compile(r"(?<!\d)[23]\d{13}(?!\d)")),                    # Egypt national ID (14)
     ("CARD", re.compile(r"(?<!\d)(?:\d" + _SEP + r"){12,18}\d(?!\d)")),
     ("RIB", re.compile(r"(?<!\d)(?:\d" + _SEP + r"){19}\d(?!\d)")),
     # phones: international, then local mobile formats
     ("PHONE", re.compile(r"(?:\+|00)" + _CC + r"(?:\s?\(0\))?" + _SEP_P + r"\d(?:" + _SEP_P + r"\d){6,10}(?!\d)")),
     ("PHONE", re.compile(r"(?<!\d)0(?:5\d|1[0125]|[67]" + _SEP_P + r"\d)(?:" + _SEP_P + r"\d){7,8}(?!\d)")),  # SA/AE 05x, EG 01x, MA 06/07
+    ("PHONE", re.compile(r"(?<!\d)09[1-5]" + _SEP_P + r"\d(?:" + _SEP_P + r"\d){6}(?!\d)")),   # Libya mobile 091-095 + 7 digits
     ("PHONE", re.compile(r"(?<!\d)\(0\d{2}\)[\s.\-]?\d{3}[\s.\-]?\d{4}(?!\d)")),              # local with bracketed prefix: (055) 123 4567
     ("PHONE", re.compile(r"(?<![\d+])(?:966|971)5\d{8}(?!\d)")),                              # Gulf mobile written without "+": 966551234567
     ("PHONE", re.compile(r"(?<![\d+])(?:\+?1[\s.\-])?(?:\(\d{3}\)\s?|\d{3}[\s.\-])\d{3}[\s.\-]\d{4}(?!\d)")),   # US/CA: (415) 555-2671, 415-555-2671
     ("NATID", re.compile(r"(?<!\d)[12]\d{9}(?!\d)")),                     # Saudi national ID / iqama (10)
-    ("PHONE", re.compile(r"(?<!\d)(?!(?:19|20)\d\d[-/.]\d\d[-/.]\d\d)[2-9](?:" + _SEP + r"\d){7}(?!\d)")),  # Tunisia 8-digit (also spaced out)
+    ("PHONE", re.compile(r"(?<!\d)(?!(?:19|20)\d\d[-/.]\d\d[-/.]\d\d)(?!(?:19|20)\d\d\s?/\s?\d{3,4}(?!\d))[2-9](?:" + _SEP + r"\d){7}(?!\d)")),  # Tunisia 8-digit (also spaced out)
     ("NATID", re.compile(r"(?<!\d)[01]\d{7}(?!\d)")),                     # Tunisia CIN (8)
     ("PHONE", re.compile(r"(?<!\d)\(\d{2}\)\s?9?\d{4}-?\d{4}(?!\d)")),             # Brazil local: (11) 91234-5678
     ("CPF", re.compile(r"(?<!\d)\d{11}(?!\d)")),                                  # raw CPF, accepted only if check digits match
