@@ -1,0 +1,9 @@
+# One-command demo: docker compose up, then open http://127.0.0.1:8000
+services:
+  playground:
+    build: .
+    image: datamuzzle-playground
+    ports:
+      - "127.0.0.1:8000:8000"   # local only: this demo page has no authentication
+    read_only: true
+    tmpfs: [/tmp]

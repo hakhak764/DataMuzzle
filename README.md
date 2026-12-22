@@ -10,6 +10,31 @@
 external model, keeps sensitive requests on a private model, and records what left in a tamper-evident audit log. Built for
 Arabic, Maghrebi and Gulf dialects, French, English and mixed-language text, and measured in public, failures included.**
 
+![Before and after: what the user typed, and what the external LLM receives](docs/assets/before-after.png)
+
+## Try it in 60 seconds
+
+No model, no API key, nothing leaves your machine. Open the page, paste a prompt, see what gets masked.
+
+With Docker:
+
+```bash
+git clone https://github.com/hakhak764/private-ai-lab && cd private-ai-lab
+docker compose up            # then open http://127.0.0.1:8000
+```
+
+Without Docker (Python 3.13):
+
+```bash
+git clone https://github.com/hakhak764/private-ai-lab && cd private-ai-lab
+pip install -r requirements.txt
+uvicorn demo.playground.app:app --port 8000          # then open http://127.0.0.1:8000
+python demo/playground/redact.py "Call Wei Zhang on 415-555-0132"   # or straight from the terminal
+```
+
+The playground runs the rules layer only, the same detector the gateway uses. It is a local demo page with no authentication:
+do not expose it on the internet.
+
 ## Before and after
 
 Real output of the rules layer (`gateway.pii.redact`), no model involved. All values are invented.
@@ -17,7 +42,7 @@ Real output of the rules layer (`gateway.pii.redact`), no model involved. All va
 | what the user typed | what the external model receives |
 |---|---|
 | Hi, this is Sarah Okonkwo. Please refund my order to GB29 NWBK 6016 1331 9268 19 and call me on +44 7700 900123. | Hi, this is `[PER_1]`. Please refund my order to `[IBAN_1]` and call me on `[PHONE_1]`. |
-| عيطلي على 98 123 456، أنا محمد بن صالح، والآيبان متاعي TN59 1000 6035 1835 9847 8831 | عيطلي على `[PHONE_1]`، أنا `[PER_1]`، والآيبان متاعي `[IBAN_1]` |
+| عيطلي على 98123456، أنا محمد بن صالح، والآيبان متاعي TN59 1000 6035 1835 9847 8831 | عيطلي على `[PHONE_1]`، أنا `[PER_1]`، والآيبان متاعي `[IBAN_1]` |
 | Le client Karim Haddad, QID 28763412345, demande un devis par mail: k.haddad@example.qa | Le client `[PER_1]`, QID `[NATID_1]`, demande un devis par mail: `[EMAIL_1]` |
 
 The mapping (`[PER_1]` → the real name) never leaves the gateway. With the default routing, a prompt with personal data does not

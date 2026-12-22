@@ -1,0 +1,16 @@
+.git
+.github
+**/__pycache__
+.venv
+audit/
+audit_out/
+keys.json
+*.key
+*.pem
+.env
+secrets/
+*.json.gz
+bench/
+docs/
+tests/
+demo/out/
