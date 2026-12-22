@@ -21,6 +21,7 @@ import httpx
 from fastapi import FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from . import local_llm
 from .audit import AuditLog, fingerprint, load_key
 from .pii import detect, redact
 from .router import decide
@@ -112,13 +113,11 @@ def _http() -> httpx.AsyncClient:
 
 
 async def _ask_local(prompt: str) -> str:
-    payload = {"model": LOCAL_MODEL, "prompt": prompt, "stream": False}
-    if LOCAL_MODEL.startswith("qwen3"):
-        payload["think"] = False
+    url, headers, payload = local_llm.build(LOCAL_MODEL, prompt)
     async with _http() as c:
-        r = await c.post(f"{OLLAMA_URL}/api/generate", json=payload)
+        r = await c.post(url, json=payload, headers=headers)
         r.raise_for_status()
-        text = r.json().get("response", "")
+        text = local_llm.text_of(r.json())
     return re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
 
 
@@ -144,15 +143,12 @@ _TRIAGE = ("You triage requests for an AI gateway. Answer JSON only: {\"difficul
 
 
 async def _llm_says_hard(prompt: str) -> bool:
-    payload = {"model": LOCAL_MODEL, "prompt": _TRIAGE + prompt[:2000], "stream": False, "format": "json",
-               "options": {"temperature": 0}}
-    if LOCAL_MODEL.startswith("qwen3"):
-        payload["think"] = False
     try:
+        url, headers, payload = local_llm.build(LOCAL_MODEL, _TRIAGE + prompt[:2000], json_mode=True, temperature=0)
         async with _http() as c:
-            r = await c.post(f"{OLLAMA_URL}/api/generate", json=payload)
+            r = await c.post(url, json=payload, headers=headers)
             r.raise_for_status()
-            return json.loads(r.json().get("response", "{}")).get("difficulty") == "hard"
+            return json.loads(local_llm.text_of(r.json()) or "{}").get("difficulty") == "hard"
     except Exception:
         return False  # triage is an optimisation: on any failure keep the keyword decision
 
@@ -165,7 +161,7 @@ def health():
 @app.get("/v1/status")
 def status(request: Request, authorization: str | None = Header(default=None)):
     _client_for(authorization, request)
-    return {"status": "ok", "version": app.version, "local_model": LOCAL_MODEL, "pii_llm_layer": PII_LLM, "pii_presidio_layer": PII_PRESIDIO,
+    return {"status": "ok", "version": app.version, "local_model": LOCAL_MODEL, "local_backend": local_llm.backend(), "pii_llm_layer": PII_LLM, "pii_presidio_layer": PII_PRESIDIO,
             "frontier": "configured" if os.getenv("ANTHROPIC_API_KEY") else "not configured",
             "frontier_allowed": bool(os.getenv("ANTHROPIC_API_KEY")) and (PII_LLM or not REQUIRE_PII_LLM),
             "difficulty_llm": DIFFICULTY_LLM, "counters": dict(counters)}

@@ -4,6 +4,8 @@ import os
 
 import httpx
 
+from . import local_llm
+
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
 # NER_MODEL wins; else the same model the gateway answers with (always installed on the server); else the lab default.
 NER_MODEL = os.getenv("NER_MODEL") or os.getenv("LOCAL_MODEL") or "qwen3:8b"
@@ -34,16 +36,13 @@ Message: """
 
 def llm_entities(text: str, client: httpx.Client | None = None) -> list[tuple[str, int, int]]:
     """Return (type, start, end) spans found by the local model. Raises on model/transport errors."""
-    payload = {"model": NER_MODEL, "prompt": PROMPT + text, "stream": False, "format": "json",
-               "options": {"temperature": 0}}
-    if NER_MODEL.startswith("qwen3"):
-        payload["think"] = False
+    url, headers, payload = local_llm.build(NER_MODEL, PROMPT + text, json_mode=True, temperature=0)
     own = client is None
     client = client or httpx.Client(timeout=120)
     try:
-        r = client.post(f"{OLLAMA_URL}/api/generate", json=payload)
+        r = client.post(url, json=payload, headers=headers)
         r.raise_for_status()
-        data = json.loads(r.json().get("response", "{}"))
+        data = json.loads(local_llm.text_of(r.json()) or "{}")
     finally:
         if own:
             client.close()
