@@ -18,3 +18,7 @@ Une passerelle d'IA respectueuse de la vie privée, construite étape par étape
 
 ## Journal
 Voir [`docs/`](docs/) — un fichier par étape (en anglais), avec les problèmes rencontrés et leurs solutions.
+
+## Licence
+[GNU AGPL-3.0](LICENSE). Vous pouvez utiliser, modifier et partager le code. Si vous proposez une version modifiée comme service en
+ligne, vous devez en fournir le code source à ses utilisateurs. Une licence commerciale est possible sur demande (ouvrez une issue).
