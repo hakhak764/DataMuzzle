@@ -31,9 +31,9 @@ C'est le point faible connu des règles seules, et c'est pour cela que l'audit c
 | Étape | Contenu | Prix (HT) |
 |---|---|---|
 | Pré-audit | Ce document | Gratuit |
-| Pilote 2 semaines | Passerelle installée sur **votre** serveur, avec le modèle privé et la couche noms/lieux ; audit complet sur vos vraies demandes ; rapport de preuve | 1 500 TND · 900 EUR, déduits de l'installation si signée sous 30 jours |
-| Installation | Déploiement durci, documentation, formation courte | 4 500 TND · 2 500 EUR |
-| Suivi mensuel | Rapport de preuve mensuel, re-mesure de la détection, mises à jour, support aux heures ouvrées | 750 TND · 400 EUR / mois, 3 mois minimum |
+| Pilote 2 semaines | Passerelle installée sur **votre** serveur, avec le modèle privé et la couche noms/lieux ; audit complet sur vos vraies demandes ; rapport de preuve | 350 USD, déduits de l'installation si signée sous 30 jours |
+| Installation | Déploiement durci, documentation, formation courte | 1 000 USD |
+| Suivi mensuel | Rapport de preuve mensuel, re-mesure de la détection, mises à jour, support aux heures ouvrées | 150 USD / mois, 3 mois minimum |
 
 ## Ce que nous pouvons prouver aujourd'hui
 Chaque chiffre de cette page vient du registre des affirmations du projet ([05-claims-register.md](05-claims-register.md)). Nous n'annonçons jamais 100 % de détection. Le code de la passerelle est public : [github.com/hakhak764/private-ai-lab](https://github.com/hakhak764/private-ai-lab).
