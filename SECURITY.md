@@ -1,6 +1,6 @@
 # Security policy
 
-Private AI Lab is meant to stop personal data from leaving a company. A way to make it leak is a security issue, even when it
+DataMuzzle is meant to stop personal data from leaving a company. A way to make it leak is a security issue, even when it
 looks like an ordinary detection miss.
 
 ## What to report privately

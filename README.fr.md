@@ -1,8 +1,8 @@
-# Laboratoire d'IA privée
+# DataMuzzle
 
 🇬🇧 [English version](README.md)
 
-Une passerelle d'IA respectueuse de la vie privée, construite étape par étape pendant mon apprentissage du DevOps et de la cybersécurité.
+**Passerelle de confidentialité auto-hébergée pour les LLM.** DataMuzzle retire les données personnelles des requêtes avant qu'elles n'atteignent un modèle externe. Le projet a été construit étape par étape pendant mon apprentissage du DevOps et de la cybersécurité.
 
 **Le problème :** les entreprises veulent une IA de pointe, mais ne peuvent pas envoyer leurs données sensibles (clients, contrats, santé, finance) à des API externes. Les outils d'anonymisation génériques sont surtout conçus pour l'anglais et ratent noms, numéros et adresses en arabe, en dialecte tunisien/maghrébin et dans les textes mêlant arabe et français.
 
@@ -23,6 +23,6 @@ Voir [`docs/`](docs/) — un fichier par étape (en anglais), avec les problème
 
 - **Passerelle et moteur de détection :** [GNU AGPL-3.0](LICENSE). Vous pouvez utiliser, modifier et partager le code. Si vous
   proposez une version modifiée comme service en ligne, vous devez en fournir le code source à ses utilisateurs. Une licence
-  commerciale est possible sur demande (ouvrez une issue).
+  commerciale est possible sur demande auprès de Private AI Lab, qui développe le projet (ouvrez une issue).
 - **Packs de règles de détection** dans [`gateway/rules/`](gateway/rules/) (formats d'identifiants et de téléphones, avec leurs
   sommes de contrôle) : [MIT](gateway/rules/LICENSE), réutilisables librement dans tout projet.

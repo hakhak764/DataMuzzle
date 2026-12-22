@@ -71,7 +71,7 @@ def analyse(path: str | Path, key: bytes | None, anchor: str | None = None) -> d
     }
 
 
-def render(a: dict, title: str = "Private AI Gateway — Proof Report", source: str = "audit.jsonl") -> str:
+def render(a: dict, title: str = "DataMuzzle — Proof Report", source: str = "audit.jsonl") -> str:
     L = [f"# {title}", ""]
     if a["first"]:
         L.append(f"Period: {_utc(a['first'])} → {_utc(a['last'])}  ·  log entries: {a['entries']}  ·  "
@@ -116,7 +116,7 @@ def main(argv=None):
     ap.add_argument("--key-file")
     ap.add_argument("--key-hex", default=os.getenv("AUDIT_HMAC_KEY"))
     ap.add_argument("--anchor")
-    ap.add_argument("--title", default="Private AI Gateway — Proof Report")
+    ap.add_argument("--title", default="DataMuzzle — Proof Report")
     ap.add_argument("-o", "--output")
     a = ap.parse_args(argv)
     key = bytes.fromhex(Path(a.key_file).read_text().strip()) if a.key_file else (bytes.fromhex(a.key_hex) if a.key_hex else None)

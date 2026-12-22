@@ -1,4 +1,4 @@
-# Private AI Lab
+# DataMuzzle
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 [![Tests](https://github.com/hakhak764/private-ai-lab/actions/workflows/tests.yml/badge.svg)](https://github.com/hakhak764/private-ai-lab/actions/workflows/tests.yml)
@@ -6,7 +6,7 @@
 
 🇫🇷 [Version française](README.fr.md)
 
-**A self-hosted privacy gateway for LLMs. It strips personal data from prompts before they reach OpenAI, Anthropic or any
+**Self-hosted privacy gateway for LLMs. It strips personal data from prompts before they reach OpenAI, Anthropic or any
 external model, keeps sensitive requests on a private model, and records what left in a tamper-evident audit log. Built for
 Arabic, Maghrebi and Gulf dialects, French, English and mixed-language text, and measured in public, failures included.**
 
@@ -29,7 +29,7 @@ go out at all: the private model answers it. Masking is what makes the PII-free 
 **False alarms** = clean sentences flagged for nothing. Public, human-annotated test splits, not written by us. Full method and
 every command: [`BENCHMARK.md`](BENCHMARK.md).
 
-| public test set | Microsoft Presidio (default) | Private AI Lab, rules only | Private AI Lab, rules + learned tagger |
+| public test set | Microsoft Presidio (default) | DataMuzzle, rules only | DataMuzzle, rules + learned tagger |
 |---|---|---|---|
 | Arabic news, CLEANANERCorp (677 sentences with PII, 101 clean): leak / false alarms | 12% / 80% | 52% / 9% | 13% / 12% |
 | French newspapers, Europeana (1,517 / 1,483): leak / false alarms | 6% / 24% | 32% / 6% | 9% / 7% |
@@ -167,6 +167,6 @@ how they were solved.
 
 - **Core gateway and detection engine:** [GNU AGPL-3.0](LICENSE). You can use, change and share the code. If you run a modified
   version as a network service, you must offer its source to the people who use it. For use under other terms, for example
-  inside a closed commercial product, commercial licensing is available on request: open an issue.
+  inside a closed commercial product, commercial licensing is available on request from Private AI Lab, the project's maker: open an issue.
 - **Detection rule packs** in [`gateway/rules/`](gateway/rules/) (identifier and phone formats with their checksums): [MIT](gateway/rules/LICENSE),
   so anyone can reuse them freely, in any project.
