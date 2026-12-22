@@ -1,4 +1,4 @@
-"""False-alarm stress test for the international ID rules (gateway/intl_ids.py).
+"""False-alarm stress test for the international ID rules (gateway/rules/intl_ids.py).
 
 Builds seeded random clean sentences that carry number and code shapes close to the ID formats (order numbers, invoice
 codes, serials, tracking codes, random 2-letter + digits runs) and counts how many the new rules flag. No real data.
@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gateway.intl_ids import find_intl_ids  # noqa: E402
+from gateway.rules.intl_ids import find_intl_ids  # noqa: E402
 
 TEMPLATES = [
     "Order {x} ships on Monday.", "Invoice {x} is attached.", "Serial {x} is under warranty.", "Tracking code {x}.",
