@@ -36,4 +36,4 @@ C'est le point faible connu des règles seules, et c'est pour cela que l'audit c
 | Suivi mensuel | Rapport de preuve mensuel, re-mesure de la détection, mises à jour, support aux heures ouvrées | 150 USD / mois, 3 mois minimum |
 
 ## Ce que nous pouvons prouver aujourd'hui
-Chaque chiffre de cette page vient du registre des affirmations du projet ([05-claims-register.md](05-claims-register.md)). Nous n'annonçons jamais 100 % de détection. Le code de la passerelle est public : [github.com/hakhak764/private-ai-lab](https://github.com/hakhak764/private-ai-lab).
+Chaque chiffre de cette page vient du registre des affirmations du projet ([05-claims-register.md](05-claims-register.md)). Nous n'annonçons jamais 100 % de détection. Le code de la passerelle est public : [github.com/hakhak764/DataMuzzle](https://github.com/hakhak764/DataMuzzle).

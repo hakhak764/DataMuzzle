@@ -1,7 +1,7 @@
 # DataMuzzle
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
-[![Tests](https://github.com/hakhak764/private-ai-lab/actions/workflows/tests.yml/badge.svg)](https://github.com/hakhak764/private-ai-lab/actions/workflows/tests.yml)
+[![Tests](https://github.com/hakhak764/DataMuzzle/actions/workflows/tests.yml/badge.svg)](https://github.com/hakhak764/DataMuzzle/actions/workflows/tests.yml)
 ![Python 3.13](https://img.shields.io/badge/python-3.13-blue.svg)
 
 🇫🇷 [Version française](README.fr.md)
@@ -19,14 +19,14 @@ No model, no API key, nothing leaves your machine. Open the page, paste a prompt
 With Docker:
 
 ```bash
-git clone https://github.com/hakhak764/private-ai-lab && cd private-ai-lab
+git clone https://github.com/hakhak764/DataMuzzle && cd DataMuzzle
 docker compose up            # then open http://127.0.0.1:8000
 ```
 
 Without Docker (Python 3.13):
 
 ```bash
-git clone https://github.com/hakhak764/private-ai-lab && cd private-ai-lab
+git clone https://github.com/hakhak764/DataMuzzle && cd DataMuzzle
 pip install -r requirements.txt
 uvicorn demo.playground.app:app --port 8000          # then open http://127.0.0.1:8000
 python demo/playground/redact.py "Call Wei Zhang on 415-555-0132"   # or straight from the terminal
@@ -42,7 +42,7 @@ Real output of the rules layer (`gateway.pii.redact`), no model involved. All va
 | what the user typed | what the external model receives |
 |---|---|
 | Hi, this is Sarah Okonkwo. Please refund my order to GB29 NWBK 6016 1331 9268 19 and call me on +44 7700 900123. | Hi, this is `[PER_1]`. Please refund my order to `[IBAN_1]` and call me on `[PHONE_1]`. |
-| عيطلي على 98123456، أنا محمد بن صالح، والآيبان متاعي TN59 1000 6035 1835 9847 8831 | عيطلي على `[PHONE_1]`، أنا `[PER_1]`، والآيبان متاعي `[IBAN_1]` |
+| اتصل بي على 98123456، أنا محمد بن صالح، ورقم حسابي (IBAN): TN59 1000 6035 1835 9847 8831 | اتصل بي على `[PHONE_1]`، أنا `[PER_1]`، ورقم حسابي (IBAN): `[IBAN_1]` |
 | Le client Karim Haddad, QID 28763412345, demande un devis par mail: k.haddad@example.qa | Le client `[PER_1]`, QID `[NATID_1]`, demande un devis par mail: `[EMAIL_1]` |
 
 The mapping (`[PER_1]` → the real name) never leaves the gateway. With the default routing, a prompt with personal data does not
@@ -76,8 +76,8 @@ What this means:
 Python 3.13. No server, no API key, runs in seconds:
 
 ```bash
-git clone https://github.com/hakhak764/private-ai-lab
-cd private-ai-lab
+git clone https://github.com/hakhak764/DataMuzzle
+cd DataMuzzle
 pip install -r requirements-dev.txt
 python demo/run_demo.py        # end-to-end demo: routing, capture of what would leave, audit tampering checks
 pytest -q                      # 261 tests

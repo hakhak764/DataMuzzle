@@ -7,7 +7,7 @@
 ## Commandes sur VOTRE ordinateur (rien n'est envoyé sur Internet, aucune clé API)
 Prérequis : Python 3.11+, Ollama installé.
 ```
-git clone https://github.com/hakhak764/private-ai-lab.git && cd private-ai-lab
+git clone https://github.com/hakhak764/DataMuzzle.git && cd private-ai-lab
 ```
 ```
 python -m venv .venv && source .venv/bin/activate

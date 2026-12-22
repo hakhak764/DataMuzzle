@@ -20,8 +20,8 @@ Thanks for helping. This project protects personal data, so two rules come befor
 ## Setup
 
 ```bash
-git clone https://github.com/hakhak764/private-ai-lab
-cd private-ai-lab
+git clone https://github.com/hakhak764/DataMuzzle
+cd DataMuzzle
 pip install -r requirements-dev.txt
 pytest -q
 python demo/run_demo.py

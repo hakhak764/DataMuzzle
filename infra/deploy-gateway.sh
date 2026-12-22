@@ -7,7 +7,7 @@
 #   Optional env: LOCAL_MODEL=<ollama model>
 set -euo pipefail
 CLIENT="${1:-demo-client}"
-REPO="https://github.com/hakhak764/private-ai-lab.git"
+REPO="https://github.com/hakhak764/DataMuzzle.git"
 APP="/opt/private-ai-lab"
 REF="${REF:?set REF to the reviewed commit SHA (or tag) to deploy; there is no default}"
 DOMAIN="${DOMAIN:?set DOMAIN to the public hostname of this server (for a lab box, <ip-with-dashes>.sslip.io)}"

@@ -54,7 +54,7 @@ def main(out):
     d.line((48, y - 10, W - 48, y - 10), fill=LINE, width=2)
     d.text((48, y + 14), "Rules alone still miss about half the Arabic news sentences with a name; full honest numbers in BENCHMARK.md.",
            font=ImageFont.truetype(FONT, 17), fill=MUTED)
-    d.text((48, H - 52), "Real output of the rules layer. Values are invented.  github.com/hakhak764/private-ai-lab",
+    d.text((48, H - 52), "Real output of the rules layer. Values are invented.  github.com/hakhak764/DataMuzzle",
            font=ImageFont.truetype(FONT, 17), fill=MUTED)
     img.save(out, optimize=True)
     print("wrote", out)
