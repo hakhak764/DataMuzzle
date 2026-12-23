@@ -788,7 +788,11 @@ def test_a_column_title_labels_the_whole_column(profile, table, hidden_cells, vi
     ("a\nb\nc\nd\ne\nf\n> | login | password |\n> |---|---|\n> | a | tournesol |\n", ["tournesol"]),
     ("a\nb\nc\nd\ne\nf\n login | password\n-------+----------\n a     | tournesol\n(1 row)\n", ["tournesol"]),
     ("a\nb\nc\nd\ne\nf\n+---+---+\n| login | password |\n+---+---+\n| a | tournesol |\n+---+---+\n", ["tournesol"]),
-    ("a\nb\nc\nd\ne\nf\nutilisateur\tmot de passe\nx\ttournesol\n", ["tournesol"])])
+    ("a\nb\nc\nd\ne\nf\nutilisateur\tmot de passe\nx\ttournesol\n", ["tournesol"]),
+    ("a\nb\nc\nd\ne\nf\nlogin,password\nx,tournesol\n", ["tournesol"]),
+    ("a\nb\nc\nd\ne\nf\n│ login │ password │\n├───┼───┤\n│ a │ tournesol │\n", ["tournesol"]),
+    ("user,password (change it at the first login, ask IT)\na,tournesol\n", ["tournesol"]), ("[user],[password]\na,tournesol\n", ["tournesol"]),
+    ("CIN / Passport;Nom // Prenom\nAB12345;x\n", ["AB12345"])])
 def test_no_cell_of_a_sensitive_column_is_missed(profile, table, hidden_cells):
     masked = Vault().mask(table, find(table, profile), "file")
     assert not [c for c in hidden_cells if c in masked], masked
@@ -843,10 +847,11 @@ def test_random_tables_never_show_a_sensitive_column():
             if d != "|" and rng.random() < .08:
                 lines.append(rng.choice(["", "Total"]))
         end = "\n" if d == "|" else end
-        before = [rng.choice(above) for _ in range(rng.randrange(4))] + (["ligne"] * 6 + [""] if d != "," and n % 2 else [])
+        before = [rng.choice(above) for _ in range(rng.randrange(4))] + (["ligne"] * 6 + [""] if n % 2 else [])
         text = end.join(before + lines)
-        masked = Vault().mask(text, table_spans(text, rng.choice(["full", "dev"]), []), "file")
+        masked = Vault().mask(text, worker.merge(table_spans(text, rng.choice(["full", "dev"]), [])), "file")
         assert not [v for v in values if v in masked], (text, masked)
+        assert masked.count("\n") == text.count("\n") and (d in ",;" or masked.count(d) == text.count(d)), (text, masked)
 
 
 def test_a_column_of_names_is_recognised_by_the_names_in_it():

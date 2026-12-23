@@ -3,8 +3,9 @@
 The detector needs a label to recognise a password, a passport or a Moroccan CIN, and reads it beside the value. In
 "user,password" it sees none, so this module masks whole columns whose title says what they hold.
 
-A table has at least two columns. Titles separated by commas or bare "|" count in the first five lines only: further down
-they are more often prose or code. Markdown and psql tables, and those with tabs or semicolons, are found anywhere.
+A table has at least two columns. Those with tabs or semicolons, and Markdown and psql tables, are found anywhere. Titles
+separated by commas or bare "|" count in the first five lines only, because further down they are more often prose or code;
+with commas, a line such as "login,password" (no space after the comma) counts anywhere.
 
 Rule for every doubt here: when a title says exactly "password", "CIN" or "passport", mask. The checks that keep ordinary
 text readable apply to the other titles only.
@@ -62,9 +63,9 @@ _NOT_TITLES = re.compile(r"\d{4}-\d\d-\d\d|(?<!\d)(?!(?:19|20)\d\d(?!\d))\d{3}|:
 _CODE = re.compile(r"[ \t]*(?:#[ \t]*define|//|/?\*|case)\b|[ \t]*(?://|/?\*)|from[ \t]+[\w.]+[ \t]+import\b")
 _ENDS_LIKE_CODE = re.compile(r";[ \t]*(?://.*|/\*.*)?\Z")
 # Titles that leave no doubt, with or without a word such as "number" or "client" beside them.
-_CERTAIN = {kind: re.compile(rf"(?:(?:n|no|num|num[ée]ro|number|رقم|user|login|client|customer|the|le|la) ){{0,2}}(?:{rx.pattern})"
-                             r"(?: (?:n|no|num|num[ée]ro|number|user|client|customer|hash|value|\d+)){0,2}")
-            for kind, rx in _TITLES.items() if kind in {"SECRET", "PASSPORT", "NATID", "CARD", "ACCOUNT", "TAXID"}}
+_SURE = "|".join(_TITLES[kind].pattern for kind in ("SECRET", "PASSPORT", "NATID", "CARD", "ACCOUNT", "TAXID"))
+_SMALL = r"(?:n|no|num|num[ée]ro|number|رقم|user|login|client|customer|the|le|la|ou|or|et|and|hash|value|\d+)"
+_CERTAIN = re.compile(rf"(?:{_SMALL} ){{0,2}}(?:{_SURE})(?: (?:{_SMALL}|{_SURE})){{0,3}}")
 _ANY = re.compile("|".join(re.sub(r"\(\?<?!(?!\\w)[^)]*\)|[$^]", "", rx.pattern) for rx in (*_TITLES.values(), _MAYBE_NAME)))
 # The line under the titles in Markdown, org-mode, psql and MySQL.
 _SEPARATOR = re.compile(r"[ \t>]*[|+]?(?:[ \t]*:?[\-=]+:?[ \t]*[|+])+(?:[ \t]*:?[\-=]+:?)?[ \t]*")
@@ -91,6 +92,11 @@ def _plain(title: str) -> str:
     title = unicodedata.normalize("NFKC", title).translate(_FOLD)
     title = re.sub(r"(?<=[^\W\d_A-Z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|(?<=[^\W\d_])(?=\d)", " ", title)
     return re.sub(r"[\W_]+", " ", title).strip().lower()
+
+
+def _bare(title: str) -> str:
+    """Without what stands in brackets: "Password (change it at the first login)", "Tél [bureau". "[password]" stays."""
+    return re.sub(r"\([^)]*\)?|\[[^\]]*\]?", " ", title) if title[:1] not in "([" else title.strip("()[]")
 
 
 def _kind(title: str) -> str | None:
@@ -140,7 +146,7 @@ def table_spans(text: str, profile: str, found: list[Span]) -> list[Span]:
             marked.add(line.start())
     names = sorted(s for kind, s, _ in found if kind == "PER")
     spans = []
-    for delimiter in "\t;|,":
+    for delimiter in "\t;│|,":
         if marked and delimiter in text:
             for table in _tables(text, list(_rows(text, start, delimiter)), delimiter, first, marked):
                 spans += _columns(text, table, profile, names)
@@ -163,9 +169,12 @@ def _tables(text: str, rows: list[Row], delimiter: str, first: set[int], marked:
         after = rows[n + 1] if n + 1 < len(rows) else None
         ruled = delimiter == "|" and width > 1 and after is not None and _SEPARATOR.fullmatch(text, after.start, after.end) is not None
         kinds, certain = None, False
-        if width > 1 and (delimiter in "\t;" or ruled or row.start in first) and (
+        if width > 1 and (delimiter in "\t;│" or ruled or row.start in first or
+                          delimiter == "," and not re.search(r",\s|[;|\t]", text[row.start:row.end])) and (
                 row.start in marked or _LINE.match(text, row.start).end() < row.end):
             kinds, certain = _titles(text, rows, n, delimiter, width in under)
+            if delimiter == "," and not certain and row.start not in first:
+                kinds = None
         words = all(a < b for a, b in row.cells) and not any(c.isdigit() for a, b in row.cells for c in text[a:min(b, a + 200)])
         if words:
             under.add(width)
@@ -197,15 +206,16 @@ def _titles(text: str, rows: list[Row], n: int, delimiter: str, under_titles: bo
     titles = [text[a:b] for a, b in row.cells]
     if sum(map(bool, titles)) < 2 or _CODE.match(text, row.start, row.end) or any(map(_CODE.match, titles)):
         return None, False
-    plain = [_plain(title[:200]) for title in titles]
+    titles = [_bare(title[:200]).strip() for title in titles]
+    plain = [_plain(title) for title in titles]
     kinds = [_kind(p) if len(title) <= 40 else None for p, title in zip(plain, titles)]
     if "pass" in plain and any(p.startswith(("fail", "skip")) for p in plain):   # test results
         kinds[plain.index("pass")] = None
     if not any(kinds):
         return None, False
     line = text[row.start:row.end]
-    certain = not re.search(r"[={}]", line) and any(
-        k in _CERTAIN and _CERTAIN[k].fullmatch(p) and not re.search(r"[;<>\[\]]", title) for k, p, title in zip(kinds, plain, titles))
+    certain = not re.search(r"[{}]|=.*=", line) and any(
+        k and _CERTAIN.fullmatch(p) and not re.search(r"[;<>()\[\]=]", title) for k, p, title in zip(kinds, plain, titles))
     if delimiter == "," and not re.search(r",(?! )", line) and (
             max(len(p.split()) for p in plain) > 4 or re.search(r"[.:;,!?](?: |\Z)", line.replace(", ", " "))):
         certain = False   # "It finds phones, passwords, names." is a sentence
