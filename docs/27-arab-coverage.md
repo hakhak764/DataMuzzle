@@ -1,15 +1,19 @@
 # What we hide today, country by country
 
-One row per Arab country, one column per kind of sensitive data. The numbers are **values hidden completely / values in the test**. If one digit of a
-phone number stays readable, it counts as a miss. 🟢 at least 90%, 🟡 at least 40%, 🔴 less.
+One row per Arab country, one column per kind of sensitive data that a country gives its own shape. The seven other kinds (e-mail, card, password, medical
+file, employee number, salary, illness) stand in the tables by language and by shape. The numbers are **values hidden completely / values in the test**. If
+one digit of a phone number stays readable, it counts as a miss. 🟢 at least 90%, 🟡 at least 40%, 🔴 less.
 
-This is the starting point, measured on `main` at `b3349d9` before any rule was added. It is a list of holes, on purpose: each later change is measured against it.
+This is the starting point, measured on `main` at `b3349d9` without the optional learned tagger, before any rule was added. It is a list of holes, on purpose:
+each later change is measured against it.
 
 ## The detector alone (gateway)
 
-**33.1% of the values are hidden (1,584 of 4,785), and 94 of 488 harmless lines raise a false alarm.** Beside the values, 3.0% of the harmless letters
-and digits are hidden too: a rule that masks whole lines would raise the first number, and this one shows it. The browser extension gets its rules from this
-detector, but was not run here.
+**33.1% of the values are hidden (1,584 of 4,785), and 94 of 488 harmless lines raise a false alarm.** Beside the values, 3.0% of the harmless letters and
+digits are hidden too: a rule that masks whole lines would raise the first number, and this one shows it. The planned browser extension gets its rules from
+this detector, but was not run here.
+
+**Four kinds are not detected at all: medical file number, employee number, salary and illness (0 of 222), with or without table reading.**
 
 | country | names | places, addresses | phones | national ID | residence | passport | birth date | driving licence | plates | tax | company | social security | IBAN | bank account |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -48,7 +52,8 @@ By language (`ar` standard Arabic and dialects, `arz` Arabic typed in Latin lett
 | mix | 🟡 1/2 | 🔴 0/1 | 🟡 2/4 |  |  |  |  |  |  |  |  |  | 🟢 2/2 |  |  |  | 🔴 0/1 |  |  |  |  |
 | **all** | 🔴 622/1837 | 🔴 109/454 | 🟡 204/294 | 🔴 63/164 | 🔴 41/142 | 🔴 64/214 | 🔴 40/195 | 🔴 46/146 | 🔴 10/166 | 🔴 53/204 | 🔴 11/117 | 🔴 61/169 | 🟢 123/128 | 🔴 27/179 | 🟢 57/61 | 🟢 44/46 | 🔴 9/47 | 🔴 0/54 | 🔴 0/47 | 🔴 0/69 | 🔴 0/52 |
 
-By shape of the text. Tables are the weakest: the name of the column says what a number is, and the gateway doesn't read it.
+By shape of the text. Links are the weakest (44 of 184, 24%). Tables come next (28%) and hold 40% of all values: the name of the column says what a number is,
+and the gateway doesn't read it.
 
 | shape | names | places, addresses | phones | national ID | residence | passport | birth date | driving licence | plates | tax | company | social security | IBAN | bank account | e-mail | payment card | password, key | medical file | employee number | salary | illness |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -62,7 +67,8 @@ By shape of the text. Tables are the weakest: the name of the column says what a
 
 ## With table reading (MCP server)
 
-The MCP server reads column headers and form labels before it calls the detector: **46.4% (2,220 of 4,785), same false alarms.**
+The MCP server reads column headers and form labels before it calls the detector: **46.4% (2,220 of 4,785), same false alarms, 2.4% of the harmless text
+hidden beside the values.** Tables go from 28% to 59%. Links stay at 24%.
 
 | shape | names | places, addresses | phones | national ID | residence | passport | birth date | driving licence | plates | tax | company | social security | IBAN | bank account | e-mail | payment card | password, key | medical file | employee number | salary | illness |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -84,11 +90,11 @@ The MCP server reads column headers and form labels before it calls the detector
 
 ## An outside check
 
-The evaluation set of Bayanat Labs ([arabic-pii-pack](https://github.com/Bayanat-Labs/arabic-pii-pack), CC BY 4.0) was written by other people. On its
-1,000 test lines (commit `78fb027`) the same detector hides **1,222 of 1,345 values (90.9%)**. We left out the 38 URLs tagged there, since a URL alone is no
+The evaluation set of Bayanat Labs ([arabic-pii-pack](https://github.com/Bayanat-Labs/arabic-pii-pack), CC BY 4.0) was written by other people. On its 1,000
+test lines (commit `78fb027`) the same detector hides **1,222 of 1,345 values (90.9%)**. We left out the 38 URLs tagged there, since a URL alone is no
 personal value here; counted as missed, they bring it to 88.4%. False alarms: 41 of its 200 harmless lines. It is much easier than ours: e-mails, IBANs,
-phones, names and the IDs of five countries, in short sentences, with no table, address, tax, salary or social security number. Your own text may do better or worse
-than either set, so measure on your own documents.
+phones, names and the IDs of five countries, in short sentences, with no table, address, tax, salary or social security number. It also has 50 Saudi and UAE
+plates, and we hide none of them. Your own text may do better or worse than either set, so measure on your own documents.
 
 ## Limits of these numbers
 
@@ -96,6 +102,6 @@ than either set, so measure on your own documents.
 - The model family that wrote the test also wrote the rules. A separate session helps, but it isn't an outside author.
 - Some formats are not confirmed by an official source (marks B and C in the format sheet), so some numbers in the test may not look like the real ones.
 - No native speaker has checked the dialect lines. Somali, Comorian and Hassaniya are not covered at all.
-- The two parts share no sentence pattern, but some values come back: 19 of the 52 illnesses in the test also stand in the tuning part, and a few places,
-  names and passwords.
-- A cell with 4 to 15 values moves a lot by chance. Read the bottom row first.
+- The two parts share no sentence pattern, but some values come back: 19 of the 52 illnesses in the test also stand in the tuning part, and 50 of the
+  454 places, 43 of the 1,837 names, 4 of the 47 passwords and 3 of the 195 birth dates.
+- A cell with 2 to 15 values moves a lot by chance. Read the bottom row first.

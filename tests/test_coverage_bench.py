@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "bench"))
-from run_coverage import COUNTRIES, load, state  # noqa: E402
+from run_coverage import COUNTRIES, load, score, state  # noqa: E402
 
 SETS = ROOT / "bench" / "arab_coverage"
 
@@ -18,6 +18,14 @@ def test_half_a_number_is_not_hidden():
     assert state(text, 5, 15, [("PHONE", 5, 14)]) == "partly"
     assert state(text, 5, 15, []) == "visible"
     assert state("!!??", 0, 4, []) == "visible"   # no letter and no digit, still a password
+
+
+def test_harmless_text_hidden_beside_a_value_is_counted():
+    text = "mail a@example.com or b@example.com"
+    line = {"id": "x", "country": "XX", "kind": "EMAIL", "lang": "en", "shape": "chat", "plain": text, "gold": [("EMAIL", 5, 18)]}
+    r = score([line], "gateway")
+    assert (r["clean"], r["partly"]) == ([0, 0], 0) and r["lang"]["en", "EMAIL"] == [1, 1]
+    assert r["beside"] == [11, 17]   # the second address, not "mail" and "or"
 
 
 def test_the_sets_are_frozen():

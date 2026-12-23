@@ -54,7 +54,7 @@ Labels matter more than shapes here: most of these are plain digit runs with no 
 
 | country | tax | company register | social security and health insurance |
 |---|---|---|---|
-| Algeria | NIF, الرقم الجبائي: 15 digits (B) | RC, السجل التجاري: `16/00-1234567 B 20` (C) | CNAS, CASNOS, carte Chifa: 12 digits (C) |
+| Algeria | NIF, الرقم الجبائي: 15 digits (C) | RC, السجل التجاري: `16/00-1234567 B 20` (C) | CNAS, CASNOS, carte Chifa: 12 digits (C) |
 | Bahrain | VAT account, 15 digits (C) | CR, السجل التجاري (C) | التأمينات الاجتماعية, uses the CPR |
 | Comoros, Djibouti, Somalia | NIF, TIN (C) | RC, registre du commerce (C) | CNSS (C) |
 | Egypt | الرقم الضريبي, رقم التسجيل الضريبي: 9 digits, `123-456-789` (B, [stdnum][std]) | السجل التجاري (C) | الرقم التأميني (C) |
@@ -63,27 +63,27 @@ Labels matter more than shapes here: most of these are plain digit runs with no 
 | Kuwait | 6 digits for entities (A, [OECD][kw]) | السجل التجاري (C) | التأمينات الاجتماعية, uses the civil number |
 | Lebanon | الرقم المالي: a digit run, with a suffix such as `-601` after VAT registration (A, [tax authority of Argentina, from OECD][arca]) | السجل التجاري (C) | رقم الضمان الاجتماعي, NSSF (C) |
 | Mauritania | NIF: 8 digits (B, [lookuptax][mr]) | RC (C) | CNSS, CNAM (C) |
-| Morocco | ICE: 15 digits, divisible by 97 in every published example (B, [lookuptax][ma], [stdnum][std]); IF: 7 or 8 digits | RC (C) | CNSS: 9 digits, first digit 1 (B, [World Bank study, 2014][mawb], which also gives the CNIE another shape than the table above); CNOPS, AMO |
-| Oman | VATIN: `OM` and 10 digits (B) | السجل التجاري (C) | الحماية الاجتماعية (C) |
+| Morocco | ICE: 15 digits, divisible by 97 in every published example (B, [lookuptax][ma], [stdnum][std]); IF: 7 or 8 digits (C) | RC (C) | CNSS: 9 digits, first digit 1 (B, [World Bank study, 2014][mawb], which also gives the CNIE 2 + 6 + 2 characters, unlike the table above); CNOPS, AMO |
+| Oman | VATIN: `OM` and 10 digits (C) | السجل التجاري (C) | الحماية الاجتماعية (C) |
 | Palestine | مشتغل مرخص: 9 digits (C) | السجل التجاري (C) | |
 | Qatar | 10 digits, first digit 5 (A, [from OECD][arca]) | السجل التجاري (C) | uses the QID |
-| Saudi Arabia | الرقم الضريبي: 15 digits, first and last digit 3 (A, [tax authority, rule BR-KSA-40][zatca]); the older TIN: 10 digits (A, [from OECD][arca]) | السجل التجاري: 10 digits; الرقم الموحد 700…: 10 digits (B) | رقم المشترك في التأمينات, GOSI (C) |
+| Saudi Arabia | الرقم الضريبي: 15 digits, first and last digit 3 (A, [tax authority, rule BR-KSA-40][zatca]); the older TIN: 10 digits (A, [from OECD][arca]) | السجل التجاري: 10 digits; الرقم الموحد 700…: 10 digits (C) | رقم المشترك في التأمينات, GOSI (C) |
 | Tunisia | المعرف الجبائي, matricule fiscal: `1234567/A/B/M/000`: 7 digits, key letter, VAT code, category, establishment (A for all parts but the VAT code, [finance ministry file format, 2025][jib]; B for that one, [stdnum][std]) | RNE, السجل الوطني للمؤسسات (C) | CNSS, CNRPS, CNAM (C) |
-| UAE | TRN, رقم التسجيل الضريبي: 15 digits, starts with 100 (B) | رخصة تجارية, trade licence (C) | |
+| UAE | TRN, رقم التسجيل الضريبي: 15 digits, starts with 100 (C) | رخصة تجارية, trade licence (C) | |
 
 ## Bank accounts
 
-IBAN lengths come from the SWIFT registry (A) and are checked with mod-97. It lists 18 of the 22 countries: not Algeria, Comoros, Morocco or Syria.
+IBAN lengths come from the SWIFT registry (A, as in `gateway/rules/intl_ids.py`) and are checked with mod-97. It lists 18 of the 22 countries: not Algeria, Comoros, Morocco or Syria.
 Local forms people still type: RIB of 20 digits in Tunisia and Algeria, 24 in Morocco, 23 in Mauritania, Djibouti and Comoros; Algerian postal
 account (CCP) with its 2-digit key; Egyptian InstaPay address (`name@instapay`); and a plain account number after رقم الحساب, numéro de compte or account number.
 
 ## Phones
 
-Number ranges follow the ITU plans as published in libphonenumber's metadata (A). Local form: a leading 0 in Algeria, Egypt, Iraq, Jordan, Lebanon,
+Number ranges follow the ITU plans as published in the metadata of [libphonenumber](https://github.com/google/libphonenumber) (A). Local form: a leading 0 in Algeria, Egypt, Iraq, Jordan, Lebanon,
 Libya, Morocco, Palestine, Saudi Arabia, Somalia, Sudan, Syria, the UAE and Yemen; no leading 0 in Bahrain, Comoros, Djibouti, Kuwait, Mauritania, Oman,
 Qatar and Tunisia, where the local number is 8 digits (7 in Comoros).
 
-## Vehicle plates (B, Wikipedia page of each country)
+## Vehicle plates (B, the "Vehicle registration plates of …" page of each country on Wikipedia)
 
 Algeria `02639-126-09`; Egypt 3 or 4 digits and 2 or 3 letters written apart (`١٢٣٤ س ق ل`); Iraq `11 A 12345`; Jordan `21-30000`; Kuwait `12-45678`;
 Lebanon `B 123456`; Libya `5-123456`; Mauritania `1234 AB 00`; Morocco `12345 | ب | 26`; Oman 1 to 5 digits and 1 or 2 letters; Palestine `1-2345-H`;
@@ -92,7 +92,7 @@ UAE emirate, code and up to 5 digits (`دبي K 48213`); Yemen `3 | 12345`. Suda
 
 ## Addresses
 
-From the UPU sheet of each country (A): a street word with a number before or after it, then a postcode beside or under the town. Postcodes: 5 digits in Algeria,
+From the Universal Postal Union's addressing sheet of each country (A, on upu.int): a street word with a number before or after it, then a postcode beside or under the town. Postcodes: 5 digits in Algeria,
 Djibouti, Iraq, Jordan, Kuwait, Morocco, Saudi Arabia and Sudan; 4 in Tunisia; 3 in Oman; 3 or 4 in Bahrain; 7 in Egypt. The Gulf states also write addresses without a street name:
 Kuwait قطعة 4 شارع 3 منزل 11, Bahrain House 916, Road 2035, Block 926, Qatar Zone 38, Street 904, and the Saudi short address `RAGI2929`
 (4 letters and the 4-digit building number). P.O. boxes (ص.ب, B.P.) are used everywhere.

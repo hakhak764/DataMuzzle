@@ -14,6 +14,7 @@ and "spans" works too, such as the evaluation set of Bayanat Labs (CC BY 4.0, gi
 other people, so it is the fairer judge.
 """
 import argparse
+import hashlib
 import json
 import sys
 from collections import defaultdict
@@ -41,6 +42,7 @@ _ALSO = {"PERSON": "PER", "PHONE_NUMBER": "PHONE", "IBAN_CODE": "IBAN", "EMAIL_A
 def load(path: str) -> list[dict]:
     """Each line gets "plain" and "gold": the text without tags, and (kind, start, end) of its values."""
     lines = [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
+    lines = [line for line in lines if not line.get("spans") or any(_ALSO.get(x["entity_type"], "?") for x in line["spans"])]
     for line in lines:
         if "spans" in line:
             line["plain"], line["gold"] = line["text"], [(k, x["start"], x["end"]) for x in line["spans"] if (k := _ALSO.get(x["entity_type"], x["entity_type"]))]
@@ -131,7 +133,8 @@ if __name__ == "__main__":
     ap.add_argument("--markdown", action="store_true")
     ap.add_argument("-v", action="store_true", help="print what was missed; not for the test set, which nobody reads while writing rules")
     args = ap.parse_args()
-    if args.v and Path(args.path).name.startswith("test"):
+    if args.v and any(hashlib.sha256(Path(args.path).read_bytes()).hexdigest() in line for f in Path(__file__).parent.glob("FROZEN_*") for line in
+                      f.read_text().splitlines() if line.endswith("test.jsonl")):
         ap.error("the test set is only counted, never read: use -v on dev.jsonl")
     result = score(load(args.path), args.layer)
     show(result, args.markdown)
