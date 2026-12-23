@@ -103,32 +103,37 @@ DataMuzzle can't read, such as a frame of the site, a red warning says you are n
 
 ## Files
 
-Choose a file, drop it or paste it, and it is held until it has been read, on your device. If it holds private values, a window lists
-them and you decide: a masked copy, the file as it is, or no upload. Your own file is never changed.
+Choose a file, drop it or paste it, and it is held until it has been read, on your device. Then you decide: a masked copy, the file as it
+is, or no upload. Your own file is never changed.
 
-| file | what the site gets if you choose the copy |
+| file | what happens |
 |---|---|
-| Excel (`.xlsx`, `.xlsm`) | a new Excel file: the cells you can see, with the results of formulas |
-| Word (`.docx`, `.docm`) | a new Word file: the text and the tables, without the layout |
-| PDF | a text file with its words; columns are split by tabs |
-| CSV, TXT, JSON, code and similar, up to 1 MB | the same text, masked |
-| Scans, PDFs without readable letters, files with a password, damaged or very large files, `.xls`, `.doc`, `.xlsb`, OpenDocument, PowerPoint, RTF, mails with coded text | nothing, until you say so: the window says that the file could not be checked, and why |
-| Pictures, sound, video, archives | the file as it is, at once. A note says that it was not checked |
+| Excel (`.xlsx`, `.xlsm`) | always a question. The copy is a new Excel file: the cells you can see, with the results of formulas, percentages and currencies |
+| Word (`.docx`, `.docm`) | always a question. The copy is a new Word file: the text, the numbers of lists and the tables, without the layout |
+| PDF | always a question. The copy is a text file with its words; columns are split by tabs |
+| CSV, TXT, JSON, code and similar, up to 1 MB | a question if private values are found. The copy is the same text, masked |
+| Scans, PDFs whose letters can't be read, files with a password, damaged or very large files, `.xls`, `.doc`, `.xlsb`, OpenDocument, PowerPoint, RTF, mails with coded text | held. The window says that the file could not be checked, and why. It goes only if you say so |
+| Folders dropped on the page | stopped, with a note |
+| Pictures, sound, video, archives | the file goes as it is, at once. A note says that it was not checked |
 
 The copy is written from the checked text alone, so what was not checked is not in it: hidden sheets, rows and columns, values under
-merged cells, comments, headers and footers, deleted text that Word still keeps, macros, pictures and charts, data behind pivot tables,
-the author. The window names what it found of these, because the file as it is would give them to the site.
+merged cells, comments, headers and footers, deleted text and earlier versions, macros, pictures and charts, links, lists to choose from,
+data from other files, the author and other properties. The window names what it found of these, because the file as it is would give them
+to the site. That list is not complete: a file can hold more than we know how to look for. This is why there is a question even when
+nothing private was found.
 
 What to know before you trust it:
 
-- **It misses names here too**, as in messages: in a sentence, in a column without a title, or under a title the rules don't know.
-- **Two tables that touch**, with no empty row or column between them, can confuse it. On 2,400 random sheets made for this test, nothing
-  under a known title was left in ordinary tables; where a table turned on its side touched another one, up to 7 in 100 passwords were.
-- **Too much is hidden at times:** any bare number of eight digits, about 1 title in 10, and the label below "Mot de passe" on a form.
+- **It misses names here too**, as in messages: in a sentence, in a column without a title, or under a title the rules don't know. Logins
+  are not hidden.
+- **Strange layouts can confuse it.** On 4,000 random sheets made for this test, with two or three tables beside, below or against each
+  other, 5 of some 44,000 values under a known title were left. Real files can be stranger than ours.
+- **Too much is hidden at times:** a bare number of eight digits, about 1 title in 25, and a single word below "Mot de passe" on a form.
 - **It reads what the file says, not what you see.** Letters in white or under a black box are read and checked like the rest. Text in
   a picture is not read; the window says that there are pictures. A PDF can also be made so that it shows one letter and stores another.
-- **The copy is plain.** Colours, fonts, column widths, charts and formulas are gone.
-- **Limits:** 25 MB, 1.5 million characters, 250,000 cells, 500 PDF pages, 40 seconds.
+- **The copy is plain.** Colours, fonts, column widths, charts and formulas are gone. In a PDF, columns printed over each other can run
+  together: check the figures you rely on.
+- **Limits:** 25 MB, 1.5 million characters, 250,000 cells, 500 PDF pages, 40 seconds to read and 30 to check.
 
 ## How it was tested
 
@@ -144,7 +149,8 @@ What to know before you trust it:
   you see.
 - **Excel, Word and PDF files.** French and Arabic payroll and accounting files with invented people, written by openpyxl, python-docx,
   reportlab and LibreOffice, not by Excel or Word themselves. They are read, masked, written and read again on every pull request, and
-  chosen on the stand-in pages in Chromium and Firefox. Also tried: zip bombs, damaged files, XML that defines entities, cells that
+  chosen on the stand-in pages in Chromium and Firefox. Two AI reviewers who had not written the code built some 200 more files to break
+  it. What they found was fixed, each with a test, or is in the limits above. Also tried: zip bombs, damaged files, XML that defines entities, cells that
   contradict each other, and a page that attacks the frame the file is read in.
 - **A hostile page.** Tests play a website that turns against the extension: made-up clicks, a sheet over the panel, a panel that
   slides under the pointer, a panel frame of its own, searching the page for hidden values, removing the overlay.
