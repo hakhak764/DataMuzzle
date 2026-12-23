@@ -144,7 +144,7 @@ Command-line flags. No tool argument can change them. (An agent that may edit yo
 | flag | default | effect |
 |---|---|---|
 | `--allow-dir FOLDER` | none | a folder the file tools may open; repeat it for more |
-| `--profile dev` | `full` | quieter on source code: skips places, and numbers without a label such as "phone". Not for customer data |
+| `--profile dev` | `full` | quieter on source code: skips places, numbers without a label such as "phone", and `password: sunshine` (letters only). Not for customer data |
 | `--restore off` / `on` | `ask` | `off` removes the restore tool. `on` writes restored files **without asking**, so a hostile document could cause one: only for a folder no other tool can read |
 
 Two optional environment variables work as in the gateway: `TERMS_DIR` (your own confidential words, one per line, in `_all.txt` or
@@ -162,8 +162,8 @@ settings. If either is set but cannot be used, every check fails with an error; 
   a cell is missed. The same goes for columns lined up with spaces (the output of pandas or SQLite), HTML, MediaWiki and LaTeX tables,
   SQL `INSERT` lines, a value of several words beside its label (`password | three plain words`), and titles with a space after each
   comma (`name, password`) further down than the fifth line, where they are more often a sentence. Under a title such as "password",
-  "CIN" or "passport" every doubt is settled by masking, so harmless cells can be hidden too: in a table with uneven rows, or in a list
-  of settings that has "password" in its first lines.
+  "CIN" or "passport" every doubt is settled by masking, so harmless cells can be hidden too: in a table with uneven rows, in counts
+  ("passports: 120"), or in a short list or a program that has "password" in its first lines.
 - **A repeated value** is hidden wherever it stands when it is distinctive: a name of two words or more, or six characters with a digit.
   A password such as "sunshine" or a first name is hidden where a label or a title shows what it is, and not elsewhere.
 - **A bare number in JSON** (`"phone": 98452117`) becomes a placeholder without quotes, so that copy is no longer valid JSON.
@@ -173,7 +173,7 @@ settings. If either is set but cannot be used, every check fails with an error; 
 - **Real values live in the server's memory** until the app stops it. They are not written to disk, except in a restored file.
 - On **Windows** the file system has no owner-only mode as on Linux and macOS: a new file gets the folder's permissions.
 
-**What was tested:** about 520 automated tests on Linux (also Alpine), macOS and Windows with the official Python client, over both versions
+**What was tested:** about 580 automated tests on Linux (also Alpine), macOS and Windows with the official Python client, over both versions
 of the protocol, among them 2,000 random tables; by hand, more random tables and texts, tens of thousands of link shapes compared with
 what the converter pandoc turns into links, the official MCP Inspector (a different, TypeScript client), and Claude Code 2.1.357, which connects, lists the six tools
 and says that it can show the confirmation question. **Not tested:** a full conversation in which a live model chooses the tools, and

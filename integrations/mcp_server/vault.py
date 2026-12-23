@@ -35,10 +35,11 @@ _NAME = re.compile(r"""(?x)
 _FILE = re.compile(r"(?i)\.(?:pdf|docx?|xlsx?|pptx?|od[tsp]|csv|tsv|txt|json|xml|ya?ml|ini|conf|log|bak|sql|tar|gz|bz2|xz|7z|rar|png|jpe?g|gif|"
                    r"svg|webp|html?|css|js|ts|exe|dll)\Z")
 # .env files hold these, and opening one as a link sends nothing: there, a value is put back.
-_NOT_OPENED = re.compile(r"(?i)(?:postgres(?:ql)?|mysql|mariadb|mongodb|rediss?|amqps?|mssql|sqlserver|smtps?|kafka|nats)"
+_NOT_OPENED = re.compile(r"(?i)(?:postgres(?:ql)?|mysql|mariadb|mongodb|rediss?|amqps?|mssql|sqlserver|smtps?|kafka|nats|ldaps?|clickhouse|cassandra|"
+                         r"couchbase|neo4j|bolt)"
                          r"(?:\+(?:srv|tls|ssl|psycopg2?|psycopg_async|asyncpg|pg8000|pymysql|mysqldb|mysqlconnector|aiomysql|asyncmy|"
                          r"pyodbc|aioodbc|pymssql))?")
-_OPENED = re.compile(r"(?i)//|\\/|\]\(|https?:|www\.|mailto:|sms(?:to)?:")
+_OPENED = re.compile(r"(?i)//(?!\Z)|\\/|\]\(|https?:|www\.|mailto:|sms(?:to)?:")
 # Browsers read these as plain letters and dots in an address.
 _WIDE = {0xFF01 + i: 0x21 + i for i in range(94)} | dict.fromkeys(map(ord, "。｡"), ".")
 # Markdown and web pages also accept a link spelled as &#104;ttps or https\://
@@ -65,7 +66,7 @@ _ATTRIBUTE = re.compile(r"(?i)(?<![\w\-])(?:href|src|srcset|srcdoc|action|formac
                         r"manifest|codebase|icon|on[a-z]+)\s*+=\s*+(?:([\"'])|(?=[^\s\"'>]))")
 # These join the address and the value only when they run, wherever the value stands.
 _COMMENT = re.compile(r"//(?:(?:tel:)?+\Z|[A-Za-z_]\w*+[ \t]*+[=(])")   # in a program: //98452117, //phone = "98452117"
-_FORM = re.compile(r"(?i)<(?:form|base)\b")
+_FORM = re.compile(r"(?i)<form\b[^>]*?(?:[:&]|//)|<base\b|\bformaction\b")
 _FORMULA = re.compile(r"(?i)\b(?:image|hyperlink|webservice|import(?:xml|data|html|feed|range))\s*+\(")
 
 
@@ -307,7 +308,8 @@ def _linked(text: str, places: list[tuple[int, int]], in_json: bool) -> bool:
     opened = [a for a, _ in harmless]
     for m in _NAME.finditer(text):
         found = inside(*m.span())
-        if any(e < m.end() or (s > m.start() and "@" not in text[s:e] and "@" in m.group()) for s, e in found) and not (
+        # In "ssh root@41.226.10.12" the value is all that stands after the "@": it goes to nobody else.
+        if any(e < m.end() or (s > m.start() and "@" not in text[s:e] and "@" in m.group() and text[s - 1] != "@") for s, e in found) and not (
                 "@" not in m.group() and _FILE.search(m.group())):
             i = bisect_right(opened, m.start())
             if not i or harmless[i - 1][1] <= m.start():

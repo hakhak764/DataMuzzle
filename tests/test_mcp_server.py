@@ -538,6 +538,7 @@ def test_a_link_cannot_be_hidden_inside_a_value(folder, made):
     f"[Site](https://boutique.tn): {PHONE}\n[Appeler](tel:{PHONE})\n", f"Notre site (https://boutique.tn, tel. {PHONE}).\nEMAIL=nadia@mail.tn\n",
     f"sshd[123]: Failed password for {NAME} from 10.0.0.1\n[INFO]: client {NAME}, ok\nf(a[0](b), 1) //tel:{PHONE}\n",
     f'<a href="https://boutique.tn/contact">{PHONE}</a><p xmlns="http://www.w3.org/2000/svg">{PHONE}</p>\n<https://boutique.tn/>,{PHONE}',
+    f"ssh root@{PHONE}\nCELERY=amqp://guest:Qz8vLm3pRw@rabbit:5672//\n<form></form>{NAME}\n",
     f'List<String> l;\nString auth = "admin:{PHONE}";\n  //phone="{PHONE}"\n//call({PHONE});\nfacture.98452117.pdf\n',
     f"https://boutique.tn\t{NAME}\t{PHONE}", f"x = 1  //{PHONE}\nC:\\\\clients\\\\{NAME}", f"Ecrire a nadia@mail.example.tn. {NAME}, SARL."])
 def test_ordinary_texts_can_be_restored(folder, text):
@@ -873,7 +874,14 @@ def test_a_column_title_labels_the_whole_column(profile, table, hidden_cells, vi
     ("Nom;Ada;Bob\nMot de passe;tournesol;melon\n", ["tournesol", "melon"]), ("Mot de passe Gmail;tournesol\n", ["tournesol"]),
     ("Champ;Valeur;Note\nMot de passe;tournesol;à changer\n", ["tournesol"]),
     ("| Champ | Valeur |\n|---|---|\n| WiFi password | tournesol |\n| Mot de passe | melon rouge |\n", ["tournesol", "melon"]),
-    ("password\nab;cd\ntournesol\n", ["ab;cd", "tournesol"]), ("Classe 3B\nMots de passe\n- tournesol\n- melon\n", ["tournesol", "melon"])])
+    ("password\nab;cd\ntournesol\n", ["ab;cd", "tournesol"]), ("Classe 3B\nMots de passe\n- tournesol\n- melon\n", ["tournesol", "melon"]),
+    # found by the last review: forms, numbered lists, everyday titles, labels in notes and JSON
+    ("Login;adm;Mot de passe;tournesol\n", ["tournesol"]), ("CIN;BK445566;Passeport;PP7788\nTél;22;RIB;ZZ77\n", ["BK445566", "PP7788", "ZZ77"]),
+    ("Mots de passe :\n1. tournesol\n2. melon\n", ["tournesol", "melon"]), ("# Mots de passe\n\n- tournesol\n- melon\n", ["tournesol", "melon"]),
+    ("Numéros de passeport\nBK445566\n", ["BK445566"]), ("Agence;x;y\nCIN;;Mot de passe\nBK445566;1;tournesol\n", ["BK445566", "tournesol"]),
+    *((f"Service;User;{title}\nA;x;tournesol\n", ["tournesol"]) for title in (
+        "ssh_pass", "PW", "M.D.P", "Clé WPA2", "Recovery codes", "Door code", "N° CNSS", "رقم الضمان الاجتماعي", "VAT number", "R.I.B", "cc_number")),
+    ("CIN;BK 44 55 66\nVille;Sfax\n", ["BK 44 55 66"]), (";A;B\n1;Login;Mot de passe\n2;ada;tournesol\n", ["tournesol"])])
 def test_no_cell_of_a_sensitive_column_is_missed(profile, table, hidden_cells):
     masked = Vault().mask(table, find(table, profile), "file")
     assert not [c for c in hidden_cells if c in masked], masked
@@ -895,7 +903,15 @@ def test_no_cell_of_a_sensitive_column_is_missed(profile, table, hidden_cells):
     "2026-12-23 10:00:01,100 INFO Token refreshed\n2026-12-23 10:00:02,200 INFO Done\n", "Ref;Objet\n1;Mot de passe oublié\n2;Facture\n",
     "#define TOKEN, x\n#define y, z\n", "def f(\n    password,\n    username,\n    host,\n):\n", "a\nb\nc\nd\ne\nf\n| password | string |\n| login | admin |\n",
     "Dear team,\nplease rotate the password, thanks.\nBest, Ada\n", "a\nb\nc\nd\ne\nf\ncheck(\n    '--token',\n    type=int,\n    default=None,\n)\n",
-    "# Passwords, tokens, keys\n\nFirst of all, read this page.\nThen, when it is done, go on.\n", "Email\nPassword\nLogin\nForgot it?\n"])
+    "# Passwords, tokens, keys\n\nFirst of all, read this page.\nThen, when it is done, go on.\n", "Email\nPassword\nLogin\nForgot it?\n",
+    # one row that speaks of a password does not hide the rest of an ordinary table
+    "sku,name,price\nT1,Passport holder,12\nT2,Mouse,9\nT3,Lamp,7\n", "id;subject;status\n1;password;open\n2;screen;closed\n3;mouse;closed\n",
+    "id;sujet\n" + "".join(f"{i};{'Mot de passe wifi' if i == 40 else 'Ecran'}\n" for i in range(90)),
+    "key;fr;en\nhome;Accueil;Home page\nback;Retour;Go back\npassword;Mot de passe;Password\nsend;Envoyer;Send\n",
+    "Name | Type | Description\n--- | --- | ---\npassword | string | The password of the user\nlimit | integer | Max rows\n",
+    "| Parameter | Description |\n|---|---|\n| password | The password of the account |\n| page | Page number |\n",
+    "package main\n\ntype User struct {\n\tID\tint\n\tPassword\tstring\n\tEmail\tstring\n}\n", "#include <stdio.h>\n#define PIN_LED\t13\n#define X\t2\n",
+    "- Generate a password, a passphrase, or a PIN\n- Rotate tokens, keys, and certificates\n- Export to CSV, JSON, or YAML\n"])
 def test_ordinary_tables_and_prose_stay_readable(text):
     assert table_spans(text, "full", worker.find(text, "full", [])) == []
 
@@ -947,8 +963,15 @@ def test_a_quotation_mark_never_closed_does_not_hide_the_rows_after_it():
     assert not [v for v in ("tulipe", "melon", "cerise", "kiwi", "figue") if v in masked], masked
 
 
+@pytest.mark.parametrize("text, value", [
+    ("Accès\nMot de passe wifi : tournesol\n", "tournesol"), ("- Code PIN : 7788\n", "7788"), ("Mot de passe - tournesol\n", "tournesol"),
+    ('[{"nom":"x","mot_de_passe":"tournesol"}]', "tournesol"), ('{"num_cin": "BK445566"}', "BK445566"), ("  cin: BK445566\n", "BK445566")])
+def test_a_label_in_notes_and_json(text, value):
+    assert value not in Vault().mask(text, find(text), "file")
+
+
 def test_a_table_too_big_to_check_is_refused_and_not_called_clean(folder):
-    (folder / "wide.csv").write_text("x;password" + ";b" * 5_000 + "\n" + "y;password\n" * 1_000)
+    (folder / "wide.csv").write_text("x;password" + ";b" * 5_000 + "\n" + "y;password\n\n" * 1_000)
     with pytest.raises(ValueError):
         table_spans((folder / "wide.csv").read_text(), "full", [])
 
