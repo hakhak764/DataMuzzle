@@ -17,7 +17,7 @@ All values in this repository are invented.
 
 | country | document, as people write it | shape | sure | source |
 |---|---|---|---|---|
-| Algeria | NIN, رقم التعريف الوطني | 18 digits: sex and birth marks (2), last 3 digits of the year, commune (4), certificate (5), register (2), key (2) | A | [Interior ministry, ID4Africa 2019][dz] |
+| Algeria | NIN, رقم التعريف الوطني | 18 digits: sex and birth marks (2), last 3 digits of the year of entry in the birth register, commune (4), certificate (5), register (2), key (2) | A | [Interior ministry, ID4Africa 2019][dz] |
 | Bahrain | CPR, الرقم الشخصي, الرقم السكاني | 9 digits: YYMM, 4 digits, check digit; some numbers don't follow it | B | [Wikipedia][nin] |
 | Comoros | NIN, carte nationale d'identité | not confirmed | C | |
 | Djibouti | CNI, carte d'identité nationale | not confirmed | C | |
@@ -34,7 +34,7 @@ All values in this repository are invented.
 | Qatar | QID, الرقم الشخصي, البطاقة الشخصية | 11 digits: century (2 or 3), YY, ISO country number (3), 5 digits | B | [Microsoft Purview][qa] |
 | Saudi Arabia | رقم الهوية الوطنية (starts with 1), رقم الإقامة (starts with 2) | 10 digits, Luhn check digit | B | [SixArm][six] |
 | Somalia | NIRA number, رقم الهوية | not confirmed | C | |
-| Sudan | الرقم الوطني | 11 digits | A | [country report, 2023][sd] |
+| Sudan | الرقم الوطني | 11 digits | B | [Landinfo country report, 2023][sd] |
 | Syria | الرقم الوطني | 11 digits | B | [Danske Bank list][db] |
 | Tunisia | CIN, بطاقة التعريف الوطنية | 8 digits | B | [SixArm][six] |
 | UAE | Emirates ID, رقم الهوية | 15 digits: 784, year of birth, 7 digits, Luhn check digit | B | [Microsoft Purview][ae] |
@@ -61,14 +61,14 @@ Labels matter more than shapes here: most of these are plain digit runs with no 
 | Iraq, Syria, Yemen, Libya, Sudan | الرقم الضريبي (C) | السجل التجاري (C) | الضمان الاجتماعي, التأمينات (C) |
 | Jordan | الرقم الضريبي (C) | رقم المنشأة, السجل التجاري (C) | رقم الضمان الاجتماعي (C) |
 | Kuwait | 6 digits for entities (A, [OECD][kw]) | السجل التجاري (C) | التأمينات الاجتماعية, uses the civil number |
-| Lebanon | الرقم المالي: a digit run, with `-601` after VAT registration (A, [tax authority of Argentina, from OECD][arca]) | السجل التجاري (C) | رقم الضمان الاجتماعي, NSSF (C) |
+| Lebanon | الرقم المالي: a digit run, with a suffix such as `-601` after VAT registration (A, [tax authority of Argentina, from OECD][arca]) | السجل التجاري (C) | رقم الضمان الاجتماعي, NSSF (C) |
 | Mauritania | NIF: 8 digits (B, [lookuptax][mr]) | RC (C) | CNSS, CNAM (C) |
-| Morocco | ICE: 15 digits, divisible by 97 in every published example (B, [lookuptax][ma], [stdnum][std]); IF: 7 or 8 digits | RC (C) | CNSS: 9 digits, first digit 1 (A, [World Bank][mawb]); CNOPS, AMO |
+| Morocco | ICE: 15 digits, divisible by 97 in every published example (B, [lookuptax][ma], [stdnum][std]); IF: 7 or 8 digits | RC (C) | CNSS: 9 digits, first digit 1 (B, [World Bank study, 2014][mawb], which also gives the CNIE another shape than the table above); CNOPS, AMO |
 | Oman | VATIN: `OM` and 10 digits (B) | السجل التجاري (C) | الحماية الاجتماعية (C) |
 | Palestine | مشتغل مرخص: 9 digits (C) | السجل التجاري (C) | |
 | Qatar | 10 digits, first digit 5 (A, [from OECD][arca]) | السجل التجاري (C) | uses the QID |
-| Saudi Arabia | الرقم الضريبي: 15 digits, first and last digit 3 (A, tax authority guide) | السجل التجاري: 10 digits; الرقم الموحد 700…: 10 digits (B) | رقم المشترك في التأمينات, GOSI (C) |
-| Tunisia | المعرف الجبائي, matricule fiscal: `1234567/A/B/M/000` (B, [stdnum][std]) | RNE, السجل الوطني للمؤسسات (C) | CNSS, CNRPS, CNAM (C) |
+| Saudi Arabia | الرقم الضريبي: 15 digits, first and last digit 3 (A, [tax authority, rule BR-KSA-40][zatca]); the older TIN: 10 digits (A, [from OECD][arca]) | السجل التجاري: 10 digits; الرقم الموحد 700…: 10 digits (B) | رقم المشترك في التأمينات, GOSI (C) |
+| Tunisia | المعرف الجبائي, matricule fiscal: `1234567/A/B/M/000`: 7 digits, key letter, VAT code, category, establishment (A for all parts but the VAT code, [finance ministry file format, 2025][jib]; B for that one, [stdnum][std]) | RNE, السجل الوطني للمؤسسات (C) | CNSS, CNRPS, CNAM (C) |
 | UAE | TRN, رقم التسجيل الضريبي: 15 digits, starts with 100 (B) | رخصة تجارية, trade licence (C) | |
 
 ## Bank accounts
@@ -114,6 +114,8 @@ Kuwait قطعة 4 شارع 3 منزل 11, Bahrain House 916, Road 2035, Block 92
 [sd]: https://www.ecoi.net/en/file/local/2091073/Report-Sudan-Civil-Registration-ID-documents-and-passports-03032023.pdf
 [ae]: https://learn.microsoft.com/en-us/purview/sit-defn-uae-identity-card-number
 [arca]: https://www.arca.gob.ar/InformacionFinancieradeSujetosnoResidentes/documentos/Estructuras-TIN-por-Pais.pdf
+[zatca]: https://zatca.gov.sa/ar/E-Invoicing/SystemsDevelopers/Documents/20230519_ZATCA_Electronic_Invoice_XML_Implementation_Standard_%20vF.pdf
+[jib]: https://jibaya.tn/wp-content/uploads/2026/01/EMPCCA_25V2.pdf
 [std]: https://github.com/arthurdejong/python-stdnum
 [mr]: https://lookuptax.com/validate/mauritania/nif
 [ma]: https://www.lookuptax.com/validate/morocco/tin

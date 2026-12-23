@@ -1,5 +1,6 @@
 """The coverage scorer: only a completely hidden value counts, and the frozen sets are the ones that were measured."""
 import hashlib
+import subprocess
 import sys
 from pathlib import Path
 
@@ -16,6 +17,7 @@ def test_half_a_number_is_not_hidden():
     assert state(text, 5, 15, [("PHONE", 5, 7), ("NUMSEQ", 8, 15)]) == "hidden"  # the space between two spans is not a leak
     assert state(text, 5, 15, [("PHONE", 5, 14)]) == "partly"
     assert state(text, 5, 15, []) == "visible"
+    assert state("!!??", 0, 4, []) == "visible"   # no letter and no digit, still a password
 
 
 def test_the_sets_are_frozen():
@@ -29,3 +31,9 @@ def test_every_country_is_in_the_test_set_and_no_pattern_is_in_both():
     assert {line["country"] for line in test if line["gold"]} >= set(COUNTRIES)
     patterns = [{"-".join(line["id"].split("-")[:2]) for line in lines} for lines in (dev, test)]  # KIND-pattern-COUNTRY-serial
     assert not patterns[0] & patterns[1]
+
+
+def test_no_wrong_layer_and_no_look_at_the_test_set():
+    for args in (["dev.jsonl", "--layer", "extension"], ["test.jsonl", "-v"]):
+        run = subprocess.run([sys.executable, ROOT / "bench" / "run_coverage.py", SETS / args[0], *args[1:]], capture_output=True, text=True)
+        assert run.returncode == 2 and not run.stdout, args

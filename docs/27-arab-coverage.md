@@ -5,9 +5,11 @@ phone number stays readable, it counts as a miss. 🟢 at least 90%, 🟡 at lea
 
 This is the starting point, measured on `main` at `b3349d9` before any rule was added. It is a list of holes, on purpose: each later change is measured against it.
 
-## The detector alone (gateway, browser extension)
+## The detector alone (gateway)
 
-**33.1% of the values are hidden (1,584 of 4,785), and 94 of 488 harmless lines raise a false alarm.**
+**33.1% of the values are hidden (1,584 of 4,785), and 94 of 488 harmless lines raise a false alarm.** Beside the values, 3.0% of the harmless letters
+and digits are hidden too: a rule that masks whole lines would raise the first number, and this one shows it. The browser extension gets its rules from this
+detector, but was not run here.
 
 | country | names | places, addresses | phones | national ID | residence | passport | birth date | driving licence | plates | tax | company | social security | IBAN | bank account |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -76,16 +78,17 @@ The MCP server reads column headers and form labels before it calls the detector
 
 - `bench/arab_coverage/`: 3,949 invented lines, 760 of them harmless, from 1,058 sentence patterns. A third (`dev.jsonl`) is for tuning rules. The rest
   (`test.jsonl`) shares no pattern with it, and is only counted, never read, while rules are written. Both are frozen in
-  [`bench/FROZEN_arab_coverage_v1.sha256`](../bench/FROZEN_arab_coverage_v1.sha256).
+  [`bench/FROZEN_arab_coverage_v1.sha256`](../bench/FROZEN_arab_coverage_v1.sha256). In 20 lines (id ending in `m`) a check digit is wrong on purpose, as when someone mistypes it.
 - The lines were written by a separate Claude session that saw the format sheet ([`docs/26-arab-formats.md`](26-arab-formats.md)) and not one detection rule.
 - `python bench/run_coverage.py bench/arab_coverage/test.jsonl --markdown` prints these tables; `--layer mcp` prints the second one.
 
 ## An outside check
 
 The evaluation set of Bayanat Labs ([arabic-pii-pack](https://github.com/Bayanat-Labs/arabic-pii-pack), CC BY 4.0) was written by other people. On its
-1,000 test lines the same detector hides **1,222 of 1,345 values (90.9%)**, with 41 false alarms on 219 harmless lines. It is much easier than ours: e-mails, IBANs,
-phones, names and the IDs of five countries, in short sentences, with no table, address, tax, salary or social security number. The truth for your text lies
-somewhere between the two, so measure on your own documents.
+1,000 test lines (commit `78fb027`) the same detector hides **1,222 of 1,345 values (90.9%)**. We left out the 38 URLs tagged there, since a URL alone is no
+personal value here; counted as missed, they bring it to 88.4%. False alarms: 41 of its 200 harmless lines. It is much easier than ours: e-mails, IBANs,
+phones, names and the IDs of five countries, in short sentences, with no table, address, tax, salary or social security number. Your own text may do better or worse
+than either set, so measure on your own documents.
 
 ## Limits of these numbers
 
@@ -93,4 +96,6 @@ somewhere between the two, so measure on your own documents.
 - The model family that wrote the test also wrote the rules. A separate session helps, but it isn't an outside author.
 - Some formats are not confirmed by an official source (marks B and C in the format sheet), so some numbers in the test may not look like the real ones.
 - No native speaker has checked the dialect lines. Somali, Comorian and Hassaniya are not covered at all.
+- The two parts share no sentence pattern, but some values come back: 19 of the 52 illnesses in the test also stand in the tuning part, and a few places,
+  names and passwords.
 - A cell with 4 to 15 values moves a lot by chance. Read the bottom row first.

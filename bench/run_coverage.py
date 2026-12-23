@@ -1,17 +1,19 @@
 """What stays visible: one row per Arab country, one column per kind of sensitive data.
 
-    python bench/run_coverage.py bench/arab_coverage/dev.jsonl                     # the detector alone (gateway, extension)
-    python bench/run_coverage.py bench/arab_coverage/test.jsonl --layer mcp        # as the MCP server uses it: tables too
-    python bench/run_coverage.py ... --markdown                                       # the tables of docs/27
+    python bench/run_coverage.py bench/arab_coverage/dev.jsonl -v                # the gateway's detector, and what it missed
+    python bench/run_coverage.py bench/arab_coverage/test.jsonl --layer mcp      # as the MCP server uses it: tables too
+    python bench/run_coverage.py bench/arab_coverage/test.jsonl --markdown       # the tables of docs/27
 
 A value counts as hidden only when every letter and digit of it is inside something the detector found. "Half of a phone
 number was masked" is a miss here. The kind the detector gives is not compared: a tax number hidden as an account is hidden.
-Other personal values of the same line count too, under their own kind.
+Other personal values of the same line count too, under their own kind. "Harmless text hidden" keeps the score honest: a rule that
+masks the whole line would hide everything.
 
 Lines: JSON with "country" (ISO code, XX for none), "kind", "lang", "shape" and "text", values tagged as [KIND:value]. A file with "text"
 and "spans" works too, such as the evaluation set of Bayanat Labs (CC BY 4.0, github.com/Bayanat-Labs/arabic-pii-pack): it was written by
 other people, so it is the fairer judge.
 """
+import argparse
 import json
 import sys
 from collections import defaultdict
@@ -31,7 +33,7 @@ EVERYWHERE = {"EMAIL": "e-mail", "CARD": "payment card", "SECRET": "password, ke
               "SALARY": "salary", "HEALTH": "illness"}
 
 
-# The names of other sets for the same kinds.
+# The names of other sets for the same kinds. A URL is no personal value here, so it is not counted.
 _ALSO = {"PERSON": "PER", "PHONE_NUMBER": "PHONE", "IBAN_CODE": "IBAN", "EMAIL_ADDRESS": "EMAIL", "SA_NATIONAL_ID": "NATID", "SA_IQAMA": "RESID", "EG_NATIONAL_ID": "NATID",
          "KW_CIVIL_ID": "NATID", "AE_EMIRATES_ID": "NATID", "BH_CPR": "NATID", "SA_VEHICLE_PLATE": "PLATE", "AE_VEHICLE_PLATE": "PLATE", "URL": None}
 
@@ -59,7 +61,7 @@ def _find(args: tuple[str, str]) -> list[tuple[str, int, int]]:
 
 def state(text: str, s: int, e: int, spans: list[tuple[str, int, int]]) -> str:
     """hidden, partly or visible"""
-    chars = [i for i in range(s, e) if text[i].isalnum()]
+    chars = [i for i in range(s, e) if text[i].isalnum()] or list(range(s, e))   # "!!??" can be a password
     inside = sum(any(a <= i < b for _, a, b in spans) for i in chars)
     return "hidden" if inside == len(chars) else "partly" if inside else "visible"
 
@@ -68,7 +70,7 @@ def score(lines: list[dict], layer: str) -> dict:
     with ProcessPoolExecutor(4) as pool:
         found = list(pool.map(_find, [(line["plain"], layer) for line in lines], chunksize=20))
     r = {"country": defaultdict(lambda: [0, 0]), "shape": defaultdict(lambda: [0, 0]), "lang": defaultdict(lambda: [0, 0]), "clean": [0, 0], "missed": [], "alarms": [],
-         "partly": 0}
+         "partly": 0, "beside": [0, 0]}
     for line, spans in zip(lines, found):
         text, gold = line["plain"], line["gold"]
         if not gold:
@@ -77,6 +79,10 @@ def score(lines: list[dict], layer: str) -> dict:
             if spans:
                 r["alarms"].append((line["id"], text, [(k, text[a:b]) for k, a, b in spans]))
             continue
+        inside = {i for _, s, e in gold for i in range(s, e)}
+        beside = [any(a <= i < b for _, a, b in spans) for i, c in enumerate(text) if i not in inside and c.isalnum()]
+        r["beside"][0] += sum(beside)
+        r["beside"][1] += len(beside)
         for kind, s, e in gold:
             got = state(text, s, e, spans)
             r["partly"] += got == "partly"
@@ -115,14 +121,21 @@ def show(r: dict, markdown: bool = False) -> None:
     hidden, total = sum(h for h, _ in pairs), sum(t for _, t in pairs)
     print(f"Hidden completely: {hidden}/{total} = {hidden / total:.1%}   (partly: {r['partly']})")
     print(f"False alarms: {r['clean'][0]}/{r['clean'][1]} clean lines")
+    print(f"Harmless text hidden beside the values: {r['beside'][0] / max(1, r['beside'][1]):.1%} of its letters and digits")
 
 
 if __name__ == "__main__":
-    path = next(a for a in sys.argv[1:] if not a.startswith("-") and a != "mcp" and a != "gateway")
-    layer = sys.argv[sys.argv.index("--layer") + 1] if "--layer" in sys.argv else "gateway"
-    result = score(load(path), layer)
-    show(result, "--markdown" in sys.argv)
-    if "-v" in sys.argv:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("path")
+    ap.add_argument("--layer", choices=("gateway", "mcp"), default="gateway")
+    ap.add_argument("--markdown", action="store_true")
+    ap.add_argument("-v", action="store_true", help="print what was missed; not for the test set, which nobody reads while writing rules")
+    args = ap.parse_args()
+    if args.v and Path(args.path).name.startswith("test"):
+        ap.error("the test set is only counted, never read: use -v on dev.jsonl")
+    result = score(load(args.path), args.layer)
+    show(result, args.markdown)
+    if args.v:
         for x in result["missed"]:
             print("MISSED", *x[:4], "|", x[4].replace("\n", "⏎")[:260])
         for x in result["alarms"]:
