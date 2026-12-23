@@ -4,7 +4,8 @@ from __future__ import annotations
 import os
 import re
 import stat
-from contextlib import contextmanager
+import unicodedata
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -26,7 +27,11 @@ OUTSIDE = ("That path is outside the folders this server may read. Use a path in
 NO_FOLDER = "No folder is allowed yet. Ask the user to start the server with --allow-dir and the folder to open."
 MISSING = "There is no such file in the allowed folder."
 RESTORED = "That file holds real values that were put back, so this server does not open it."
-_RESTORED_NAME = re.compile(r"(?i)\.restored(?:-\d+)?(?:\.|$)")
+_RESTORED_NAME = re.compile(r"\.restored(?:-\d+)?(?:\.|$)")
+
+
+def _is_restored(name: str) -> bool:
+    return _RESTORED_NAME.search(unicodedata.normalize("NFKC", name).casefold()) is not None
 
 
 class Folder:
@@ -77,7 +82,7 @@ class Files:
         if len(places) > 1:
             raise Refused("More than one allowed folder has a file with that path. Use the full path.")
         (folder, relative, linked), = places.values()
-        if _RESTORED_NAME.search(relative.name):
+        if _is_restored(relative.name):
             raise Refused(RESTORED)
         return folder, relative, linked
 
@@ -104,10 +109,25 @@ class Files:
                 fds.append(fd)
                 if Path(os.path.realpath(full)) != full or not os.path.samestat(os.fstat(fd), os.lstat(full)):
                     raise Refused(OUTSIDE)
+            self._not_restored(parent, folder.path / relative.parent, fd)
             yield parent, fd
         finally:
             for fd in fds:
                 os.close(fd)
+
+    @staticmethod
+    def _not_restored(parent: int | None, parent_path: Path, fd: int) -> None:
+        """A disk can know one file by several names (upper case on macOS, a hard link), so compare the files too."""
+        here = os.open(".", os.O_RDONLY | _DIRECTORY | _CLOEXEC, dir_fd=parent) if _BENEATH else parent_path
+        try:
+            for name in filter(_is_restored, os.listdir(here)):
+                with suppress(FileNotFoundError):   # the user may be deleting it right now
+                    other = os.stat(name, dir_fd=here, follow_symlinks=False) if _BENEATH else os.lstat(parent_path / name)
+                    if os.path.samestat(other, os.fstat(fd)):
+                        raise Refused(RESTORED)
+        finally:
+            if _BENEATH:
+                os.close(here)
 
     def read(self, path: str) -> TextFile:
         folder, relative, linked = self._locate(path)

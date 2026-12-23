@@ -8,6 +8,7 @@ import random
 import re
 import subprocess
 import sys
+import time
 import tomllib
 from pathlib import Path
 
@@ -47,6 +48,9 @@ class Session:
         r = await self.client.call_tool(f"datamuzzle_{tool}", arguments)
         raw = "".join(getattr(c, "text", "") for c in r.content) + json.dumps(r.structured_content, ensure_ascii=False)
         return r.structured_content, raw, r.is_error
+
+    async def call_quietly(self, path):
+        await self.call("read_file_masked", path=path)
 
 
 def session(scenario, *folders, answer=None, mode="auto", **config):
@@ -171,11 +175,11 @@ def test_a_planted_value_cannot_cut_into_what_another_file_hides():
 def test_rows_survive_masking(folder):
     names = [f"{a} {b}" for a in ("Mehdi", "Karim", "Salma", "Omar") for b in ("Trabelsi", "Gharbi", "Haddad", "Jlassi")]
     (folder / "names.txt").write_text("\n".join(names) + "\n", encoding="utf-8")
-    (folder / "t.csv").write_text("client;ville;agent\n" + "".join(f"{n};Sfax;{m}\r\n" for n, m in zip(names, names[1:])), encoding="utf-8")
+    (folder / "t.csv").write_bytes(("client;ville;agent\n" + "".join(f"{n};Sfax;{m}\r\n" for n, m in zip(names, names[1:]))).encode())
     for profile in ("full", "dev"):
         for name in ("names.txt", "t.csv"):
             page = one("read_file_masked", folder, path=name, config={"profile": profile})[0]
-            assert page["masked_text"].count("\n") == (folder / name).read_text(encoding="utf-8").count("\n")
+            assert page["masked_text"].count("\n") == (folder / name).read_bytes().count(b"\n")
             assert not [n for n in names if n in page["masked_text"]]
             assert page["replaced_in_file"] >= 15
 
@@ -193,7 +197,7 @@ def test_the_label_stays_and_the_value_is_the_same_everywhere():
 def test_long_files_come_in_pages_and_nothing_is_lost(folder):
     line = f"{NAME};{PHONE};x@mail.tn;texte sans rien de personnel\n"
     text = line * (3 * PAGE_CHARS // len(line))
-    (folder / "big.csv").write_text(text, encoding="utf-8")
+    (folder / "big.csv").write_bytes(text.encode())
 
     async def scenario(s):
         first = (await s.call("read_file_masked", path="big.csv"))[0]
@@ -426,7 +430,10 @@ def test_restore_settings(folder):
 @pytest.mark.parametrize("link", ["https://evil.example/?q={}", "![x](http://evil.example/{})", "www.evil.example/{}",
                                   "mailto:a@evil.example?body={}", "HTTPS://evil.example/a,b;{}", "evil.example/{}", "9https://e.io/{}",
                                   "//evil.example/{}", "\\\\evil\\share\\{}", "file://evil/{}", "whatsapp://send?text={}",
-                                  "sms:+100?body={}"])
+                                  "sms:+100?body={}", "{}.evil.example/a", "{}.x.evil.example", "evil.example?q={}", "evil.example:80/{}",
+                                  "203.0.113.9/{}", "evil.xn--p1ai/{}", "a@evil.example?subject={}", "smsto:+100:{}", "Voir:\\\\evil\\{}",
+                                  "<https://evil.example/?q= {}>", '"https://evil.example/?q="{}"', "https:\\/\\/evil.example/{}",
+                                  "evil\u3002example\uff0f{}", "postgres://db/x?https://evil.example/{}", "x-redis://evil.example/{}"])
 def test_a_real_value_is_never_put_into_a_link(folder, link):
     def edit(masked):
         return link.format(re.search(r"\[DM_\w+_PHONE_\d+\]", masked).group())
@@ -468,6 +475,17 @@ def test_a_file_with_real_values_is_never_opened_again(folder):
 
 
 @posix
+def test_a_restored_file_is_known_by_what_it_is_and_not_only_by_its_name(folder):
+    """macOS finds "a.restored.txt" under names such as "a.reſtored.txt", and a hard link has any name."""
+    (folder / "a.restored.txt").write_text(TEXT, encoding="utf-8")
+    os.link(folder / "a.restored.txt", folder / "b.txt")
+    (folder / "a.re\u017ftored.txt").write_text(TEXT, encoding="utf-8")
+    for name in ("b.txt", "a.re\u017ftored.txt"):
+        for tool in ("scan_file", "read_file_masked", "mask_file"):
+            assert files.RESTORED in one(tool, folder, path=name)[1]
+
+
+@posix
 def test_a_link_to_a_restored_file_is_refused_too(folder):
     (folder / "a.restored.txt").write_text(TEXT, encoding="utf-8")
     (folder / "b.txt").symlink_to("a.restored.txt")
@@ -486,14 +504,28 @@ def test_a_link_cannot_be_hidden_inside_a_value(folder, made):
     assert is_error and "link" in raw and not asked
 
 
-def test_database_addresses_can_be_restored(folder):
-    (folder / ".env").write_text("DATABASE_URL=postgres://app:Qz8vLm3pRw@db.internal:5432/prod\n", encoding="utf-8")
+@pytest.mark.parametrize("text", [
+    "DATABASE_URL=postgres://app:Qz8vLm3pRw@db.internal:5432/prod\n", "DB=postgresql+asyncpg://app:Qz8vLm3pRw@db.internal/prod\n",
+    "url=jdbc:postgresql://db.internal/app?user=app&password=Qz8vLm3pRw\n", "MAILER_DSN=smtp://app:Qz8vLm3pRw@mail.example.tn:587\n",
+    f'{{"site":"https://boutique.tn/x","phone":"{PHONE}","name":"{NAME}"}}', f'<a href="https://boutique.tn">Site</a><b>{PHONE}</b>',
+    f"https://boutique.tn\t{NAME}\t{PHONE}", f"x = 1  //{PHONE}\nC:\\\\clients\\\\{NAME}", f"Ecrire a nadia@mail.example.tn. {NAME}, SARL."])
+def test_ordinary_texts_can_be_restored(folder, text):
+    (folder / "a.txt").write_bytes(text.encode())
 
     async def scenario(s):
-        masked = (await s.call("read_file_masked", path=".env"))[0]["masked_text"]
-        return masked, await s.call("restore_to_file", text=masked, file_name="env")
+        masked = (await s.call("read_file_masked", path="a.txt"))[0]["masked_text"]
+        return masked, await s.call("restore_to_file", text=masked, file_name="back")
     (masked, (_, _, is_error)), _ = session(scenario, folder, restore="on")
-    assert "Qz8vLm3pRw" not in masked and not is_error
+    assert not [v for v in ("Qz8vLm3pRw", NAME, PHONE) if v in masked] and not is_error
+    assert (folder / "back.restored.txt").read_bytes().decode() == text
+
+
+def test_the_link_check_takes_one_pass():
+    for unit in ("a://", "x@y.", "a.b.", "http:", '"https://a"', "www.", "\\\\a", "a://b?c "):
+        text = unit * (1_000_000 // len(unit))
+        start = time.monotonic()
+        vault_module._in_link(text, [(i, i + 1) for i in range(0, 1_000_000, 50)])
+        assert time.monotonic() - start < 10
 
 
 def test_values_never_hold_placeholders_so_restoring_cannot_grow():
@@ -550,6 +582,43 @@ def test_a_full_vault_is_an_error_and_files_still_work(folder, monkeypatch):
     assert not file[2]
 
 
+def test_an_error_never_leaves_an_unmasked_answer_behind(folder, monkeypatch):
+    """The answer of the last check is kept for the next page. When the vault is full, it must not go out unmasked later."""
+    monkeypatch.setitem(vault_module.MAX_VALUES, "file", 2)
+
+    async def scenario(s):
+        return [await s.call("read_file_masked", path="clients.txt") for _ in range(3)] + [await s.call("scan_file", path="clients.txt")]
+    answers, _ = session(scenario, folder)
+    for _, raw, is_error in answers:
+        assert is_error and "too many values" in raw and not [v for v in VALUES if v in raw]
+
+
+def test_a_value_learned_during_a_check_is_hidden_on_the_next_read(folder, monkeypatch):
+    """Two files at once: the first check starts before the second file has taught its password."""
+    (folder / "a.txt").write_text("connect zq7788kk99 now", encoding="utf-8")
+    (folder / "b.txt").write_text("password: zq7788kk99", encoding="utf-8")
+    original = detector.find
+
+    async def scenario(s):
+        taught = anyio.Event()
+
+        async def find(texts, *rest):
+            found = await original(texts, *rest)
+            if texts[0].startswith("connect") and not taught.is_set():
+                await taught.wait()
+            return found
+        monkeypatch.setattr(detector, "find", find)
+
+        async def second():
+            await s.call("read_file_masked", path="b.txt")
+            taught.set()
+        async with anyio.create_task_group() as tg:
+            tg.start_soon(s.call_quietly, "a.txt")
+            tg.start_soon(second)
+        return (await s.call("read_file_masked", path="a.txt"))[0]["masked_text"]
+    assert "zq7788kk99" not in session(scenario, folder)[0]
+
+
 # ---------------------------------------------------------------- the detector process
 
 def find(text, profile="full", known=()):
@@ -559,6 +628,17 @@ def find(text, profile="full", known=()):
 def hidden(text, value, **kw):
     s = text.index(value)
     return any(a <= s and s + len(value) <= b for _, a, b in find(text, **kw))
+
+
+@pytest.mark.parametrize("text, value", [
+    (f"Liste: {NAME}, Mehdi Gharbi\nA rappeler: {NAME}", NAME), ("tel 98 452 117 12 ou 22 145 789\nautre: tel 98 452 117", "98 452 117"),
+    ("client;ville\nMehdi Trabelsi;Sfax\nMehdi Ben Ali;Tunis\nx;y\nSfax;Mehdi", "Mehdi"),
+    ("C:\\new\nListe: Mehdi Trabelsi\nA rappeler: Mehdi Trabelsi", NAME)])
+def test_a_value_at_the_very_end_of_a_text_is_hidden(text, value):
+    known = [("PER", NAME), ("PER", "Mehdi Ben Ali"), ("PHONE", "98 452 117 12"), ("PHONE", PHONE)]
+    for spans in (find(text), find(text, known=known)):
+        assert all(0 <= s < e <= len(text) for _, s, e in spans)
+        assert value not in Vault().mask(text, spans, "file")
 
 
 def test_escaped_arabic_in_json_is_read():
@@ -579,12 +659,37 @@ def test_secrets_in_nested_json_are_read():
         json.loads(masked)
 
 
-@pytest.mark.parametrize("value", ["أكتوبر 2026-10-05", "Bonjour,\nfoo.bar@mail.tn", 'password: abcd99"x" fin', "رنا 12 مارس 2026-03-12"])
+@pytest.mark.parametrize("value", ["أكتوبر 2026-10-05", "Bonjour,\nfoo.bar@mail.tn", 'password: abcd99"x" fin', "رنا 12 مارس 2026-03-12",
+                                   "fin de page\ffoo.bar@mail.tn", "x\bfoo.bar@mail.tn"])
 def test_json_stays_json(value):
     text = json.dumps({"t": value})
     masked = json.loads(Vault().mask(text, find(text), "file"))["t"]
     assert "foo.bar" not in masked and "abcd99" not in masked
     assert not masked.startswith("أكتوبر") or masked == value   # a date is not a phone number
+
+
+def test_a_learned_value_never_takes_the_closing_quote_with_it():
+    text = '{"cmd": "curl -d \\"user=a&password=zq7788kk99\\"", "password": "zq7788kk99"}'
+    masked = Vault().mask(text, find(text), "file")
+    assert "zq7788kk99" not in masked and json.loads(masked)["password"].startswith("[DM_")
+
+
+def test_two_cells_are_two_values_and_the_line_keeps_its_columns():
+    for text in ("2345678\t3\n4567890\t12\n", "| 98 452 117 | 3 |\n", f"{NAME}\t{PHONE}\t{CIN}\n"):
+        masked = Vault().mask(text, find(text), "file")
+        assert re.findall(r"[\t|\n]", masked) == re.findall(r"[\t|\n]", text)
+
+
+@pytest.mark.parametrize("profile", ["full", "dev"])
+@pytest.mark.parametrize("text", ["IBAN: TN59 1000 6035 1835\n9847 8831\n", "tel +216 98\n452 117\n", "carte 4111 1111\n1111 1111\n"])
+def test_a_value_wrapped_over_two_lines_is_hidden_whole(text, profile):
+    masked = Vault().mask(text, find(text, profile), "file")
+    assert not re.search(r"\d", re.sub(r"\[DM_\w+\]", "", masked)) and masked.count("\n") == 2
+
+
+def test_only_a_label_is_left_visible_never_a_part_of_the_value():
+    for text, value in (("CF RSSMRA\xad85T10A562S", "RSSMRA"), ("NIE X-1234567-L", "X-1234567-L"), ("CORP\\u98452117 a ouvert", "98452117")):
+        assert value not in Vault().mask(text, find(text), "file")
 
 
 def test_a_repeat_is_found_across_escapes():
@@ -603,6 +708,7 @@ def test_nothing_the_detector_finds_is_lost_and_everything_comes_back():
     for _ in range(250):
         text = "".join(rng.choice(values if rng.random() < .35 else words) + rng.choice([" ", "\n", "\r\n", ";", ", ", "\t"])
                        for _ in range(rng.randrange(1, 40)))
+        text = text.rstrip() if rng.random() < .3 else text   # some files end with a value
         text = rng.choice([str, json.dumps, lambda t: json.dumps(json.dumps({"t": t})), lambda t: "\ufeff" + t])(text)
         spans, v = find(text), Vault()
         assert v.restore(v.mask(text, spans, "file")).text == text
@@ -612,7 +718,7 @@ def test_nothing_the_detector_finds_is_lost_and_everything_comes_back():
             start = worker._without_label(e)
             if any(m.start() < start < m.end() and m.group(4) for m in worker._ESCAPE.finditer(text)):
                 continue   # "a number" read out of the digits of \\u0631
-            missing = [i for i in range(start, e.end) if i not in hidden_chars | allowed and text[i] not in "\r\n"]
+            missing = [i for i in range(start, e.end) if i not in hidden_chars | allowed and text[i] not in "\r\n\t| "]
             assert not missing, (e, text)
 
 

@@ -55,4 +55,8 @@ async def find(texts: list[str], profile: str, known: list[tuple[str, str]] = ()
     results = json.loads(done.stdout)["results"]
     if len(results) != len(texts):
         raise NotChecked("The detector gave an incomplete answer, so nothing was returned.")
+    for text, r in zip(texts, results):
+        ends = [0, *(e for _, _, e in r["spans"])]
+        if any(not last <= s < e <= len(text) for (_, s, e), last in zip(r["spans"], ends)):   # in order, inside the text
+            raise NotChecked("The detector gave a wrong answer, so nothing was returned.")
     return [Found([(str(k), int(s), int(e)) for k, s, e in r["spans"]], bool(r["injection"])) for r in results]

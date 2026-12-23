@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 import secrets
+from bisect import bisect_right
 from collections import Counter
 from dataclasses import dataclass
 
@@ -10,12 +11,24 @@ MAX_VALUES = {"file": 200_000, "text": 20_000}   # one full-size file of short v
 MAX_RESTORED = 5_000_000
 _TAG_LETTERS = "BCDFGHJKLMNPQRSTVWXZ"   # no vowels (no words) and no digits (nothing the number rules could match)
 
-# Where a link starts that could carry a value away when somebody opens it: any scheme:// except database addresses (.env
-# files hold them, and nothing opens them), a mail or text message, www., a bare domain with a path, a Windows share.
-_DATABASES = ("postgres", "postgresql", "mysql", "mariadb", "mongodb", "mongodb+srv", "redis", "rediss", "amqp", "amqps", "mssql",
-              "sqlserver")
-_LINK = re.compile("(?i)" + "".join(f"(?<!{re.escape(d)})" for d in _DATABASES) + r"://|mailto:|sms(?:to)?:[+\d]*\?|www\.|"
-                   r"(?<![\w:/])//\w|(?<![\w:\\])\\\\\w|(?<![\w\-])[\w\-]++\.[^\W\d_]{2,}/")
+# Where a link starts that could carry a value away when somebody opens it: any scheme:// (also as :\/\/ in JSON), a mail or
+# text message, a domain or an address with a path, a name with two dots or more, a Windows share. (?<!...) and the possessive ++ keep the search linear.
+_LINK = re.compile(r"""(?ix)
+      (?<![a-z0-9+.\-]) (?P<scheme>[a-z0-9+.\-]*+) : (?: // | \\/\\/ )
+    | https?: | mailto: | sms(?:to)?:[+\d,;]*+[?:&] | www\.
+    | (?<![\w.+\-]) [\w.+\-]++ @ [\w.\-]++ \?
+    | (?<![\w.\-]) (?: (?:[\w\-]++\.)++ (?:[^\W\d_]{2,}|xn--[\w\-]++) | \d{1,3}(?:\.\d{1,3}){3} ) (?::\d++)? [/?\#]
+    | (?<![\w.\-]) (?P<host> (?:[\w\-]++\.){2,}+ [^\W\d_]{2,} ) (?![\w\-@])
+    | (?<![\w\\]) (?<!\b[a-z]:) \\\\ \w""")
+# .env files hold these, and opening one as a link sends nothing: there, a value is put back.
+_NOT_OPENED = {"postgres", "postgresql", "mysql", "mariadb", "mongodb", "redis", "rediss", "amqp", "amqps", "mssql", "sqlserver",
+               "smtp", "smtps", "kafka", "nats"}
+# Browsers read these as plain letters and dots in an address.
+_WIDE = {0xFF01 + i: 0x21 + i for i in range(94)} | dict.fromkeys(map(ord, "。｡"), ".")
+
+
+# Where it ends: "https://..." at its closing quote, <https://...> at the >, any other at a space.
+_END = {q: re.compile(rf"[\s<>]|{q}(?=[,;:)}}\]]|\Z)") for q in "\"'`"} | {"<": re.compile(r"[>\r\n]"), "": re.compile(r"[\s<>]")}
 
 
 class VaultFull(Exception):
@@ -88,28 +101,35 @@ class Vault:
         matches = [(m, self._value.get(m.group())) for m in self._pattern.finditer(text)]
         if len(text) + sum(len(v) for _, v in matches if v) > MAX_RESTORED:
             raise TooLong
-        out, last, size, starts, by_type = [], 0, 0, [], Counter()
+        out, last, size, places, by_type = [], 0, 0, [], Counter()
         for m, value in matches:
             if value is None:
                 continue
             by_type[m.group(1)] += 1
             before = text[last:m.start()]
-            starts.append(size + len(before))
             size += len(before) + len(value)
+            places.append((size - len(value), size))
             out += (before, value)
             last = m.end()
         out.append(text[last:])
         restored = "".join(out)
-        return Restored(restored, dict(sorted(by_type.items())), len(matches) - len(starts), _in_link(restored, starts))
+        return Restored(restored, dict(sorted(by_type.items())), len(matches) - len(places), _in_link(restored, places))
 
 
-def _in_link(text: str, starts: list[int]) -> bool:
-    """Does a link begin before one of the values, in the same word? Checked on the finished text, one word at a time."""
-    i = 0
-    for word in re.finditer(r"\S+", text):
-        first = i
-        while i < len(starts) and starts[i] < word.end():
-            i += 1
-        if i > first and (link := _LINK.search(word.group())) and word.start() + link.start() < starts[i - 1]:
+def _in_link(text: str, places: list[tuple[int, int]]) -> bool:
+    """Would one of the values (places: where they start and end) be part of a link? Checked on the finished text."""
+    text, ends, at = text.translate(_WIDE), [e for _, e in places], 0
+    while link := _LINK.search(text, at):
+        start = link.start()
+        before = text[start - 1] if start else ""
+        stop = _END.get(before, _END[""]).search(text, link.end())
+        at = end = link.end() if link["host"] else stop.start() if stop else len(text)
+        if (link["scheme"] or "").lower().split("+")[0] in _NOT_OPENED and "://" not in text[link.end():end]:
+            continue
+        i = bisect_right(ends, start)   # the first value that ends after the start of the link
+        if i == len(places) or places[i][0] >= end:
+            continue
+        s, e = places[i]
+        if s > start or text[e:end].strip(".,;:!?)]}*_\\"):   # a link that is itself the value, a webhook address say, is fine
             return True
     return False

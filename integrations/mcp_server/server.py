@@ -12,6 +12,7 @@ Rules this file keeps:
 import argparse
 import re
 import sys
+from bisect import bisect_left
 from collections import Counter
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -146,14 +147,13 @@ def _notes(found: detector.Found, *more: str) -> list[str]:
 
 def _pages(text: str, spans) -> list[tuple[int, int]]:
     """Cut a text into pages at line ends where possible, never inside a value that is being masked."""
-    pages, start = [], 0
+    pages, start, starts = [], 0, [s for _, s, _ in spans]
     while len(text) - start > PAGE_CHARS:
         end = start + PAGE_CHARS
         newline = text.rfind("\n", start + PAGE_CHARS // 2, end)
         end = newline + 1 if newline != -1 else end
-        for _, s, e in spans:
-            if s < end < e:
-                end = e
+        i = bisect_left(starts, end) - 1   # the last value that starts before the cut
+        end = max(end, spans[i][2]) if i >= 0 else end
         pages.append((start, end))
         start = end
     return pages + [(start, len(text))] if start < len(text) or not pages else pages
@@ -184,11 +184,15 @@ def build_server(config: Config) -> MCPServer:
         source = await anyio.to_thread.run_sync(files.read, path)
         name = source.relative.name
         async with turns:
-            if last.get("key") != (source.text, name, vault.size("file")):   # a value learned since then may be in it
-                last["found"] = await detector.find([source.text, name], config.profile, vault.known("file"))
-            content, in_name = last["found"]
+            size, found = vault.size("file"), last.get("found")
+            if last.get("key") != (source.text, name, size):   # a value learned since then may be in it
+                last.clear()
+                found = await detector.find([source.text, name], config.profile, vault.known("file"))
+            content, in_name = found
+            up_to_date = vault.size("file") == size   # another file, checked at the same time, may have taught a value
             masked = vault.mask(source.text, content.spans, "file")
-            last["key"] = (source.text, name, vault.size("file"))
+            if up_to_date:
+                last.update(key=(source.text, name, vault.size("file")), found=found)
         return source, content, masked, bool(in_name.spans)
 
     @mcp.tool(title="Scan a text", annotations=reads)
@@ -278,7 +282,8 @@ def build_server(config: Config) -> MCPServer:
             kinds = ", ".join(f"{n} {kind}" for kind, n in restored.by_type.items())
             return Elicit(f"DataMuzzle: write {restored.total} real value(s) ({kinds}) into a new file on this computer? "
                           "DataMuzzle does not show them to the AI model, but another tool that can open this folder could. "
-                          f"Approve only if you asked for this. File: {file_name}.restored.txt", Approval)
+                          f"Approve only if you asked for this. File: {file_name}.restored.txt (numbered if there is one already)",
+                          Approval)
 
         @mcp.tool(title="Restore real values into a local file", annotations=writes)
         async def datamuzzle_restore_to_file(

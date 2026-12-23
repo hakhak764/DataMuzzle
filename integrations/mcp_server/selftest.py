@@ -35,7 +35,7 @@ async def check() -> list[tuple[str, bool]]:
     done = []
     with tempfile.TemporaryDirectory() as folder:
         original = Path(folder, "clients.txt")
-        original.write_text(SAMPLE, encoding="utf-8")
+        original.write_bytes(SAMPLE.encode())   # bytes: write_text would change the line ends on Windows
         async with Client(server(folder), elicitation_callback=approve) as client:
             async def call(tool: str, **arguments):
                 r = await client.call_tool(f"datamuzzle_{tool}", arguments)
@@ -46,13 +46,13 @@ async def check() -> list[tuple[str, bool]]:
             print("\nWhat the AI model receives:\n\n" + masked)
             done.append((f"all {len(VALUES)} sample values are hidden", not any(v in raw for v in VALUES)))
             copy, _, _ = await call("mask_file", path="clients.txt")
-            saved = Path(folder, copy["saved_as"]).read_text(encoding="utf-8")
+            saved = Path(folder, copy["saved_as"]).read_bytes().decode()
             done.append((f"masked copy saved as {copy['saved_as']}, original unchanged",
-                         saved == masked and original.read_text(encoding="utf-8") == SAMPLE))
+                         saved == masked and original.read_bytes().decode() == SAMPLE))
             _, message, refused = await call("scan_file", path="../outside.txt")
             done.append(("a file outside the allowed folder is refused", refused and "outside the folders" in message))
             restored, raw, _ = await call("restore_to_file", text=masked, file_name="reply")
-            back = Path(folder, restored["saved_as"]).read_text(encoding="utf-8")
+            back = Path(folder, restored["saved_as"]).read_bytes().decode()
             done.append(("real values come back in a local file only, after a confirmation",
                          len(asked) == 1 and back == SAMPLE and not any(v in raw + asked[0] for v in VALUES)))
     return done
