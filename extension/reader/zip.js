@@ -13,10 +13,11 @@ const damaged = () => new Refused("damaged");
 class Zip {
   constructor(bytes) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), size = bytes.length;
-    this.bytes = bytes; this.left = MAX_UNPACKED; this.parts = new Map();
+    this.bytes = bytes; this.left = MAX_UNPACKED; this.parts = new Map(); this.opened = new Set();
     let end = size - 22;
-    while (end >= 0 && end > size - 22 - 65536 && view.getUint32(end, true) !== 0x06054b50) end--;
-    if (end < 0 || view.getUint32(end, true) !== 0x06054b50) throw damaged();
+    const isEnd = (at) => view.getUint32(at, true) === 0x06054b50 && at + 22 + view.getUint16(at + 20, true) === size;   // the list of parts ends where the file ends: with two lists, programs disagree on which one counts
+    while (end >= 0 && end > size - 22 - 65536 && !isEnd(end)) end--;
+    if (end < 0 || !isEnd(end)) throw damaged();
     const count = view.getUint16(end + 10, true);
     let at = view.getUint32(end + 16, true);
     if (count > MAX_PARTS || at === 0xffffffff) throw new Refused("large");
@@ -30,16 +31,25 @@ class Zip {
       if (local + 30 > size || view.getUint32(local, true) !== 0x04034b50 || this.parts.has(name)) throw damaged();   // two parts of one name: which one would Excel show?
       const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
       if (start + packed > size) throw damaged();
-      this.parts.set(name, { method, start, end: start + packed });
+      this.parts.set(name, { method, start, end: start + packed, crc: view.getUint32(at + 16, true) });
       at += 46 + nameSize + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
     }
   }
   has(name) { return this.parts.has(name.toLowerCase()); }
   names(pattern) { return [...this.parts.keys()].filter((n) => pattern.test(n)); }
 
+  /** The parts nobody has opened, but for those that are only looks: named in the notes, because the original has more than was read. */
+  unopened(looks) { return [...this.parts.keys()].filter((n) => !this.opened.has(n) && !n.endsWith("/") && !looks.test(n)); }
+
   async unpack(name) {
     const part = this.parts.get(name.toLowerCase());
     if (!part) throw damaged();
+    this.opened.add(name.toLowerCase());
+    const out = await this.inflate(part);
+    if (crc32(out) !== part.crc) throw damaged();
+    return out;
+  }
+  async inflate(part) {
     const packed = this.bytes.subarray(part.start, part.end);
     if (part.method === 0) { this.spend(packed.length, packed.length); return packed; }
     if (part.method !== 8) throw damaged();

@@ -2,9 +2,10 @@
 // What is private in a spreadsheet, a Word file or a PDF. The reader (reader/) takes the file apart into cells; this file says what
 // to hide in them. Pure functions: no page, no browser API.
 //
-// doc = { cells: ["Nom", "Trabelsi", ...], numbers: [index, ...], groups: [[[index, index, -1], ...], ...] }
+// doc = { cells: ["Nom", "Trabelsi", ...], numbers: [index, ...], groups: [[[index, index, -1], ...], ...], views: {}, heads: {} }
 // A group is a table (rows of cells, -1 where one is empty) or a run of paragraphs (rows of one cell). numbers: cells that hold a
-// number and not text.
+// number and not text. views[n]: group n as the detector should see it: a title over two columns stands in both, hidden titles are
+// there. heads[n]: the first rows of the table that group n may go on from, after a page or a line across it.
 "use strict";
 (() => {
 const DM = globalThis.DataMuzzle ??= {};
@@ -38,8 +39,21 @@ function blocks(rows, out = []) {
   return out;
 }
 
-const titleKind = (s) => (s.length <= 60 ? DM.titleKind(s) : null);
-const isTitle = (s) => s.length <= 60 && DM.isTitle(s);
+// Titles that say nothing private. After "Nom et prénom" they are the next title, not a name.
+const ORDINARY = /^(?:fonctions?|qualification|poste|emploi|grade|[ée]chelon|cat[ée]gorie|service|d[ée]partement|sexe|genre|matricule|situation(?: familiale| de famille)?|contrat|type|nature|statut|site|ville|agence|banque|montant|d[ée]bit|cr[ée]dit|solde|total|base|taux|quantit[ée]|prix(?: unitaire)?|salaire(?: de base| brut| net)?|brut|net(?: [àa] payer)?|jours?|heures?|p[ée]riode|mois|ann[ée]e|date|libell[ée]|d[ée]signation|rubrique|observations?|remarques?|signature|n[°o]|r[ée]f(?:[ée]rence)?|position|job(?: title)?|department|gender|sex|city|amount|salary|status|notes?|total|الوظيفة|الصفة|الجنس|الرتبة|القسم|المصلحة|المدينة|البنك|المبلغ|المدين|الدائن|الرصيد|المجموع|الراتب|الأجر|الأجر الخام|الأجر الصافي|الصافي|التاريخ|الشهر|السنة|البيان|الملاحظات|ملاحظات|الإمضاء|التوقيع|العدد|الرقم|ع\/ر)$/iu;
+// Titles of French and Arabic office forms that the detector's own list does not know yet.
+const FORMS = [
+  ["DOB", /naissance|(?<!\p{L})n[ée]\(?e?\)? (?:le|en|[àa])|birth|(?<!\p{L})born(?!\p{L})|ولاد|مولود|مواليد|ميلاد/iu],
+  ["PER", /^nom (?:et pr[ée]noms? )?(?:de naissance|de jeune fille|d['’ ]usage|d['’ ][ée]pouse|marital|patronymique)$/iu],
+  ["SECRET", /^(?:code|cl[ée]) (?:d['’ ])?acc[èe]s(?!\p{L})|رمز (?:ال)?(?:عبور|دخول|ولوج)/iu],
+  ["NATID", /^(?:عدد|رقم) (?:ال)?(?:انخراط|تسجيل|مضمون)/u],
+  ["ACCOUNT", /^(?:compte|ccp|n[°o]? ?compte) ?(?:ccp|postal|bancaire)|^الحساب (?:الجاري|البريدي|البنكي)/iu],
+];
+const memo = (fn) => { const seen = new Map(); return (s) => { let v = seen.get(s); if (v === undefined) { if (seen.size > 5000) seen.clear(); seen.set(s, v = fn(s)); } return v; }; };
+const form = (s) => { const t = s.replace(/[\s:*]+/g, " ").trim(), own = FORMS.find(([, rx]) => rx.test(t)); return own && !/\p{Nd}{4}/u.test(t) && t.split(" ").length <= 7 ? (own[0] === "DOB" && /^nom/i.test(t) ? "PER" : own[0]) : null; };
+/** What a title says its cells are, or null. */
+const titleKind = memo((s) => (s.length <= 60 ? form(s) ?? DM.named.kindOf(s)?.kind ?? DM.titleKind(s) : null));
+const isTitle = memo((s) => s.length <= 60 && (DM.isTitle(s) || ORDINARY.test(s.replace(/[\s:*.]+/g, " ").trim()) || form(s) !== null));
 const DATE = /^\s*(?:\p{Nd}{1,2}[/.\-]\p{Nd}{1,2}[/.\-]\p{Nd}{2,4}|\p{Nd}{4}[/.\-]\p{Nd}{1,2}[/.\-]\p{Nd}{1,2})\s*$/u;
 
 /**
@@ -79,13 +93,15 @@ function flatten(doc) {
         if (last >= 0) text += kind && fits(kind, doc.cells[i], numbers.has(i)) ? " : " : " ; ";   // "Nom | Trabelsi" on a form reads "Nom : Trabelsi"; "CNSS | 169.9" doesn't
         at[i] = text.length; text += doc.cells[i]; last = i;
       }
-      text += row.length > 1 ? " ;\n" : "\n";
+      text += row.length > 1 || /\p{Nd}\s*$/u.test(doc.cells[last] ?? "") ? " ;\n" : "\n";   // two amounts below each other are no phone number either
     }
     text += "\n";
   }
   return { text, at };
 }
 
+/** A title over all columns stands in the first one only; the title of a few columns stays in each of them. */
+const spread = (rows) => rows.map((r) => { const own = r.filter((i) => i >= 0); return own.length > 1 && own.every((i) => i === own[0]) ? r.map((i, c) => (c === r.indexOf(own[0]) ? i : -1)) : r; });
 const inOrder = (at) => [...at.keys()].filter((i) => at[i] >= 0).sort((a, b) => at[a] - at[b]);
 
 /** What stands under the title of a column or beside a label. names: where the detector saw names. */
@@ -97,10 +113,12 @@ function* inGroups(doc, at, found) {
     while (n + 1 < owner.length && at[owner[n + 1]] <= e.start) n++;
     if (owner.length && !named.has(owner[n])) named.set(owner[n], e.start - at[owner[n]]);
   }
-  for (const group of doc.groups) {
+  for (const [g, given] of doc.groups.entries()) {
+    const view = doc.views?.[g] ? spread(doc.views[g]) : given, head = doc.heads?.[g];
+    const group = head && !given[0].some((i) => i >= 0 && isTitle(doc.cells[i])) ? [...head, ...view] : view;
     const table = group.some((r) => r.length > 1), parts = table ? blocks(group) : [], own = new Set();   // own: the cells of tables that come with their titles
     if (parts.length > 1) for (const p of parts) if (p.length > 1 && p[0].some((i) => i >= 0 && isTitle(doc.cells[i]))) for (const r of p) for (const i of r) own.add(i);
-    if (table) for (const [type, i] of underTitles(doc, group, numbers)) yield { type, start: at[i], end: at[i] + doc.cells[i].length, value: doc.cells[i], sure: true };
+    if (table) for (const [type, i] of underTitles(doc, group, numbers)) if (at[i] >= 0) yield { type, start: at[i], end: at[i] + doc.cells[i].length, value: doc.cells[i], sure: true };
     // In a PDF or a sheet that was not turned round, the label of an Arabic value may stand on its other side.
     const arabic = table && ARABIC.test(group.flat().map((i) => (i < 0 ? "" : doc.cells[i])).join(" ").slice(0, 5000));
     for (const rows of [group, ...(parts.length > 1 ? parts : []), ...(arabic ? [group.map((r) => [...r].reverse())] : [])]) {
@@ -116,29 +134,50 @@ function* inGroups(doc, at, found) {
         });
         text += "\n";
       }
-      for (const e of DM.reading.inTables(text, seen)) {
+      for (const e of DM.reading.inTables(text, seen, table ? "\t" : undefined)) {   // where the cells are is known: a comma in an amount is no new column
         let lo = 0, hi = starts.length;
         while (lo < hi) { const m = (lo + hi) >> 1; if (starts[m] <= e.start) lo = m + 1; else hi = m; }
         for (let k = Math.max(0, lo - 1); k < ids.length && starts[k] < e.end; k++) {
           const cell = doc.cells[ids[k]], a = Math.max(0, e.start - starts[k]), b = Math.min(cell.length, e.end - starts[k]);
-          if (a < b && !(rows === group && own.has(ids[k])) && fits(e.type, cell.slice(a, b), numbers.has(ids[k]))) yield { ...e, start: at[ids[k]] + a, end: at[ids[k]] + b, value: cell.slice(a, b) };
+          if (a < b && at[ids[k]] >= 0 && !(rows === group && own.has(ids[k])) && fits(e.type, cell.slice(a, b), numbers.has(ids[k]))) yield { ...e, start: at[ids[k]] + a, end: at[ids[k]] + b, value: cell.slice(a, b) };
         }
       }
     }
   }
 }
 
+/** "TRABELSI Mehdi" on one sheet and "Mehdi Trabelsi" on the next are one person: a cell with the words of a name found elsewhere. */
+function* sameNames(doc, at, found) {
+  const key = (s) => { const w = s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().match(/\p{L}+/gu) ?? []; return w.length > 1 && w.length < 7 ? w.sort().join(" ") : ""; };
+  const names = new Set(found.filter((e) => e.type === "PER").map((e) => key(e.value)));
+  names.delete("");
+  if (names.size) for (const [i, cell] of doc.cells.entries()) if (at[i] >= 0 && cell.length <= 100) {
+    const start = /^(?:[^:]*:)?\s*(?:(?:m|mr|mme|mlle|dr|me)\.?\s+)?/i.exec(cell)[0].length, value = cell.slice(start).trimEnd();
+    if (names.has(key(value))) yield { type: "PER", start: at[i] + start, end: at[i] + start + value.length, value, sure: true };
+  }
+}
+
+const DAY = /^\s*(?:0?[1-9]|[12]\d|3[01])[/.\-](?:0?[1-9]|1[0-2])[/.\-](?:(?:19|20)\d\d|\d\d)(?:\s+\d{1,2}(?::\d\d){0,2})?\s*$/, LIMIT = 30_000;
+/** What the detector takes for something else because it doesn't know that it reads a cell. */
+function mistaken(e, cell, number) {
+  if (e.type === "PER") return isTitle(cell);                                     // "الاسم واللقب" at the top of a column is the title for names
+  if (e.type === "PHONE") return DAY.test(e.value) || (number && cell.includes("."));     // 31/12/2026
+  return number && cell.includes(".") && (NUMBERED.has(e.type) || (e.type === "SECRET" && !e.sure));   // 1520.2496321 is a result, not a card
+}
+
 /**
  * { items, cells() }: items as in plan.scanLong; cells() gives the tags out and returns the cells that change, as [index, text].
  */
 async function scan(doc, vault, allowed, settings, pause) {
-  const { text, at } = flatten(doc);
-  const found = await DM.plan.scanLong(text, vault, allowed, settings, pause, undefined, undefined, (_, seen) => [...inGroups(doc, at, seen)]);
-  const order = inOrder(at);
+  const { text, at } = flatten(doc), until = performance.now() + LIMIT;
+  const tables = (_, seen) => { const list = [...inGroups(doc, at, seen)]; for (const e of sameNames(doc, at, [...seen, ...list])) list.push(e); return list; };
+  const breathe = async () => { await pause(); if (performance.now() > until) throw Object.assign(new Error("slow"), { reason: "slow" }); };
+  const found = await DM.plan.scanLong(text, vault, allowed, settings, breathe, undefined, undefined, tables);
+  const order = inOrder(at), numbers = new Set(doc.numbers);
   let n = 0, c = 0;
-  for (const e of found.items) {   // "الاسم واللقب" at the top of a column looks like a name, and is the title for names
+  for (const e of found.items) {
     while (c + 1 < order.length && at[order[c + 1]] <= e.start) c++;
-    if (!(e.type === "PER" && isTitle(doc.cells[order[c]]))) found.items[n++] = e;
+    if (!mistaken(e, doc.cells[order[c]], numbers.has(order[c]))) found.items[n++] = e;
   }
   found.items.length = n;
   const cells = () => {

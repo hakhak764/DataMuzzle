@@ -80,8 +80,8 @@ const isSeparator = (text, row) => full(R._SEPARATOR, text.slice(row.start, row.
  * message = true is for a text that goes to an AI, where the Python file is for documents (each place is marked "message:"):
  * a table may stand below any greeting, its columns may be lined up with spaces, and tags are in it from the check before.
  */
-function tableSpans(text, found, message = false) {
-  text = text.replace(/[┃┆║،؛；，｜]/g, (c) => R._SAME.get(c));
+function tableSpans(text, found, message = false, delimiters = null) {   // delimiters: given by core/document.js, which has cells and not text
+  if (!delimiters) text = text.replace(/[┃┆║،؛；，｜]/g, (c) => R._SAME.get(c));
   if (message) text = text.replace(/(?<!\p{L})ال(?=موبايل)/gu, "  ");   // message: usual in Egypt; the same length, so every place stays right
   const start = text[0] === "\ufeff" ? 1 : 0, first = new Set(), marked = new Set();
   let n = 0;
@@ -97,11 +97,11 @@ function tableSpans(text, found, message = false) {
     for (const p of pairs) spans.push(p);
     for (const table of tables) for (const p of _columns(text, table, names)) spans.push(p);
   };
-  if (message && /[^\s.!?:,;][ \xa0]{2,}\S/.test(text)) {   // message: columns lined up with spaces; a tab in the place of the first one keeps every position
+  if (message && !delimiters && /[^\s.!?:,;][ \xa0]{2,}\S/.test(text)) {   // message: columns lined up with spaces; a tab in the place of the first one keeps every position
     const tabbed = text.replace(/(?<=[^\s.!?:,;])[ \xa0]{2,}(?=\S)/g, (m) => "\t" + m.slice(1));
     read(tabbed, "\t", _rows(tabbed, start, "\t", false));
   }
-  for (const delimiter of "\t;│|,") {
+  for (const delimiter of delimiters ?? "\t;│|,") {
     if (!text.includes(delimiter)) continue;
     const readings = [_rows(text, start, delimiter)];
     if (readings[0].some((row) => row.end > row.start && lineEnd(text, row.start) < row.end)) readings.push(_rows(text, start, delimiter, false));

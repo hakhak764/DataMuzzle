@@ -202,9 +202,9 @@ function findings(text, terms = []) {
 }
 /** Places in the unfolded text, as places in the text itself. */
 const back = (text, other, list) => list.map((e) => { const start = other.starts[e.start], end = other.ends[e.end - 1]; return { ...e, start, end, value: text.slice(start, end), read: other.text.slice(e.start, e.end) }; });
-/** The cells of a table under a title such as "password". found: what findings() saw in the same text. */
-function inTables(text, found) {
-  const cells = (text, found) => DM.tableSpans(text, found.map((e) => [e.type, e.start, e.end]), true).map(([type, start, end]) => ({ type, start, end, value: text.slice(start, end), sure: true }));
+/** The cells of a table under a title such as "password". found: what findings() saw in the same text. delimiters: what stands between two cells, when that is known. */
+function inTables(text, found, delimiters = undefined) {
+  const cells = (text, found) => DM.tableSpans(text, found.map((e) => [e.type, e.start, e.end]), true, delimiters).map(([type, start, end]) => ({ type, start, end, value: text.slice(start, end), sure: true }));
   const out = cells(text, found), other = /\\[nrtu"]|<\/t[dh]\s*>/i.test(text) ? unfold(text) : null;   // a table written inside a string of JSON, or in HTML
   return other ? out.concat(back(text, other, cells(other.text, []))) : out;
 }
