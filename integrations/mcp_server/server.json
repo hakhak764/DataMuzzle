@@ -1,0 +1,48 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.hakhak764/datamuzzle",
+  "title": "DataMuzzle",
+  "description": "Masks secrets and personal data in text and local files. Arabic, French, English. Runs locally.",
+  "websiteUrl": "https://github.com/hakhak764/DataMuzzle/blob/main/docs/MCP.md",
+  "repository": {
+    "url": "https://github.com/hakhak764/DataMuzzle",
+    "source": "github",
+    "subfolder": "integrations/mcp_server"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "datamuzzle-mcp",
+      "version": "0.1.0",
+      "runtimeHint": "uvx",
+      "transport": { "type": "stdio" },
+      "packageArguments": [
+        {
+          "type": "named",
+          "name": "--allow-dir",
+          "description": "Folder whose files the server may read and mask. No other folder is opened.",
+          "format": "filepath",
+          "isRequired": false,
+          "isRepeated": true
+        },
+        {
+          "type": "named",
+          "name": "--profile",
+          "description": "full: every rule. dev: quieter on source code.",
+          "choices": ["full", "dev"],
+          "default": "full",
+          "isRequired": false
+        },
+        {
+          "type": "named",
+          "name": "--restore",
+          "description": "Writing real values back into a local file: ask each time, always (on) or never (off).",
+          "choices": ["ask", "on", "off"],
+          "default": "ask",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}

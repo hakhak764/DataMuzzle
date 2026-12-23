@@ -81,6 +81,19 @@ Other tools already guard coding agents, mostly for English data and secrets. Da
 and the IDs, phones and IBANs of the Maghreb, Egypt, the Levant and the Gulf. On a set we wrote ourselves (so optimistic)
 it caught 50 of 52 values. Comparison, numbers and limits: [docs/CODING_AGENTS.md](docs/CODING_AGENTS.md).
 
+## Use it in Claude Desktop, Cursor and other MCP apps
+
+The DataMuzzle MCP server lets an AI app read a local file with the secrets and personal data already masked, or save a masked copy.
+No tool gives the values it found back to the model.
+
+```bash
+claude mcp add datamuzzle -- uvx --from git+https://github.com/hakhak764/DataMuzzle datamuzzle-mcp --allow-dir .
+```
+
+It does not protect what you paste into a chat: the model has read that before it can call a tool. A coding agent can also open the
+original with its own file reader; for automatic protection there, use the plugin above. Like every use of the rules, it misses some
+values, names above all. Settings for other apps, design and limits: [docs/MCP.md](docs/MCP.md).
+
 ## Before and after
 
 Real output of the rules layer (`gateway.pii.redact`), no model involved. All values are invented.
@@ -250,5 +263,5 @@ how they were solved.
   detector may be reused under MIT ([details](extension/LICENSE.md)).
 - **Detection rule packs** in [`gateway/rules/`](gateway/rules/) (identifier and phone formats with their checksums): [MIT](gateway/rules/LICENSE),
   so anyone can reuse them freely, in any project.
-- **Coding-agent plugins** in [`integrations/`](integrations/) (Claude Code hooks, OpenCode plugin): [MIT](integrations/LICENSE).
+- **Coding-agent plugins and MCP server** in [`integrations/`](integrations/): [MIT](integrations/LICENSE).
   They call the AGPL detector; running them on your own machine puts no obligation on you.
