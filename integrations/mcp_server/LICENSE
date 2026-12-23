@@ -1,0 +1,28 @@
+MIT License
+
+Copyright (c) 2026 Hakim Balghouthi
+
+This licence covers only the files in this folder (integrations/mcp_server/): the MCP server around the detector. The
+detector it runs, gateway/, is licensed under the GNU AGPL-3.0 (see the LICENSE file at the repository root), except
+gateway/rules/, which is MIT. The installable package datamuzzle-mcp holds both, so as a whole it is AGPL-3.0 AND MIT.
+
+Running the server on your own machine puts no obligation on you. The AGPL's conditions apply only if you distribute
+the detector, modified or not, or offer a modified one to others over a network.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
