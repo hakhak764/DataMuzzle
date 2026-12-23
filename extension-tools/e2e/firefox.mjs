@@ -1,4 +1,4 @@
-// A short run of the real extension in Firefox: the four kinds of editor, Enter and paste, and the panel. The chat hosts are
+// A short run of the real extension in Firefox: the four kinds of editor, Enter and paste, and Excel, Word and PDF files. The chat hosts are
 // pointed at a local server (network.dns.localDomains), so no live site is contacted.
 // Run: npm run firefox   (needs firefox, geckodriver and openssl)
 import { createServer } from "node:https";
@@ -10,6 +10,8 @@ import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { Builder, By, Key, until } from "selenium-webdriver";
 import firefox from "selenium-webdriver/firefox.js";
+await import("../../extension/reader/zip.js");
+const { Zip } = globalThis.DataMuzzle.office;
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, "../..");
 const HOSTS = ["chatgpt.com", "gemini.google.com", "www.perplexity.ai", "copilot.microsoft.com"];
@@ -74,5 +76,29 @@ try {
       assert.ok(!(await driver.executeScript("return window.__seen.join()")).includes("Haddad"), "the page saw the value");
     });
   }
+  // Files: the question is asked before the site has anything, and the copy it gets holds none of the values.
+  const files = () => driver.executeScript("return window.__files.map((f) => ({ name: f.name, text: f.text, bytes: f.bytes }))");
+  const frames = () => driver.executeScript("return window.length");
+  const inside = async (f) => { if (!f.bytes) return f.text; const zip = new Zip(new Uint8Array(Buffer.from(f.bytes, "base64"))); return (await Promise.all(zip.names(/./).map(async (n) => new TextDecoder().decode(await zip.unpack(n))))).join("\n"); };
+  for (const [name, copy, secrets, kept] of [["paie-fr.xlsx", "paie-fr.xlsx", ["Trabelsi", "8452196", "tournesol"], "Salaire brut"], ["contrat-fr.docx", "contrat-fr.docx", ["Trabelsi", "07123455"], "Salaire"],
+    ["bulletin-fr.pdf", "bulletin-fr.txt", ["Trabelsi", "08452196", "tournesol"], "Salaire de base\t1 850,500"], ["ajour-ar.pdf", "ajour-ar.txt", ["نجلاء", "08452196"], "الاسم"], ["scan.pdf", null, [], ""], ["ancien.xls", null, [], ""]]) await check(name, async () => {
+    await driver.get(`https://chatgpt.com:8443/`); await driver.sleep(700);
+    await driver.findElement(By.id("file")).sendKeys(join(root, "extension-tools/fixtures/files", name));
+    await driver.sleep(1500);
+    assert.deepEqual((await files()).map((f) => f.name), [], "the site has nothing yet");
+    await driver.wait(async () => (await frames()) === 1, 5000, "the question is on the page");
+    await driver.switchTo().frame(0);
+    const button = await driver.wait(until.elementLocated(By.css(".armed .row button")), 5000);   // the first is the safe one
+    const says = await driver.findElement(By.id("title")).getText();
+    assert.match(says, copy ? /holds \d+ private values$/ : /could not be checked$/);
+    await button.click().catch(() => {});   // the frame closes under the click
+    await driver.switchTo().defaultContent();
+    if (!copy) { await driver.sleep(500); return assert.deepEqual(await files(), []); }
+    await driver.wait(async () => (await files()).length === 1, 5000, "the copy arrives");
+    const [f] = await files(), text = await inside(f);
+    assert.equal(f.name, copy);
+    for (const s of secrets) assert.ok(!text.includes(s), `${s} is in the copy`);
+    assert.ok(text.includes(kept), text.slice(0, 300));
+  });
 } finally { await driver.quit(); server.close(); }
 if (failed) { console.log(`${failed} failed`); process.exit(1); }

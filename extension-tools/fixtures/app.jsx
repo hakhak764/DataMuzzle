@@ -133,7 +133,8 @@ function composer(parent) {
     loose.type = "file"; loose.onchange = () => got([...loose.files]); loose.click();
   });
   file.addEventListener("input", () => { for (const f of file.files) window.__early.push(f.text()); });   // a site that takes the file at the first event
-  const got = async (files) => { for (const f of files) window.__files.push({ name: f.name, text: /text|json|csv/.test(f.type) || /\.(csv|txt|env|json)$/.test(f.name) ? await f.text() : null, size: f.size }); };
+  const bytes = async (f) => { let s = ""; for (const b of new Uint8Array(await f.arrayBuffer())) s += String.fromCharCode(b); return btoa(s); };
+  const got = async (files) => { for (const f of files) window.__files.push({ name: f.name, text: /text|json|csv/.test(f.type) || /\.(csv|txt|env|json)$/.test(f.name) ? await f.text() : null, size: f.size, ...(/\.(xlsx?|docx?|pdf)$/.test(f.name) ? { bytes: await bytes(f) } : {}) }); };
   file.addEventListener("change", () => got([...file.files]));
   shell.addEventListener("dragover", (e) => e.preventDefault());
   shell.addEventListener("drop", (e) => { e.preventDefault(); got([...e.dataTransfer.files]); });
