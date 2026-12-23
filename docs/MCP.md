@@ -91,8 +91,8 @@ name,cin,phone,iban
 | `datamuzzle_restore_to_file` | saves a text as a new local file with the real values back in | the new file's path and a count |
 
 Lines and columns stay where they were, and the same value keeps the same placeholder in every file of the session, so the model can
-still count, group and compare. When the first line of a table names its columns, a column called "password", "CIN", "passport",
-"phone", "first name" or الرقم الوطني is masked whole, because the rules would find no label next to the value.
+still count, group and compare. When a table has titles, a column called "password", "CIN", "passport", "phone", "first name" or
+الرقم الوطني is masked whole, because the rules would find no label next to the value.
 
 ## Why there is no "unmask" tool
 
@@ -107,8 +107,10 @@ hidden in a CV or an email, would be enough. So:
   page or spreadsheet could send its content away when you open it.
 - **You confirm each time.** The app shows a question with the number of values and the file name. The question goes to you, not to
   the model, and what is written is exactly what you were asked about. If the app cannot ask, nothing is written.
-- **A real value is not written into a link**: a web, file or message address, `www.`, a bare domain with a path, a Windows share. One
-  click would send the value to that site. The finished text is checked, not the request. Database addresses (`postgres://...`) are allowed.
+- **A real value is not written into a link.** One click would send the value to that site. The finished text is checked, not the
+  request, for web, file, mail and message addresses, `www.`, bare domains and IP addresses with a path, and Windows shares. Two
+  consequences: a CSV with a web address right before a hidden value (`https://site.tn;[DM_...]`) or a webhook address in a `.env`
+  file cannot be restored as it is. Database addresses (`postgres://...`) can.
 - Placeholders hold five random letters, drawn when the server starts. A document cannot contain one that works, and one from
   yesterday's file is never turned into somebody else's data. It also means that values can be put back **only until the app stops the
   server**: an old masked file cannot be restored.
@@ -154,7 +156,11 @@ settings. If either is set but cannot be used, every check fails with an error; 
 - **It also masks too much.** With the default profile, 4 of the 8 clean lines of that set (code, logs) had a false alarm; with
   `--profile dev`, none. The default prefers a false alarm to a leak.
 - **A table without titles**, or with titles it does not know, is read like any text: a password, a passport or a Moroccan CIN alone in a
-  cell is missed. A bare number in JSON (`"phone": 98452117`) becomes a placeholder without quotes, so that copy is no longer valid JSON.
+  cell is missed. The same goes for a list with one column. Titles separated by commas count in the first five lines of a file only:
+  further down they are more often a sentence. Markdown tables, and those with tabs or semicolons, are found anywhere.
+- **A repeated value** is hidden wherever it stands when it is distinctive: a name of two words or more, or six characters with a digit.
+  A password such as "sunshine" or a first name is hidden where a label or a title shows what it is, and not elsewhere.
+- **A bare number in JSON** (`"phone": 98452117`) becomes a placeholder without quotes, so that copy is no longer valid JSON.
 - **Text in codes is only partly read.** JSON escapes (`\u0645`) are; HTML codes (`&#1605;`) and mail encodings (`=D9=85`) are not.
 - **A masked file is not anonymous.** Jobs, dates, amounts and rare details stay, and can point to a person.
 - **The prompt-injection note** on a file is a keyword check. Its absence proves nothing.
