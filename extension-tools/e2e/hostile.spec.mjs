@@ -128,7 +128,8 @@ test("the page can't guess hidden values by feeding the guard boxes and keys of 
   for (const text of out) expect(text).not.toMatch(/\[PHONE_/);
 });
 
-test("a real press on the page doesn't let its scripts ask whether a text holds a value hidden earlier", async ({ open }) => {
+test("a real press on the page doesn't let its scripts ask whether a text holds a value hidden earlier, or a private word", async ({ open, ctx }) => {
+  await ctx.worker.evaluate(() => chrome.storage.local.set({ settings: { terms: ["Falconer"] } }));
   const page = await open(site("Grok"));   // its message box stands in a form
   await waitPill(page, "on");
   await paste(page, "Password: Soleil2024");
@@ -140,7 +141,7 @@ test("a real press on the page doesn't let its scripts ask whether a text holds 
     area.style.cssText = "width:300px;height:60px"; go.textContent = "Next"; go.type = "button"; elsewhere.append(area, go); document.body.prepend(elsewhere);
     go.id = "bait";
     go.addEventListener("click", () => {
-      for (const guess of ["Soleil2023", "Soleil2024", "Soleil2025"]) {
+      for (const guess of ["Soleil2023", "Soleil2024", "Falconer"]) {
         area.value = `I like ${guess}`;
         let reached = false; const see = (e) => { reached = true; e.preventDefault(); e.stopImmediatePropagation(); };
         elsewhere.addEventListener("submit", see, true); elsewhere.requestSubmit(); elsewhere.removeEventListener("submit", see, true);

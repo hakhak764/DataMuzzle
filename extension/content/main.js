@@ -200,8 +200,8 @@ function unsafe(el, e) {
     failure = null;
     let full = byHand(e);
     if (!full && !gesture.used && performance.now() - gesture.at < 1000) full = gesture.used = true;   // the site's own way of sending, after a press we did not recognise: one full check, and only to stop it
-    // Even then it does not say that the text holds a value hidden earlier (repeats): that would answer a page's guesses.
-    return (byHand(e) ? look(wrap(el)) : full && el === box?.el && DM.editor.onScreen(el) ? DM.plan.plan(wrap(el).read(), vault, allowed, { ...active(), repeats: false }, false) : lookAsStranger(wrap(el))).edits.length > 0;
+    // Even then the answer says no more than the underlines do: nothing about values hidden earlier, or a page could try out its guesses.
+    return (byHand(e) ? look(wrap(el)) : lookAsStranger(wrap(el), full && el === box?.el && own ? active().terms : [])).edits.length > 0;
   } catch (err) { failure = err; return true; }
 }
 function hold(e, el, resend, press) { stop(e); byHand(e) && DM.editor.onScreen(el) ? hideAndSend(el, resend, press) : stopped(el, resend, press); }

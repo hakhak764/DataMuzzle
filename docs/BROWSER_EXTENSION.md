@@ -64,9 +64,13 @@ On our own labelled sets, which we wrote ourselves and are therefore optimistic 
 
 | | hidden in full |
 |---|---|
-| phones, emails, IDs, bank details, secrets | 200 of 209 |
+| phones, emails, IDs, bank details, secrets | 201 of 209 |
 | names of people | 309 of 384 |
 | messages with nothing private that were flagged anyway | 6 of 159 |
+
+A separate reviewer (an AI) wrote 41 texts that people really paste: exports of password managers, `.env` files, connection strings,
+chats, staff lists, medical notes. 200 of their 261 private values were hidden at first, 250 after the fixes that followed. Those
+texts are now a test, so the second number says how well the fixes worked, not how well new texts will do.
 
 Known limits:
 
@@ -74,8 +78,11 @@ Known limits:
 - **Tables are read by their column titles.** Under a title such as Password, Phone, "Mot de passe" or "رقم الهاتف" every cell is hidden,
   whether the columns are split by tabs, commas, semicolons, `|` or a run of spaces. Without a title row, or with columns one space
   apart, only the usual rules apply, and a password that is a plain word stays visible.
-- **A password that looks like nothing special needs its label.** "Password: sunflower" is hidden. "ada:sunflower", "the usual one,
-  sunflower" and passwords of three letters are not. In pasted code, `password = other` is taken for the name of a variable.
+- **A password needs its name beside it**, or above it in a table: `Password: sunflower`, `DB_PASS=sunflower`,
+  `<password>sunflower</password>`, `--password sunflower`. "ada:sunflower", "Gmail / nadia / sunflower" and `login("ada", "sunflower")`
+  say nowhere that it is a password, and it stays visible. In code, `password = user_password` is taken for the name of a variable.
+- **Too much is hidden at times.** In doubt about a password, it is hidden: "Password: tomorrow" loses its last word. In 1,500 files of
+  source code that mention passwords or tokens, half a percent of the characters were hidden. Click the pill to let a value through.
 - **While you type, the site can read its own box.** Hiding happens on paste and on send. Some sites save drafts or suggest
   endings while you type.
 - **Cities and countries stay visible** unless you turn that on: "restaurants in Tunis" has to stay a useful question. Street
@@ -84,7 +91,8 @@ Known limits:
   Office files are not read; a note says so. Upload buttons that use the newer file-picker API can't be watched.
 - **Voice and live screen sharing** are not covered.
 - **A site that attacks its own users** can put guesses into its message box and learn, when you press Enter there or press its Send
-  button, whether one of them equals a value you hid earlier. It can't do that without your key press or click.
+  button, whether one of them equals a value you hid earlier. While you type, it can learn the same about your private words, from what
+  is underlined. It can do neither without your key press or click.
 - **Links in an answer keep their placeholders.** A real value filled into a web address would go out with one click, so
   `https://…?q=[PHONE_KQT1]` stays as it is, with a note.
 - **Copy gives you the real values.** Look at where you paste them: an answer can be written to talk you into pasting them elsewhere.
@@ -116,7 +124,7 @@ What it defends: real values must not reach the site unless you choose it, even 
 |---|---|
 | The site's scripts read a value shown on screen | Real values are drawn only in a page of the extension, in a frame. A closed shadow root is not enough: page scripts can search inside one with `window.find` or read it with "select all" |
 | The site covers or moves the panel to trick you into clicking "Let the site see it" | The panel sits in the browser's top layer, above anything a page can stack. Its buttons work only once it has been in plain view, unmoved, for a third of a second, and after each click the browser is asked again whether anything covers it (IntersectionObserver v2). Clicks made by scripts are ignored. Firefox has no such check, so there only the top layer protects |
-| The site tests guesses against your hidden values or private words | Hiding starts only from a real key press or click, in a box you can see. How the guard reacts to the page's own events, and what it underlines or counts, never depends on hidden values |
+| The site tests guesses against your hidden values or private words | Hiding starts only from a real key press or click, in a box you can see. How the guard reacts to the page's own events, and what it underlines or counts, never depends on hidden values, and on private words only right after your own key press |
 | The site takes a file while you are still choosing | The file is taken out of the upload field at once and given back only after your choice. Upload fields the site never put on the page are covered too |
 | The site rewrites its page to get ahead of the guard | The guard comes back, and a red alert says you are not protected there |
 | The site opens the panel's page in a frame or tab of its own | Each frame the extension opens carries a one-time ticket. A frame without one is told nothing |

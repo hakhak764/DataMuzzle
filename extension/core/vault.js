@@ -54,9 +54,10 @@ class Vault {
   restore(text, exact = false, keepInLinks = false) {
     const parts = [];
     let at = 0;
+    const inLink = keepInLinks ? DM.reading.linksIn(text) : () => false;
     for (const t of this.known(text, exact)) {
       if (t.start > at) parts.push({ text: text.slice(at, t.start) });
-      parts.push(keepInLinks && DM.reading.inLink(text, t.start, t.end) ? { text: t.tag, tag: t.tag, kept: true } : { text: this.byTag.get(t.tag).value, tag: t.tag });
+      parts.push(inLink(t.start, t.end) ? { text: t.tag, tag: t.tag, kept: true } : { text: this.byTag.get(t.tag).value, tag: t.tag });
       at = t.end;
     }
     if (at < text.length) parts.push({ text: text.slice(at) });

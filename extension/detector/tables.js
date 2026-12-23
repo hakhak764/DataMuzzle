@@ -82,6 +82,7 @@ const isSeparator = (text, row) => full(R._SEPARATOR, text.slice(row.start, row.
  */
 function tableSpans(text, found, message = false) {
   text = text.replace(/[┃┆║،؛；，｜]/g, (c) => R._SAME.get(c));
+  if (message) text = text.replace(/(?<!\p{L})ال(?=موبايل)/gu, "  ");   // message: usual in Egypt; the same length, so every place stays right
   const start = text[0] === "\ufeff" ? 1 : 0, first = new Set(), marked = new Set();
   let n = 0;
   for (const [i, line] of lines(text, start)) {
@@ -90,14 +91,14 @@ function tableSpans(text, found, message = false) {
   }
   if (!marked.size) return [];
   const names = found.filter((e) => e[0] === "PER").map((e) => e[1]).sort((a, b) => a - b);
-  const spans = [..._oneColumn(start ? " " + text.slice(1) : text, message), ..._labels(text, message)];
+  const spans = [..._oneColumn(start ? " " + text.slice(1) : text, message), ...(message ? [] : _labels(text))];   // message: core/named.js reads values beside their name
   const read = (text, delimiter, rows) => {
     const [tables, pairs] = _tables(text, rows, delimiter, first, marked, message);
     for (const p of pairs) spans.push(p);
     for (const table of tables) for (const p of _columns(text, table, names)) spans.push(p);
   };
-  if (message && /\S[ \xa0]{2,}\S/.test(text)) {   // message: columns lined up with spaces; a tab in the place of the first one keeps every position
-    const tabbed = text.replace(/(?<=\S)[ \xa0]{2,}(?=\S)/g, (m) => "\t" + m.slice(1));
+  if (message && /[^\s.!?:,;][ \xa0]{2,}\S/.test(text)) {   // message: columns lined up with spaces; a tab in the place of the first one keeps every position
+    const tabbed = text.replace(/(?<=[^\s.!?:,;])[ \xa0]{2,}(?=\S)/g, (m) => "\t" + m.slice(1));
     read(tabbed, "\t", _rows(tabbed, start, "\t", false));
   }
   for (const delimiter of "\t;│|,") {
@@ -112,12 +113,11 @@ function tableSpans(text, found, message = false) {
 const _isShort = (value, most) => words(value).length <= most || (value.length <= 40 && 2 * times2(value) >= value.length - times(value, " "));
 const times2 = (value) => (value.match(DIGITS) ?? []).length;
 
-/** message: from every quotation mark, because in JSON inside JSON a mark can belong to either. */
-function* _all(pattern, text, overlap) { pattern.lastIndex = 0; for (let m; (m = pattern.exec(text)); ) { const at = overlap ? m.index + 1 : pattern.lastIndex; yield m; pattern.lastIndex = at; } }
-function _labels(text, message) {
+function _labels(text) {
   const spans = [];
   for (const pattern of [R._LABEL, R._JSON_LABEL]) {
-    for (const m of _all(pattern, text, message && pattern === R._JSON_LABEL)) {
+    pattern.lastIndex = 0;
+    for (const m of text.matchAll(pattern)) {
       const { g1: label, g2: value } = m.groups;
       if (!search(R._ANY, _plain(label)) || !_sureCell(label) || !_isShort(value, 2) || full(R._TYPES, value) || _likeATitle(value) || search(R._CODE, value)) continue;
       const kind = _kind(_plain(_bare(label)));
@@ -138,7 +138,7 @@ function _oneColumn(text, message) {
     const some = words(text.slice(a, Math.min(b, a + 300)));
     if (kind === null || !rows) {
       const plain = _plain(_bare(text.slice(a, Math.min(b, a + 200))));
-      const certain = !search(R.SEPARATED, rstrip(text.slice(a, b), ' ;,|│\t"')) && (text[a] !== "#" || matchAt(R.HEADING_LIST, text.slice(a, a + 400)) !== null) && full(R._CERTAIN, plain) && !(message && NO_TITLE.test(line));
+      const certain = !search(R.SEPARATED, rstrip(text.slice(a, b), ' ;,|│\t"')) && (text[a] !== "#" || matchAt(R.HEADING_LIST, text.slice(a, a + 400)) !== null) && full(R._CERTAIN, plain) && !(message && (from > 0 || NO_TITLE.test(line) || search(CODE_LINE, line)));
       if (kind && some.length === 1 && !certain && !full(R._NOT_BESIDE, text.slice(a, b)) && !_kind(plain)) rows = 1;
       else {
         kind = certain && n < FIRST_LINES ? _kind(plain) : null;
@@ -277,6 +277,14 @@ function _pair(text, row, delimiter, header) {
 }
 
 const NOTHING = [null, 0];
+// message: people paste code too, and its indentation or its aligned columns are no table
+const CODE_LINE = /[;{(\[]\s*$|^\s*[)}\]]|^\s*(?:\/\/|\/\*|\*[ \/]|#\s*include|(?:func|type|var|const|return|if|for|def|class|import|package|case|from|export|public|private)\b)|\s(?::=|=>|==|->|&&|\|\||=)\s|\w\((?:\)|[^)\n]*[.,*&"'=\[(:])|\s(?:[*&]|\[\d*\])\w[\w.]*(?:\s|$)/;
+const TYPED = /^(?:['`]|[*&\[\]]+\w|(?:u?int\d+|u?int|float\d*|double|byte|rune|error|struct)\b)/;
+const CODE_TITLE = /\w\.[A-Za-z]{2}|[=;{}<>&@$]|\w\((?:\)|[^)]*[.,*&"'=\[(])/;
+function _isCode(text, rows, n, delimiter) {
+  const near = rows.slice(n, n + 6).filter((r) => r.end > r.start).map((r) => rstrip(text.slice(r.start, Math.min(r.end, r.start + 400)), delimiter + " ")), odd = near.filter((l) => search(CODE_LINE, l));
+  return search(CODE_LINE, near[0]) || /^\s*(?:[([]|\{(?!["'])|(?:#|\/\/|--|\*|>)\s)/.test(near[0]) || odd.length >= 2 || rows[n].cells.some(([a, b]) => { const c = text.slice(a, Math.min(b, a + 100)); return (search(CODE_TITLE, c) && _kind(_plain(_bare(c)))) || (delimiter === "\t" && (TYPED.test(c) || full(R._TYPES, c))); });
+}
 function _titles(text, rows, n, delimiter, underTitles, ruled, first, message) {
   const row = rows[n], line = text.slice(row.start, Math.min(row.end, row.start + 2000));
   if (n + 1 === rows.length || matchAt(R._LOG_LINE, line) || (R._CODE_LINE.has(delimiter) && matchAt(R._CODE_LINE.get(delimiter), line))) return NOTHING;
@@ -284,7 +292,7 @@ function _titles(text, rows, n, delimiter, underTitles, ruled, first, message) {
   if ((spaced && search(R._CALL, line)) || (delimiter === "\t" && "\t ".includes(line[0]) && search(R.TAB_CODE, line))) return NOTHING;
   const raw = row.cells.map(([a, b]) => text.slice(a, Math.min(b, a + 300))), titles = raw.map((t) => trim(_bare(t))), plain = titles.map(_plain);
   let kinds = plain.map((p, i) => _kind(p) || _kind(_plain(raw[i])));
-  if (!kinds.some(Boolean)) return NOTHING;
+  if (!kinds.some(Boolean) || (message && _isCode(text, rows, n, delimiter))) return NOTHING;
   const below = rows.slice(n + 1, n + 21).filter((r) => r.cells.some(([a, b]) => a < b) && !(delimiter === "|" && isSeparator(text, r)));
   if (!below.length) return NOTHING;
   if (plain.includes("pass") && plain.some((p) => full(R.TEST_RESULT, p))) {   // test results
@@ -302,6 +310,7 @@ function _titles(text, rows, n, delimiter, underTitles, ruled, first, message) {
     if (sures[i] === 1 && (search(R._EVENT, p) || search(R.TWO_SENTENCES, titles[i]) || words(p).length > (underTitles && !first ? 4 : ["?", "؟", ":"].includes(rstrip(raw[i], "* ").at(-1)) ? 30 : 12))) sures[i] = 0;
   });
   const sure = Math.max(...sures), filled = range(raw.length).filter((i) => raw[i]);
+  if (message && delimiter === "\t" && filled.length < 2 && !raw[0] && below[0].cells[0][0] === below[0].cells[0][1]) return NOTHING;   // an indented line
   if (filled.length < 2) {   // one title only: fine when the column beside it, numbers perhaps, just has no name
     const besides = below.slice(0, 3).filter((r) => r.cells.some(([a, b], i) => a < b && !filled.includes(i)));
     let beside = besides.length > 0;

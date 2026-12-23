@@ -269,7 +269,12 @@ class RegexWriter:
         raise Unsupported(f"regex node {op}")
 
 
+# The name of a scheme is short. Without a limit, 100 KB of "a.a.a." in a message box take three seconds to read, and the page stands still.
+_SCHEME = (r"[a-z][a-z0-9+.\-]*://", r"[a-z][a-z0-9+.\-]{0,30}://")
+
+
 def js_regex(pattern: str, flags: int, full: bool = False) -> str:
+    pattern = pattern.replace(*_SCHEME)
     src = RegexWriter(pattern, flags).write()
     if full:
         src = f"(?:{src})$"

@@ -63,6 +63,7 @@
         "core/strings.js",
         "core/settings.js",
         "core/vault.js",
+        "core/named.js",
         "core/reading.js",
         "core/plan.js",
         "content/sites.js",
