@@ -828,7 +828,34 @@ def test_a_column_title_labels_the_whole_column(profile, table, hidden_cells, vi
     ("nom؛كلمة السر\nس؛tournesol\n", ["tournesol"]), ("nom،كلمة السر\nس،tournesol\n", ["tournesol"]), ("nom┃password\na┃tournesol\n", ["tournesol"]),
     # a label with its value beside it, a password of signs only
     ("Fiche\n\nChamp | Valeur\nMot de passe | tournesol\n", ["tournesol"]), ("| CIN | BK445566 |\n", ["BK445566"]),
-    ("login;password\na;!!??\n", ["!!??"])])
+    ("login;password\na;!!??\n", ["!!??"]),
+    # found by the second independent review: two tables on one Excel sheet, frames and titles in other places
+    ("Nom;CIN;;\nAda;BK445566;;\nBob;BK445567;;\n;;;\nService;Login;Mot de passe;\nmail;ada;tournesol;\n", ["BK445567", "tournesol"]),
+    ("Nom;Ville\nAda;Sfax\nBob;Gabes\n;\nService;Mot de passe Gmail\nmail;tournesol\n", ["tournesol"]),
+    ("| Comptes | Unnamed: 1 |\n|---|---|\n| Login | Mot de passe |\n| ada | tournesol |\n", ["tournesol"]),
+    ("+---+\n| a |\n+---+\n| 1 |\n+---+\n+---+---+\n| b | password |\n+---+---+\n| x | tournesol |\n+---+---+\n", ["tournesol"]),
+    ("| name | password |\n|---|---|\n| ada | tournesol |\n\n<!-- B -->\n| bob | melon |\n", ["tournesol", "melon"]),
+    ("user|password\nada|tournesol\n-|-\nbob|melon\n", ["tournesol", "melon"]),
+    ("a\nb\nc\nd\ne\n||Nom||Mot de passe||\n|ada|tournesol|\n", ["tournesol"]),
+    (";Mot de passe;\nNom;Messagerie;Windows\nada;tournesol;melon\n", ["tournesol", "melon"]),
+    # titles that were taken for figures, for the mail column or for code, or that nothing recognised
+    *((f"Login;{title}\nada;tournesol\n", ["tournesol"]) for title in (
+        "Mot de passe session", "Code PIN session", "Mot de passe email", "[Mot de passe](https://x.tn)", "login_totp", "OTPAuth", "dbpassword",
+        "passwordhash", "Code d'accès", "Clé WiFi", "Code confidentiel", "CB", "N° sécu", "numcin", "الرمز السري", "كلمة العبور", "الحساب البنكي",
+        "Quel est le numéro de la carte nationale ou du passeport de votre enfant ?")),
+    *((f"Nom;{title};{odd}\nada;tournesol;1\n", ["tournesol"]) for title in ("Mot de passe", "Mot de passe Gmail") for odd in (
+        "{", "{role}", "Actif (1=oui, 0=non)", "//", "Note(s", "f()", "return x")),
+    ("login;pass;failed logins\nada;tournesol;0\n", ["tournesol"]), ("Email Office 365;Mot de passe email\nada;tournesol\n", ["tournesol"]),
+    ('name,password,"role; site; team"\nAda Love,tournesol,a\n', ["tournesol"]),
+    ("Nom, Mot de passe, Commentaire général sur le compte ou la personne\nada, tournesol, x\n", ["tournesol"]),
+    # text around the table, labels in the first column, lists
+    ("Nom;Mot de passe Gmail\nada;tournesol\n" + "Texte ordinaire\n" * 30, ["tournesol"]),
+    ("# a\n" * 6 + "user,password\nada,tournesol\n" + "Texte ordinaire\n" * 30, ["tournesol"]),
+    ("name,password\nada,tulipe\n\n# B\n# by HR\n# on Monday\n# check\nbob,melon\n", ["tulipe", "melon"]),
+    ("Nom;Ada;Bob\nMot de passe;tournesol;melon\n", ["tournesol", "melon"]), ("Mot de passe Gmail;tournesol\n", ["tournesol"]),
+    ("Champ;Valeur;Note\nMot de passe;tournesol;à changer\n", ["tournesol"]),
+    ("| Champ | Valeur |\n|---|---|\n| WiFi password | tournesol |\n| Mot de passe | melon rouge |\n", ["tournesol", "melon"]),
+    ("password\nab;cd\ntournesol\n", ["ab;cd", "tournesol"]), ("Classe 3B\nMots de passe\n- tournesol\n- melon\n", ["tournesol", "melon"])])
 def test_no_cell_of_a_sensitive_column_is_missed(profile, table, hidden_cells):
     masked = Vault().mask(table, find(table, profile), "file")
     assert not [c for c in hidden_cells if c in masked], masked
@@ -849,7 +876,8 @@ def test_no_cell_of_a_sensitive_column_is_missed(profile, table, hidden_cells):
     "Bonjour, mon mot de passe, je ne le donne jamais\nMerci\nA demain, donc\n", "phone, tablet\n",
     "2026-12-23 10:00:01,100 INFO Token refreshed\n2026-12-23 10:00:02,200 INFO Done\n", "Ref;Objet\n1;Mot de passe oublié\n2;Facture\n",
     "#define TOKEN, x\n#define y, z\n", "def f(\n    password,\n    username,\n    host,\n):\n", "a\nb\nc\nd\ne\nf\n| password | string |\n| login | admin |\n",
-    "Dear team,\nplease rotate the password, thanks.\nBest, Ada\n"])
+    "Dear team,\nplease rotate the password, thanks.\nBest, Ada\n", "a\nb\nc\nd\ne\nf\ncheck(\n    '--token',\n    type=int,\n    default=None,\n)\n",
+    "# Passwords, tokens, keys\n\nFirst of all, read this page.\nThen, when it is done, go on.\n", "Email\nPassword\nLogin\nForgot it?\n"])
 def test_ordinary_tables_and_prose_stay_readable(text):
     assert table_spans(text, "full", worker.find(text, "full", [])) == []
 
@@ -902,7 +930,7 @@ def test_a_quotation_mark_never_closed_does_not_hide_the_rows_after_it():
 
 
 def test_a_table_too_big_to_check_is_refused_and_not_called_clean(folder):
-    (folder / "wide.csv").write_text("password" + ";b" * 5_000 + "\n" + "password;x\n" * 1_000)
+    (folder / "wide.csv").write_text("x;password" + ";b" * 5_000 + "\n" + "y;password\n" * 1_000)
     with pytest.raises(ValueError):
         table_spans((folder / "wide.csv").read_text(), "full", [])
 
