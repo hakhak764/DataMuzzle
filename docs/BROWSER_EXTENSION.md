@@ -87,8 +87,8 @@ Known limits:
   endings while you type.
 - **Cities and countries stay visible** unless you turn that on: "restaurants in Tunis" has to stay a useful question. Street
   addresses are hidden.
-- **Files:** text files (CSV, TXT, JSON, code and similar, up to 1 MB) are checked and a masked copy is offered. Pictures, PDFs and
-  Office files are not read; a note says so. Upload buttons that use the newer file-picker API can't be watched.
+- **Files:** text files (CSV, TXT, JSON, code and similar, up to 1 MB) are checked and a masked copy is offered. Pictures, PDFs,
+  Office files, RTF and saved mails with coded text are not read; a note says so. Upload buttons that use the newer file-picker API can't be watched.
 - **Voice and live screen sharing** are not covered.
 - **A site that attacks its own users** can put guesses into its message box and learn, when you press Enter there or press its Send
   button, whether one of them equals a value you hid earlier. While you type, it can learn the same about your private words, from what

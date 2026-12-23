@@ -9,13 +9,15 @@ const EXCEL = /\.(?:csv|tsv|txt)$/i;   // masked copies are UTF-8; Excel needs a
 const MAX = 1_000_000;
 const readable = (f) => f.size <= MAX && (/^text\/|json|xml|yaml|javascript/.test(f.type) || TEXT_NAME.test(f.name));
 
-/** The text of a file, in the encodings Excel and older programs write, or null when it is not text. */
+// Text only by name: RTF, and mails or old address cards whose letters are written in codes. Looking for names in that finds nothing.
+const CODED = /^\s*\{\\rtf|^content-transfer-encoding:\s*(?:base64|quoted-printable)|=\?[\w-]+\?[bq]\?|;encoding=quoted-printable[;:]/im;
+/** The text of a file, in the encodings Excel and older programs write, or null when it is not text that can be read. */
 function decode(buffer) {
   const b = new Uint8Array(buffer), bom = b[0] === 0xff && b[1] === 0xfe ? "utf-16le" : b[0] === 0xfe && b[1] === 0xff ? "utf-16be" : null;
   let text;
   try { text = new TextDecoder(bom ?? "utf-8", { fatal: true }).decode(b); }
   catch { if (bom) return null; text = new TextDecoder("windows-1256").decode(b); }   // Arabic; its French letters are those of windows-1252
-  return text.includes("\0") ? null : text;
+  return text.includes("\0") || CODED.test(text) ? null : text;
 }
 
 class Files {

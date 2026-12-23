@@ -398,3 +398,17 @@ test("no text makes the page stand still", () => {
     assert.ok(performance.now() - t < 2000, `${s} took ${Math.round(performance.now() - t)} ms`);
   }
 });
+test("letters written as HTML codes, and tables in the source of a page", () => {
+  const coded = [..."السيد خالد بن عمر"].map((c) => (c === " " ? c : `&#${c.charCodeAt(0)};`)).join("");
+  const v = new Vault("KQT"), masked = hide(`<p>${coded} &#43;974 5512 3456</p>`, v);
+  assert.match(masked, /\[NAME_KQT1\].*\[PHONE_KQT1\]/);
+  assert.ok(!masked.includes("&#1582;"), masked);
+  check("<p>T&eacute;l&nbsp;: 06&nbsp;12&nbsp;34&nbsp;56&nbsp;78, k.haddad&#64;example.qa</p>", ["12&nbsp;34", "k.haddad"]);
+  check("<table>\n<tr><th>Site</th><th>Mot de passe</th></tr>\n<tr><td>Gmail</td><td>tournesol</td></tr>\n<tr><td>FB</td><td>chocolat</td></tr>\n</table>", ["tournesol", "chocolat"], ["Gmail", "<th>Mot de passe</th>", "</table>"]);
+  assert.equal(hide("Fish &amp; chips, caf&eacute; &lt;b&gt;"), "Fish &amp; chips, caf&eacute; &lt;b&gt;");
+});
+test("a file whose letters are written in codes counts as not checked", () => {
+  const read = (s) => decodeText(new TextEncoder().encode(s).buffer);
+  for (const s of ["{\\rtf1\\ansi \\u1582?\\u1575?\\u1604?\\u1583?}", "From: a@b.tn\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\nMme N=C3=A9jla Ben Salah, t=C3=A9l 98=\r\n452117", "Subject: =?UTF-8?B?2K7Yp9mE2K8=?=\r\n\r\nx", "BEGIN:VCARD\nFN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:=D8=AE=D8=A7\nEND:VCARD"]) assert.equal(read(s), null, s);
+  for (const s of ["From: a@b.tn\r\nContent-Transfer-Encoding: 8bit\r\n\r\nخالد", "BEGIN:VCARD\nPHOTO;ENCODING=b;TYPE=JPEG:/9j/4AAQ\nEND:VCARD", "What is base64?"]) assert.equal(read(s), s);
+});

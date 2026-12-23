@@ -2,7 +2,7 @@
 // Everything private in a text. The detector reads a text as it stands; pasted text also holds values it can't see that way:
 //   - beside its name: "Password: tournesol", DB_PASS=..., <pin>4821</pin>     (core/named.js)
 //   - under the title of a column, in a table                                  (detector/tables.js)
-//   - spelled another way: %2B216... or ada%40mail.tn in a link, \u0646 in JSON  (unfold)
+//   - spelled another way: ada%40mail.tn in a link, \u0646 in JSON, &#1606; in HTML  (unfold)
 //   - named by the link itself: ?cin=08452196, wa.me/21698452117               (inLinks)
 //   - a second time, further on, without the words that gave them away         (repeats)
 // Pure functions: no page, no browser API.
@@ -28,6 +28,10 @@ function apart(e) {
 const ESCAPE = /(?<!\\)(?:\\(?:\\\\)*(?<mark>["/])|\\+(?:u(?<high>[dD][89abAB][0-9a-fA-F]{2})\\+u(?<low>[dD][c-fC-F][0-9a-fA-F]{2})|u(?<one>[0-9a-fA-F]{4})|(?<control>[bfnrt])))/g;
 // a web address; one of a server without its name (/api/users?email=..., localhost:3000/...); the body of a form (a=1&b=2)
 const LINK = /(?:[a-z][a-z0-9+.\-]{1,30}:\/\/|\b(?:mailto|tel|sms|smsto|callto|viber|whatsapp|skype):|\bwww\.|(?<![\w.@\-])(?:(?:[a-z0-9\-]+\.)+[a-z]{2,24}|localhost)(?::\d{1,5})?[/?]|(?<![\w.:/])\/[\w\-./%~]{0,200}\?(?=[^\s=&]{1,80}=)|(?<![\w%.&?=\[\]\-])(?=[\w%.\[\]\-]{1,60}=[^\s&=<>"'`]{0,2000}&[\w%.\[\]\-]{1,60}=))[^\s<>"'`]*/gi;
+const ENTITY = /&(?:#(?<dec>\d{1,7})|#x(?<hex>[0-9a-f]{1,6})|(?<name>amp|lt|gt|quot|apos|nbsp|[aeiou]acute|[aeiou]grave|[aeiou]circ|[aeiou]uml|ccedil|ntilde|oelig));/gi;
+const LETTERS = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0", ccedil: "ç", ntilde: "ñ", oelig: "œ" }, ACCENT = { acute: "\u0301", grave: "\u0300", circ: "\u0302", uml: "\u0308" };
+const letter = (name) => { const low = LETTERS[name.toLowerCase()] ?? (name[0] + ACCENT[name.slice(1).toLowerCase()]).normalize("NFC"); return /^[A-Z]/.test(name) ? low.toUpperCase() : low; };
+const CELLS = /(?:\s*<\/?(?:table|thead|tbody|tr|td|th)\b[^<>]{0,500}>\s*)+/gi;   // the source of an HTML table, read as rows and cells
 const CONTROL = { b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" };
 
 /** One character of UTF-8 written as %D9%85, from byte `i`: [character, how many bytes]. */
@@ -50,6 +54,11 @@ function unfold(text) {
       for (let i = 0; i < bytes.length; ) { const [c, size] = utf8(bytes, i); swaps.push([from + 3 * i, from + 3 * (i + size), c]); i += size; }
     }
   }
+  if (text.includes("&")) for (const m of text.matchAll(ENTITY)) {
+    const { dec, hex, name } = m.groups, code = dec ? +dec : hex ? parseInt(hex, 16) : 0;
+    swaps.push([m.index, m.index + m[0].length, name ? letter(name) : code > 0xffff || (code >= 0xd800 && code < 0xe000) ? "\ufffd" : String.fromCharCode(code)]);
+  }
+  if (/<\/t[dh]\s*>/i.test(text)) for (const m of text.matchAll(CELLS)) swaps.push([m.index, m.index + m[0].length, /<\/?t(?:r|able)\b/i.test(m[0]) ? "\n" : "\t"]);
   if (!swaps.length) return null;
   swaps.sort((a, b) => a[0] - b[0]);
   let out = "", at = 0;
@@ -196,7 +205,7 @@ const back = (text, other, list) => list.map((e) => { const start = other.starts
 /** The cells of a table under a title such as "password". found: what findings() saw in the same text. */
 function inTables(text, found) {
   const cells = (text, found) => DM.tableSpans(text, found.map((e) => [e.type, e.start, e.end]), true).map(([type, start, end]) => ({ type, start, end, value: text.slice(start, end), sure: true }));
-  const out = cells(text, found), other = /\\[nrtu"]/.test(text) ? unfold(text) : null;   // a table written inside a string of JSON
+  const out = cells(text, found), other = /\\[nrtu"]|<\/t[dh]\s*>/i.test(text) ? unfold(text) : null;   // a table written inside a string of JSON, or in HTML
   return other ? out.concat(back(text, other, cells(other.text, []))) : out;
 }
 
