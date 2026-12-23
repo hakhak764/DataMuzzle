@@ -83,11 +83,17 @@ def _js_char(cp: int, in_class: bool) -> str:
     return f"\\u{cp:04x}" if cp < 0x10000 else f"\\u{{{cp:x}}}"
 
 
+def _kind(cp: int) -> str:
+    """Runs stop between digits, letters and signs, so that a person reads [/0-9] and not the equal [/-9]."""
+    c = chr(cp)
+    return "0" if "0" <= c <= "9" else "A" if "A" <= c <= "Z" else "a" if "a" <= c <= "z" else "." if cp < 128 else ""
+
+
 def _ranges(cps: list[int]) -> str:
     out, i = [], 0
     while i < len(cps):
         j = i
-        while j + 1 < len(cps) and cps[j + 1] == cps[j] + 1:
+        while j + 1 < len(cps) and cps[j + 1] == cps[j] + 1 and _kind(cps[j + 1]) == _kind(cps[j]):
             j += 1
         a, b = _js_char(cps[i], True), _js_char(cps[j], True)
         out.append(a if i == j else a + b if j == i + 1 else f"{a}-{b}")

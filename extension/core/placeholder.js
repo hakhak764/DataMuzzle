@@ -20,8 +20,9 @@ const NAMES = [...new Set(Object.values(KIND).map((k) => k[0]))];
 
 const LETTERS = "BCDFGHJKLMNPQRSTVWXZ";   // no vowels: a code never spells a word
 function newCode() {
-  const pick = crypto.getRandomValues(new Uint32Array(3));
-  return [...pick].map((n) => LETTERS[n % LETTERS.length]).join("");
+  let code = "";
+  while (code.length < 3) code += LETTERS[crypto.getRandomValues(new Uint8Array(1))[0] >> 3] ?? "";   // 0 to 31, drawn again above 19: every letter equally likely
+  return code;
 }
 
 // Models sometimes rewrite a placeholder: lose the brackets, escape the underscore, change the case. Accept that much, no more.
