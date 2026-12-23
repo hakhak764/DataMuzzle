@@ -65,14 +65,16 @@ chiffres et limites (en anglais) : [docs/CODING_AGENTS.md](docs/CODING_AGENTS.md
 ## Dans Claude Desktop, Cursor et les autres applications MCP
 
 Le serveur MCP de DataMuzzle permet à une application d'IA de lire un fichier local dont les secrets et les données personnelles sont
-déjà masqués, ou d'en enregistrer une copie masquée. Aucun outil ne rend les vraies valeurs au modèle.
+déjà masqués, ou d'en enregistrer une copie masquée. Aucun outil ne rend au modèle les valeurs trouvées.
 
 ```bash
 claude mcp add datamuzzle -- uvx --from git+https://github.com/hakhak764/DataMuzzle datamuzzle-mcp --allow-dir .
 ```
 
-Il ne protège pas ce que vous collez dans la conversation : le modèle l'a lu avant de pouvoir appeler un outil. Pour une protection
-automatique, utilisez le plugin ci-dessus. Réglages, conception et limites (en anglais) : [docs/MCP.md](docs/MCP.md).
+Il ne protège pas ce que vous collez dans la conversation : le modèle l'a lu avant de pouvoir appeler un outil. Un agent de code peut
+aussi ouvrir l'original avec son propre lecteur de fichiers ; pour une protection automatique, utilisez alors le plugin ci-dessus. Comme
+partout avec les règles, certaines valeurs lui échappent, surtout des noms. Réglages, conception et limites (en anglais) :
+[docs/MCP.md](docs/MCP.md).
 
 ## Avant et après
 

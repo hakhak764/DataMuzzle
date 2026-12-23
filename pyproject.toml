@@ -11,7 +11,7 @@ description = "MCP server that masks secrets and personal data in text and local
 readme = "integrations/mcp_server/README.md"
 requires-python = ">=3.11"
 license = "AGPL-3.0-only AND MIT"
-license-files = ["LICENSE", "gateway/rules/LICENSE", "integrations/mcp_server/LICENSE"]
+license-files = ["LICENSE", "gateway/rules/LICENSE", "integrations/LICENSE", "integrations/mcp_server/LICENSE"]
 authors = [{ name = "Hakim Balghouthi" }]
 keywords = ["mcp", "privacy", "pii", "secrets", "redaction", "arabic"]
 classifiers = [
@@ -50,4 +50,4 @@ bypass-selection = true   # nothing by default: every shipped file is named belo
 "gateway/tagger.py" = "datamuzzle_mcp/_core/gateway/tagger.py"
 
 [tool.hatch.build.targets.sdist]
-only-include = ["integrations/__init__.py", "integrations/agent_core.py", "integrations/mcp_server", "gateway", "LICENSE"]
+only-include = ["integrations/__init__.py", "integrations/agent_core.py", "integrations/LICENSE", "integrations/mcp_server", "gateway", "LICENSE"]

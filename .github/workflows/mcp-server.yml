@@ -17,6 +17,7 @@ jobs:
           - { os: macos-latest, python: "3.13" }
           - { os: windows-latest, python: "3.13" }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -26,18 +27,17 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install "mcp>=2.4,<3" "pytest~=9.1"
       - run: python -m pytest -q tests/test_mcp_server.py
-        env:
-          PYTHONUTF8: "1"
 
   package:
     # Alpine: the small C library of containers and of Linux on a phone
     runs-on: ubuntu-latest
     container: python:3.14-alpine
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - run: pip install . "jsonschema>=4.20"
+      - run: pip install build "jsonschema>=4.20" && python -m build && pip install dist/*.whl   # the wheel is built from the sdist
       - name: The installed package works outside the repository
         run: cd /tmp && datamuzzle-mcp --self-test
       - name: The registry entry is valid

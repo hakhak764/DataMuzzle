@@ -69,14 +69,15 @@ it caught 50 of 52 values. Comparison, numbers and limits: [docs/CODING_AGENTS.m
 ## Use it in Claude Desktop, Cursor and other MCP apps
 
 The DataMuzzle MCP server lets an AI app read a local file with the secrets and personal data already masked, or save a masked copy.
-No tool gives the real values back to the model.
+No tool gives the values it found back to the model.
 
 ```bash
 claude mcp add datamuzzle -- uvx --from git+https://github.com/hakhak764/DataMuzzle datamuzzle-mcp --allow-dir .
 ```
 
-It does not protect what you paste into a chat: the model has read that before it can call a tool. For automatic protection use the
-plugin above. Settings for other apps, design and limits: [docs/MCP.md](docs/MCP.md).
+It does not protect what you paste into a chat: the model has read that before it can call a tool. A coding agent can also open the
+original with its own file reader; for automatic protection there, use the plugin above. Like every use of the rules, it misses some
+values, names above all. Settings for other apps, design and limits: [docs/MCP.md](docs/MCP.md).
 
 ## Before and after
 

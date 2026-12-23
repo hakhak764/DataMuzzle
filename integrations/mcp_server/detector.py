@@ -12,8 +12,8 @@ import anyio
 
 WORKER = Path(__file__).resolve().with_name("worker.py")
 TIMEOUT_SECONDS = 45   # below the 60 seconds many MCP clients wait for an answer
-# What the detector process needs to start, and its two settings. The rest of the environment (API keys included) stays out.
-_PASSED_ON = ("SYSTEMROOT", "LD_LIBRARY_PATH", "TERMS_DIR", "TAGGER_MODEL")
+# What the detector process needs to start. The rest of the environment (API keys included) stays out.
+_PASSED_ON = ("SYSTEMROOT", "LD_LIBRARY_PATH", "TAGGER_MODEL")
 
 
 class NotChecked(Exception):
@@ -26,9 +26,19 @@ class Found:
     injection: bool                     # reads like instructions to an AI (keyword check)
 
 
+def _environment() -> dict[str, str]:
+    env = {k: os.environ[k] for k in _PASSED_ON if k in os.environ}
+    if terms := os.environ.get("TERMS_DIR"):
+        folder = Path(terms).expanduser()
+        if not any((folder / name).is_file() for name in ("_all.txt", "mcp.txt")):
+            raise NotChecked("TERMS_DIR is set, but that folder has no _all.txt or mcp.txt, so nothing was returned.")
+        env["TERMS_DIR"] = str(folder)
+    return env
+
+
 async def find(texts: list[str], profile: str, known: list[tuple[str, str]] = ()) -> list[Found]:
     request = json.dumps({"texts": texts, "profile": profile, "known": list(known)}).encode("ascii")
-    env = {k: os.environ[k] for k in _PASSED_ON if k in os.environ}
+    env = _environment()
     try:
         with anyio.fail_after(TIMEOUT_SECONDS):
             done = await anyio.run_process([sys.executable, "-I", "-S", "-X", "utf8", str(WORKER)], input=request,

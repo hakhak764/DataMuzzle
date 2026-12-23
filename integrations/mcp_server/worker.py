@@ -7,35 +7,59 @@ DataMuzzle's own rules only; no network.
     {"texts": ["..."], "profile": "full", "known": [["PHONE", "98 452 117"]]}
     -> {"results": [{"spans": [["PHONE", 5, 15]], "injection": false}]}
 """
+import bisect
+import faulthandler
 import json
+import os
 import re
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 # Installed package: the detector is copied next to this file (see pyproject.toml). Repository: it is two levels up.
-sys.path.insert(0, str(HERE / "_core" if (HERE / "_core").is_dir() else HERE.parents[1]))
+sys.path[:0] = [str(HERE / "_core" if (HERE / "_core").is_dir() else HERE.parents[1]), str(HERE)]
 
 from gateway.injection import injection_suspected  # noqa: E402
-from gateway.pii import detect  # noqa: E402
+from gateway.names import AR_TITLES, LAT_TITLES  # noqa: E402
+from gateway.pii import Entity, detect  # noqa: E402
 from gateway.secrets import load_terms  # noqa: E402
 from integrations.agent_core import keep  # noqa: E402
+
+from tables import table_spans  # noqa: E402  (next to this file)
+
+Span = tuple[str, int, int]   # (type, start, end)
 
 # Long texts are checked in overlapping windows, so the time grows with the length and not with its square. The overlap
 # is longer than any value the rules know (a 4096-bit private key is about 3.3 KB), so each value fits in one window.
 WINDOW, OVERLAP = 32_000, 8_000
+# detector.py stops a slow check after 45 seconds. If the server itself is killed, this ends the process on its own.
+LAST_RESORT_SECONDS = 60
 
-# JSON and source code write non-ASCII letters as \u0645 and line ends as \n: "\u0645\u0646\u0649" is the name منى.
-# The lookbehind and the possessive "++" keep a long run of backslashes from being read again from every position.
-_ESCAPE = re.compile(r"(?<!\\)\\++(?:u([dD][89abAB][0-9a-fA-F]{2})\\+u([dD][c-fC-F][0-9a-fA-F]{2})|u([0-9a-fA-F]{4})|([nrt]))")
+# JSON and source code write letters as \u0645, line ends as \n and quotes as \", several times over in nested JSON.
+# The text is therefore checked twice: as it is, and with these escapes read as the characters they stand for.
+# (?<!\\) and the possessive *+ and ++ keep a long run of backslashes from being read again from every position.
+_ESCAPE = re.compile(r"""(?<!\\)(?:\\(?:\\\\)*+(["/])|\\++(?:u([dD][89abAB][0-9a-fA-F]{2})\\+u([dD][c-fC-F][0-9a-fA-F]{2})"""
+                     r"""|u([0-9a-fA-F]{4})|([nrt])))""")
 _CONTROL = {"n": "\n", "r": "\r", "t": "\t"}
 
-# A placeholder that is already in the text (a masked copy checked again, or one of the coding-agent plugins).
+# A placeholder that is already in the text: from this server (a masked copy) or from one of the coding-agent plugins.
 _PLACEHOLDER = re.compile(r"\[DM(?:_[A-Z]+)+_\d{1,6}\]")
+
+# Values that may run over a line end. For the others, a match over two lines is two values: a column of names, say.
+_MULTILINE = {"SECRET", "TERM", "ENCODED"}
+# Some rules match the label with the value ("CIN 08452196", "Mme Nadia Benjelloun"). The label is not secret, and
+# without it the same person or number gets the same placeholder everywhere.
+_VALUE_START = {"DOB": re.compile(r"\d"), "TAXID": re.compile(r"\d"),
+                "NATID": re.compile(r"(?<![^\W_])(?:[A-Z]{1,2}\s?)?\d")}
+_TITLE = re.compile(rf"(?:(?:{AR_TITLES}|{LAT_TITLES})\s+)+(?=\S+\s+\S)")
+
+
+class Incomplete(Exception):
+    """A configured detection layer did not run, so "nothing found" would be a guess."""
 
 
 def unescape(text: str) -> tuple[str, list[int], list[int]]:
-    """The text with \\u and \\n escapes read as characters, and where each character starts and ends in the original."""
+    """The text with escapes read as characters, and where each character starts and ends in the original."""
     out, starts, ends, last = [], [], [], 0
 
     def copy(a: int, b: int) -> None:
@@ -45,14 +69,14 @@ def unescape(text: str) -> tuple[str, list[int], list[int]]:
 
     for m in _ESCAPE.finditer(text):
         copy(last, m.start())
-        high, low, single, control = m.groups()
+        mark, high, low, single, control = m.groups()
         if high:
             ch = chr(0x10000 + ((int(high, 16) - 0xD800) << 10) + (int(low, 16) - 0xDC00))
         elif single:
             ch = chr(int(single, 16))
             ch = "\ufffd" if "\ud800" <= ch <= "\udfff" else ch
         else:
-            ch = _CONTROL[control]
+            ch = mark or _CONTROL[control]
         out.append(ch)
         starts.append(m.start())
         ends.append(m.end())
@@ -72,30 +96,69 @@ def windows(text: str):
         start = cut + 1 if cut != -1 else start + WINDOW
 
 
-class Incomplete(Exception):
-    """A configured detection layer did not run, so "nothing found" would be a guess."""
+def _by_line(e: Entity) -> list[Entity]:
+    if e.type in _MULTILINE or not re.search(r"[\r\n]", e.value):
+        return [e]
+    return [Entity(e.type, e.start + m.start(), e.start + m.end(), m.group()) for m in re.finditer(r"[^\r\n]+", e.value)]
 
 
-def find(text: str, profile: str, terms: list[str]) -> list[tuple[str, int, int]]:
+def _without_label(e: Entity) -> int:
+    """Where the value itself starts."""
+    if e.type == "PER":
+        m = _TITLE.match(e.value)
+        return e.start + (m.end() if m else 0)
+    m = _VALUE_START[e.type].search(e.value) if e.type in _VALUE_START else None
+    return e.start + (m.start() if m and len(e.value) - m.start() >= 6 else 0)
+
+
+def _whole_escapes(escapes: list[re.Match], begins: list[int], s: int, t: int) -> tuple[int, int] | None:
+    """Keep a span found in the text as it is from cutting an escape in two, which would break a JSON file.
+
+    None when it starts inside the digits of \\u0631: those are not a number. The other reading sees the real text.
+    """
+    i = bisect.bisect_left(begins, s) - 1
+    if i >= 0 and s < escapes[i].end():
+        if escapes[i].group(2) or escapes[i].group(4):
+            return None
+        s = escapes[i].start()
+    i = bisect.bisect_left(begins, t) - 1
+    if i >= 0 and t < escapes[i].end():
+        t = escapes[i].end()
+    return s, t
+
+
+def find(text: str, profile: str, terms: list[str]) -> list[Span]:
+    """Everything the rules recognise. Spans can overlap: windows do, and a value can match in both readings."""
     spans = []
+
+    def splits_a_word(i: int) -> bool:
+        return 0 < i < len(text) and text[i - 1].isalnum() and text[i].isalnum()
+
     for a, b in windows(text):
         part = text[a:b]
-        readings = [(part, None, None)]
-        if _ESCAPE.search(part):
-            readings.append(unescape(part))
-        for reading, starts, ends in readings:
-            for e in detect(reading, terms=terms):
-                if e.type == "UNVERIFIED":
+        escapes = list(_ESCAPE.finditer(part))
+        begins = [m.start() for m in escapes]
+        for reading, starts, ends in [(part, None, None)] + ([unescape(part)] if escapes else []):
+            for found in detect(reading, terms=terms):
+                if found.type == "UNVERIFIED":
                     raise Incomplete
-                if e.end > e.start and keep(reading, e, profile):
-                    s, t = (e.start, e.end) if starts is None else (starts[e.start], ends[e.end - 1])
-                    if not _PLACEHOLDER.fullmatch(part, s, t):
-                        spans.append((e.type, a + s, a + t))
-    return merge(spans)
+                for e in _by_line(found):
+                    if e.end <= e.start or not keep(reading, e, profile):
+                        continue
+                    s, t = _without_label(e), e.end
+                    whole = (starts[s], ends[t - 1]) if starts else _whole_escapes(escapes, begins, s, t)
+                    if whole is None:
+                        continue
+                    s, t = whole
+                    # Half of a longer word or number, cut by the edge of the window. The next window sees it whole.
+                    if t - s < OVERLAP and ((s == 0 and splits_a_word(a)) or (t == len(part) and splits_a_word(b))):
+                        continue
+                    spans.append((e.type, a + s, a + t))
+    return spans
 
 
-def merge(spans: list[tuple[str, int, int]]) -> list[tuple[str, int, int]]:
-    """Join overlapping spans (windows overlap, and a value can match in both readings). The longest one names the type."""
+def merge(spans: list[Span]) -> list[Span]:
+    """Join overlapping spans. The longest one names the type."""
     out: list[list] = []
     for kind, s, e in sorted(spans, key=lambda x: (x[1], -x[2])):
         if out and s < out[-1][2]:
@@ -107,29 +170,76 @@ def merge(spans: list[tuple[str, int, int]]) -> list[tuple[str, int, int]]:
     return [(kind, s, e) for kind, s, e, _ in out]
 
 
-def _repeats(kind: str, value: str) -> bool:
-    """Is this value distinctive enough to hide wherever it appears? "Mehdi Trabelsi" and "98452117" are, "admin" is not."""
-    return 6 <= len(value) <= 200 and (any(c.isdigit() for c in value) or (kind == "PER" and " " in value.strip()))
+def _distinctive(kind: str, value: str) -> bool:
+    """Is a value worth hiding wherever it appears? "Mehdi Trabelsi" and "98452117" are; "admin" and "sha256" are not."""
+    if kind == "PER":
+        return 6 <= len(value) <= 200 and " " in value.strip()
+    return (8 if kind == "SECRET" else 6) <= len(value) <= 200 and any(c.isdigit() for c in value)
 
 
-def spread(text: str, spans: list[tuple[str, int, int]], known: list[tuple[str, str]]) -> list[tuple[str, int, int]]:
-    """Also mask the other places where a recognised value appears without the words that gave it away the first time."""
-    values = {v: k for k, v in known if _repeats(k, v)}
-    values.update({text[s:e]: k for k, s, e in spans if _repeats(k, text[s:e])})
-    if not values:
-        return spans
+def _occurrences(text: str, values: dict[str, str]) -> list[Span]:
+    """Every place where one of the values stands as a whole word."""
     lengths: dict[str, set[int]] = {}
     for v in values:
-        lengths.setdefault(v[:4], set()).add(len(v))
-    extra, n = [], len(text)
-    for m in re.finditer(r"(?<!\w)(?=\S)|(?<=\w)(?=[^\w\s])", text):
+        lengths.setdefault(v[:6], set()).add(len(v))
+    out, n = [], len(text)
+    for m in re.finditer(r"(?<![^\W_])(?=\S)|(?<=[^\W_])(?=[^\w\s]|_)", text):
         i = m.start()
-        for length in lengths.get(text[i:i + 4], ()):
+        for length in lengths.get(text[i:i + 6], ()):
             j = i + length
             v = text[i:j]
             if v in values and not (j < n and v[-1].isalnum() and text[j].isalnum()):
-                extra.append((values[v], i, j))
-    return merge(spans + extra)
+                out.append((values[v], i, j))
+    return out
+
+
+def spread(text: str, spans: list[Span], known: list[tuple[str, str]]) -> list[Span]:
+    """Join the spans, and add the other places where a recognised value appears without the words that gave it away.
+
+    known: values already recognised in other texts of the session.
+    """
+    own = merge(spans)
+    values = {v: k for k, v in [*known, *((k, text[s:e]) for k, s, e in spans)] if _distinctive(k, v)}
+    more = _occurrences(text, values) if values else []
+    if values and _ESCAPE.search(text):
+        plain, starts, ends = unescape(text)
+        more += [(k, starts[s], ends[e - 1]) for k, s, e in _occurrences(plain, {unescape(v)[0]: k for v, k in values.items()})]
+    # A repeat may contain what was found here, but not cut into it: a hostile file could plant "last digits; next column"
+    # as a value, and the way it then changed this file's masking would tell whether the guess was right.
+    begins = [s for _, s, _ in own]
+
+    def fits(s: int, e: int) -> bool:
+        i = max(0, bisect.bisect_right(begins, s) - 1)
+        while i < len(own) and own[i][1] < e:
+            if own[i][2] > s and not (s <= own[i][1] and own[i][2] <= e):
+                return False
+            i += 1
+        return True
+
+    return _around_placeholders(text, merge(own + [x for x in more if fits(x[1], x[2])]))
+
+
+def _around_placeholders(text: str, spans: list[Span]) -> list[Span]:
+    """Leave placeholders as they are. A value never holds one, so putting values back takes one pass and cannot grow."""
+    placeholders = [m.span() for m in _PLACEHOLDER.finditer(text)]
+    if not placeholders:
+        return spans
+    out, begins = [], [s for s, _ in placeholders]
+    for kind, s, e in spans:
+        i = max(0, bisect.bisect_right(begins, s) - 1)
+        while i < len(placeholders) and placeholders[i][0] < e:
+            a, b = placeholders[i]
+            if b > s:
+                out += [(kind, s, a)] if a > s else []
+                s = b
+            i += 1
+        out += [(kind, s, e)] if s < e else []
+    return out
+
+
+def check(text: str, profile: str, terms: list[str], known: list[tuple[str, str]]) -> list[Span]:
+    found = find(text, profile, terms)
+    return spread(text, found + table_spans(text, profile, found), known)
 
 
 def handle(request: dict) -> dict:
@@ -137,12 +247,13 @@ def handle(request: dict) -> dict:
     known = [(k, v) for k, v in request.get("known", [])]
     results = []
     for text in request["texts"]:
-        results.append({"spans": spread(text, find(text, request["profile"], terms), known),
-                        "injection": injection_suspected(text)})
+        spans = check(text, request["profile"], terms, known)
+        results.append({"spans": spans, "injection": injection_suspected(text) or injection_suspected(unescape(text)[0])})
     return {"results": results}
 
 
 if __name__ == "__main__":
+    faulthandler.dump_traceback_later(LAST_RESORT_SECONDS, exit=True, file=open(os.devnull, "w"))
     try:
         sys.stdout.write(json.dumps(handle(json.loads(sys.stdin.buffer.read()))))
     except Incomplete:

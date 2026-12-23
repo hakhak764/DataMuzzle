@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import stat
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -24,6 +25,8 @@ OUTSIDE = ("That path is outside the folders this server may read. Use a path in
            "to allow another folder with --allow-dir.")
 NO_FOLDER = "No folder is allowed yet. Ask the user to start the server with --allow-dir and the folder to open."
 MISSING = "There is no such file in the allowed folder."
+RESTORED = "That file holds real values that were put back, so this server does not open it."
+_RESTORED_NAME = re.compile(r"(?i)\.restored(?:-\d+)?(?:\.|$)")
 
 
 class Folder:
@@ -43,28 +46,40 @@ class TextFile:
     folder: Folder
     relative: Path
     text: str
+    linked: bool   # the path that was asked for goes through a link
 
 
 class Files:
     def __init__(self, folders: list[Folder]) -> None:
         self.folders = folders
 
-    def _locate(self, path: str) -> tuple[Folder, Path]:
-        """The allowed folder a path is in, and the path inside it, with every link already followed."""
+    def _locate(self, path: str) -> tuple[Folder, Path, bool]:
+        """The allowed folder a path is in, the path inside it with every link followed, and whether there was a link."""
         if not self.folders:
             raise Refused(NO_FOLDER)
         if not path or "\0" in path or len(path) > 4096:
             raise Refused(MISSING)
-        asked = Path(os.path.expanduser(path))
-        outside = False
+        asked = Path(os.path.expanduser(path) if re.match(r"~(?:$|[/\\])", path) else path)
+        # Windows: looking up \\\\host\\share\\file already contacts that host, so other drives are refused before that.
+        if asked.drive and asked.drive.casefold() not in {f.path.drive.casefold() for f in self.folders}:
+            raise Refused(OUTSIDE)
+        outside, places = False, {}
         for base in self.folders:
-            real = Path(os.path.realpath(base.path / asked))   # an absolute path replaces the folder here
+            full = base.path / asked   # an absolute path replaces the folder here
+            real = Path(os.path.realpath(full))
             folder = next((f for f in self.folders if real.is_relative_to(f.path)), None)
             if folder is None:
                 outside = True
             elif os.path.lexists(real):
-                return folder, real.relative_to(folder.path)
-        raise Refused(OUTSIDE if outside else MISSING)
+                places[real] = (folder, real.relative_to(folder.path), Path(os.path.normpath(full)) != real)
+        if not places:
+            raise Refused(OUTSIDE if outside else MISSING)
+        if len(places) > 1:
+            raise Refused("More than one allowed folder has a file with that path. Use the full path.")
+        (folder, relative, linked), = places.values()
+        if _RESTORED_NAME.search(relative.name):
+            raise Refused(RESTORED)
+        return folder, relative, linked
 
     @contextmanager
     def _open(self, folder: Folder, relative: Path):
@@ -95,7 +110,7 @@ class Files:
                 os.close(fd)
 
     def read(self, path: str) -> TextFile:
-        folder, relative = self._locate(path)
+        folder, relative, linked = self._locate(path)
         try:
             with self._open(folder, relative) as (_, fd):
                 if not stat.S_ISREG(os.fstat(fd).st_mode):
@@ -111,13 +126,15 @@ class Files:
             text = data.decode("utf-8")
         except UnicodeDecodeError:
             text = "\0"
-        if "\0" in text:
-            raise Refused("This is not a UTF-8 text file, so it was not checked. PDF, Word, Excel and image files are not "
+        if "\0" in text or text.lstrip("\ufeff").startswith("{\\rtf"):   # RTF spells Arabic as codes no rule reads
+            raise Refused("This is not a UTF-8 text file, so it was not checked. PDF, Word, RTF, Excel and image files are not "
                           "supported. If it is a text or CSV file, ask the user to save it again as UTF-8.")
-        return TextFile(folder, relative, text)
+        return TextFile(folder, relative, text, linked)
 
     def write_masked_copy(self, source: TextFile, masked: str) -> tuple[Folder, Path]:
         """Write next to the original: clients.csv -> clients.masked.csv, then clients.masked-2.csv, and so on."""
+        if source.linked:   # the copy's name would tell the model the real name behind the link
+            raise Refused("That path goes through a link. Ask the user for the file's own path in the allowed folder.")
         stem, ext = os.path.splitext(source.relative.name)
         try:
             with self._open(source.folder, source.relative) as (parent, _):
@@ -127,8 +144,6 @@ class Files:
         return source.folder, source.relative.parent / name
 
     def write_restored(self, stem: str, text: str) -> tuple[Folder, Path]:
-        if not self.folders:
-            raise Refused(NO_FOLDER)
         folder = self.folders[0]
         try:
             return folder, Path(self._create(folder.fd, folder.path, f"{stem}.restored", ".txt", text))

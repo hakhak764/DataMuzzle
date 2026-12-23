@@ -59,6 +59,7 @@ async def check() -> list[tuple[str, bool]]:
 
 
 def run() -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # Windows: output sent to a file is not UTF-8 by default
     results = anyio.run(check)
     for label, ok in results:
         print(f"{'OK  ' if ok else 'FAIL'} {label}")
