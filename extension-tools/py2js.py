@@ -114,13 +114,31 @@ def _icase(item) -> list[int]:
     return _icase_cache[key]
 
 
+_POSSESSIVE = [getattr(sre, n) for n in ("POSSESSIVE_REPEAT", "ATOMIC_GROUP") if hasattr(sre, n)]
+
+
+def _walk(tree):
+    """Every (operation, argument) of a parsed regex, at any depth."""
+    for op, av in tree:
+        yield op, av
+        for sub in av if isinstance(av, tuple) else [av]:
+            for part in sub if isinstance(sub, list) and sub and isinstance(sub[0], sre_parse.SubPattern) else [sub]:
+                if isinstance(part, sre_parse.SubPattern):
+                    yield from _walk(part)
+
+
 class RegexWriter:
     def __init__(self, pattern: str, flags: int):
         self.tree = sre_parse.parse(pattern, flags)
         self.flags = self.tree.state.flags
-        if self.flags & (re.M | re.A | re.L):
+        if self.flags & (re.A | re.L):
             raise Unsupported(f"regex flags {self.flags} in {pattern[:60]!r}")
         self.names = {v: k for k, v in self.tree.state.groupdict.items()}
+        # JavaScript has no possessive repeats (*+): written as (?=(?<p1>x*))\k<p1>, which never gives back what it took. These
+        # helper groups would shift the numbers of the others, so then every group gets a name: g1, g2, ...
+        self.held = 0
+        if any(op in _POSSESSIVE for op, _ in _walk(self.tree)):
+            self.names = {i: self.names.get(i, f"g{i}") for i in range(1, self.tree.state.groups)}
 
     def write(self) -> str:
         return self.seq(self.tree, self.flags)
@@ -160,8 +178,11 @@ class RegexWriter:
         nots = [av for op, av in items if op is sre.CATEGORY and av in (sre.CATEGORY_NOT_WORD, sre.CATEGORY_NOT_SPACE)]
         if nots:
             rest = [x for x in items if not (x[0] is sre.CATEGORY and x[1] in nots)]
-            if any(op is sre.NEGATE for op, _ in items):
-                raise Unsupported("negated class holding a negated category")
+            if any(op is sre.NEGATE for op, _ in items):   # [^\W\d_]: a word character that is none of the rest
+                if len(nots) > 1:
+                    raise Unsupported("negated class holding two negated categories")
+                rest = [x for x in rest if x[0] is not sre.NEGATE]
+                return "(?:" + (f"(?!{self.cls(rest, flags)})" if rest else "") + f"[{_WORD if nots[0] is sre.CATEGORY_NOT_WORD else _SPACE}])"
             alts = [f"[^{_WORD if a is sre.CATEGORY_NOT_WORD else _SPACE}]" for a in nots]
             return "(?:" + "|".join(alts + ([self.cls(rest, flags)] if rest else [])) + ")"
         return self.cls(items, flags)
@@ -206,6 +227,11 @@ class RegexWriter:
             if group is None:
                 return f"(?:{inner})"
             return f"(?<{self.names[group]}>{inner})" if group in self.names else f"({inner})"
+        if op in _POSSESSIVE:
+            self.held += 1
+            name = f"p{self.held}"
+            inner = self.seq(av, flags) if len(av) != 3 or isinstance(av, sre_parse.SubPattern) else self.node(sre.MAX_REPEAT, av, flags, items, i)
+            return f"(?=(?<{name}>{inner}))\\k<{name}>"
         if op in (sre.MAX_REPEAT, sre.MIN_REPEAT):
             lo, hi, sub = av
             body = self.seq(sub, flags)
@@ -220,6 +246,10 @@ class RegexWriter:
             mark = ("?=" if op is sre.ASSERT else "?!") if direction > 0 else ("?<=" if op is sre.ASSERT else "?<!")
             return f"({mark}{self.seq(sub, flags)})"
         if op is sre.AT:
+            if av is sre.AT_BEGINNING and flags & re.M:
+                return r"(?<![^\n])"
+            if av is sre.AT_END and flags & re.M:
+                return r"(?![^\n])"
             if av in (sre.AT_BEGINNING, sre.AT_BEGINNING_STRING):
                 return "^"
             if av is sre.AT_END:
@@ -264,7 +294,7 @@ class Compiler:
 
     # ---- regex table: one entry per distinct (pattern, flags, fullmatch)
     def rx(self, pattern: str, flags: int = 0, full: bool = False) -> str:
-        flags &= re.I | re.S
+        flags &= re.I | re.S | re.M
         key = (pattern, flags, full)
         if key not in self.regexes:
             self.regexes[key] = f"RX[{len(self.regex_src)}]"
@@ -866,6 +896,63 @@ class FunctionCompiler:
 
 # ================================================================ output
 
+# The rules for tables (integrations/mcp_server/tables.py, MIT) are code about positions in a text more than patterns, so the code
+# is ported by hand in extension/detector/tables.js. Its patterns are not: they are written here, from the Python ones.
+# TABLES_PORTED is the hash of the file the port was made from; when that file changes, the build stops until the port follows.
+TABLES = "integrations/mcp_server/tables.py"
+TABLES_PORTED = "445ffcb12728"
+TABLES_OUT = ROOT / "extension" / "detector" / "table-rules.js"
+# The patterns written inside its functions: name -> pattern. Every constant one must be listed.
+TABLES_INLINE = {
+    "CAMEL": r"(?<=[^\W\d_A-Z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|(?<=[^\W\d_])(?=\d)",
+    "NOT_WORD": r"[\W_]+",
+    "MD_LINK": r"!?\[([^\]]*)\]\([^)]*\)",
+    "HTML_TAG": r"<[^<>]*>",
+    "BRACKETS": r"\([^)]*\)?|\[[^\]]*\]?|\{[^}]*\}*",
+    "LINE_ENDS": r"(?:\r\n|\r|\n)*",
+    "BULLET": r"[ \t]*+(?:(?:[-*•+]|\d+[.)])[ \t])?+(.*)",
+    "SEPARATED": r"[,;|│\t]",
+    "HEADING_LIST": r"[^\r\n]*[\r\n]+[ \t]*(?:[-*•+]|\d+[.)])[ \t]",
+    "QUOTED": r'"[^"]*"',
+    "SPACE": r"\s",
+    "YEAR": "(?:19|20)\\d\\d",
+    "TAB_CODE": r"[{;]\Z|\t= ",
+    "TEST_RESULT": "(?:fail|skip)(?:ed|s)?",
+    "SENTENCE_END": r"\w{5}[.:;!?]\Z",
+    "PUNCTUATED": r"[.:;!?,](?: |\Z)",
+    "AND_OR": r", (?:or|and|ou|et|و) ",
+    "FOLLOWING_END": r"\w{4}[.!?]\Z",
+    "TWO_SENTENCES": r"[.!?:] \w",
+}
+TABLES_FULL = {"YEAR", "TEST_RESULT", "_FIGURES", "_TYPES", "_NOT_BESIDE", "_CERTAIN", "_SEPARATOR"}   # used with fullmatch
+
+
+def build_tables() -> str:
+    path = ROOT / TABLES
+    if hashlib.sha256(path.read_bytes()).hexdigest()[:12] != TABLES_PORTED:
+        raise SystemExit(f"{TABLES} changed. Update its port in extension/detector/tables.js, run the parity tests, then put the new "
+                         f"hash in TABLES_PORTED.")
+    sys.path.insert(0, str(path.parent))
+    mod = importlib.import_module("tables")
+    inline = {n.args[0].value for f in ast.walk(ast.parse(path.read_text(encoding="utf-8"))) if isinstance(f, ast.FunctionDef)
+              for n in ast.walk(f) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and isinstance(n.func.value, ast.Name)
+              and n.func.value.id == "re" and n.args and isinstance(n.args[0], ast.Constant)}
+    if inline != set(TABLES_INLINE.values()):
+        raise Unsupported(f"patterns in {TABLES} and TABLES_INLINE differ: {inline ^ set(TABLES_INLINE.values())}")
+    rows = [f"  {name}: {js_regex(rx, re.S if name == 'BULLET' else 0, name in TABLES_FULL)}," for name, rx in TABLES_INLINE.items()]
+    for name, v in vars(mod).items():
+        if isinstance(v, re.Pattern):
+            rows.append(f"  {name}: {js_regex(v.pattern, v.flags, name in TABLES_FULL)},")
+        elif isinstance(v, dict) and v and all(isinstance(x, re.Pattern) for x in v.values()):
+            rows.append(f"  {name}: new Map([" + ", ".join(f"[{js_str(k)}, {js_regex(x.pattern, x.flags)}]" for k, x in v.items()) + "]),")
+    rows.append(f"  _NO_VALUE: new Set({json.dumps(sorted(mod._NO_VALUE), ensure_ascii=False)}),")
+    rows.append(f"  _SURE_KINDS: new Set({json.dumps(mod._SURE_KINDS)}),")
+    rows.append("  _FOLD: new Map([" + ", ".join(f"[{js_str(chr(k))}, {js_str(chr(v) if isinstance(v, int) else v or '')}]" for k, v in mod._FOLD.items()) + "]),")
+    rows.append("  _SAME: new Map([" + ", ".join(f"[{js_str(chr(k))}, {js_str(chr(v))}]" for k, v in mod._SAME.items()) + "]),")
+    return (f"// SPDX-License-Identifier: MIT\n// GENERATED by extension-tools/py2js.py from {TABLES}. Do not edit.\n"
+            f"// Source hash: {TABLES_PORTED}\n\"use strict\";\nglobalThis.DataMuzzle.tableRules = {{\n" + "\n".join(rows) + "\n};\n")
+
+
 HEADER = """// SPDX-License-Identifier: AGPL-3.0-only
 // GENERATED by extension-tools/py2js.py from gateway/*.py. Do not edit: change the Python detector, then run
 //     python extension-tools/py2js.py
@@ -904,11 +991,11 @@ def build() -> str:
 
 
 if __name__ == "__main__":
-    text = build()
-    if "--check" in sys.argv:
-        if not OUT.exists() or OUT.read_text(encoding="utf-8") != text:
-            raise SystemExit("extension/detector/detector.js is out of date: run python extension-tools/py2js.py")
-        print("detector.js is up to date")
-    else:
-        OUT.write_text(text, encoding="utf-8")
-        print(f"wrote {OUT.relative_to(ROOT)} ({len(text.encode()) // 1024} KB)")
+    for path, text in ((OUT, build()), (TABLES_OUT, build_tables())):
+        if "--check" not in sys.argv:
+            path.write_text(text, encoding="utf-8")
+            print(f"wrote {path.relative_to(ROOT)} ({len(text.encode()) // 1024} KB)")
+        elif not path.exists() or path.read_text(encoding="utf-8") != text:
+            raise SystemExit(f"{path.relative_to(ROOT)} is out of date: run python extension-tools/py2js.py")
+        else:
+            print(f"{path.name} is up to date")

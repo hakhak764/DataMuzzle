@@ -10,7 +10,7 @@ const DM = globalThis.DataMuzzle ??= {};
 // detector type -> [name inside the placeholder, category shown to the user and used in the settings]
 const KIND = {
   PER: ["NAME", "name"], LOC: ["ADDRESS", "address"], PHONE: ["PHONE", "phone"], EMAIL: ["EMAIL", "email"],
-  IBAN: ["IBAN", "bank"], RIB: ["BANK", "bank"], CARD: ["CARD", "bank"],
+  IBAN: ["IBAN", "bank"], RIB: ["BANK", "bank"], ACCOUNT: ["BANK", "bank"], CARD: ["CARD", "bank"],
   NATID: ["ID", "id"], PASSPORT: ["PASSPORT", "id"], TAXID: ["TAXID", "id"], CPF: ["ID", "id"], CNPJ: ["TAXID", "id"], PLATE: ["PLATE", "id"],
   DOB: ["BIRTHDATE", "birth"], NUMSEQ: ["NUMBER", "number"], SPOKEN_NUMBER: ["NUMBER", "number"],
   SECRET: ["SECRET", "secret"], ENCODED: ["SECRET", "secret"], TERM: ["PRIVATE", "word"],

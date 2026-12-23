@@ -83,6 +83,48 @@ def compare(texts: list[str]) -> list[str]:
     return diffs
 
 
+def table_cases(texts: list[str], n: int, seed: int = 20261223) -> list:
+    """Tables with odd titles, quotes, widths and line ends, mixed at random, and every text of the MCP server's own tests."""
+    rng = random.Random(seed)
+    titles = ["password", "**Mot de passe**", "N° CIN", "passport_number", "رقم الجواز", "userPassword", "Token", "IBAN", "كلمة السر", "case password",
+              "CVV", "Clé API", "PIN", "Tel", "Email", "الاسم", "Full name", "Client", "Date de naissance", "Adresse", "Nom", "Montant [DT]", "Heure (HH:MM)",
+              "id", "login", "Notes", "2025", "Room 101", "Type", "", "case id", "*Ville", "pass", "fail", "Product name", "string"]
+    cells = ["contact", "client", "mobile", "email", "Sfax", "12", "2026-12-01", "08:30", "Ada Obi", "", "N/A", "450,5", "token", "phone", "https://x.tn/a",
+             'a "b" c', '24"', "x;y", "Mot de passe oublié", "return x;", "password", "Karim Haddad", "tournesol", "BK 44 55 66"]
+    extra = ["", " ", ";;;", "Total", "# Passwords", "Password: abc", "- Code PIN : 7788", '{"num_cin": "BK445566"}']
+    out = []
+    for _ in range(n):
+        d, width, rows = rng.choice("\t;|,,│"), rng.randrange(1, 7), []
+        for k in range(rng.randrange(1, 9)):
+            pool = titles if k == 0 or rng.random() < .15 else cells
+            row = [rng.choice(pool) if rng.random() > .1 else "".join(rng.choices("bcdfghklm9 ", k=7))
+                   for _ in range(max(1, width + rng.choice([0, 0, 0, 0, 1, -1])))]
+            line = (", " if d == "," and rng.random() < .3 else d).join(f'"{c}"' if rng.random() < .1 else c for c in row)
+            rows.append(f"| {line} |" if d == "|" and rng.random() < .7 else line)
+            rows += ["|---" * width + "|"] if d == "|" and k == 0 and rng.random() < .6 else []
+            rows += [rng.choice(extra)] if rng.random() < .1 else []
+        above = [rng.choice(["Export du 12 mars", "Bonjour,", "Client;ACME", "2026-12-23 10:00:01,100 INFO", "\ufeff"]) for _ in range(rng.randrange(3))]
+        out.append(rng.choice(["\n", "\n", "\r\n", "\r"]).join(above + rows))
+    out += [t for t in texts if max(t, default="") < "\U00010000"]
+    return [[t, [[e.type, e.start, e.end] for e in detect(t)]] for t in out]
+
+
+def test_the_same_cells_of_tables_are_hidden():
+    sys.path.insert(0, str(ROOT / "integrations" / "mcp_server"))
+    from tables import table_spans
+    cases = table_cases(corpus(), 5000)
+    r = subprocess.run([NODE, str(ROOT / "extension-tools" / "tables_stdin.mjs")], input=json.dumps(cases).encode(), capture_output=True, timeout=300)
+    assert r.returncode == 0, r.stderr.decode()[-2000:]
+    diffs, hits = [], 0
+    for (text, found), got in zip(cases, json.loads(r.stdout), strict=True):
+        want = sorted([k, s, e] for k, s, e in table_spans(text, "full", [tuple(x) for x in found]))
+        hits += bool(want)
+        if want != sorted(got):
+            diffs.append(f"{text[:300]!r}\n   python {want}\n   js     {sorted(got)}")
+    assert hits > 2000
+    assert not diffs, f"{len(diffs)} of {len(cases)} differ:\n" + "\n".join(diffs[:5])
+
+
 def test_generated_file_is_current():
     r = subprocess.run([sys.executable, str(ROOT / "extension-tools" / "py2js.py"), "--check"], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout

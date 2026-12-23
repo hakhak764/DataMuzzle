@@ -2,7 +2,7 @@ import fs from "node:fs";
 // How the extension does on the labelled sets in bench/, with its default settings (bare cities stay visible).
 // Run: node extension-tools/measure.mjs   These sets were written by this project, so the numbers are optimistic.
 const R = new URL("../", import.meta.url).pathname;
-for (const f of ["detector/runtime.js","detector/detector.js","core/placeholder.js","core/plan.js"]) await import(R+"extension/"+f);
+for (const f of ["detector/runtime.js","detector/detector.js","detector/table-rules.js","detector/tables.js","core/placeholder.js","core/reading.js","core/plan.js"]) await import(R+"extension/"+f);
 const { plan:{detect, untitled} } = globalThis.DataMuzzle;
 const TAG=/\[([A-Z_]+):([^\]]*)\]/g;
 let tot={};

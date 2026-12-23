@@ -33,6 +33,7 @@ class Vault {
 
   put(tag, value, type) {
     this.byTag.set(tag, { value, type });
+    this.index?.add(type, value);
     const key = `${KIND[type]?.[0] ?? "PRIVATE"}\n${value}`;
     if (!this.byValue.has(key)) this.byValue.set(key, tag);
   }
@@ -45,20 +46,30 @@ class Vault {
   /** The known placeholders in `text`, in order. */
   known(text, exact = false) { return this.byTag.size ? findTags(text, exact).filter((t) => this.byTag.has(t.tag)) : []; }
 
-  /** `text` with real values back: pieces [{ text, tag? }], so a caller can show which parts were hidden. */
-  restore(text, exact = false) {
+  /**
+   * `text` with real values back: pieces [{ text, tag? }], so a caller can show which parts were hidden.
+   * keepInLinks: a tag inside a web address stays a tag, marked kept. An answer can be written to steal: with the real value
+   * in it, a link to other.example/?id=[ID_KQT1] would hand that value to other.example the moment the user opens or shares it.
+   */
+  restore(text, exact = false, keepInLinks = false) {
     const parts = [];
     let at = 0;
     for (const t of this.known(text, exact)) {
       if (t.start > at) parts.push({ text: text.slice(at, t.start) });
-      parts.push({ text: this.byTag.get(t.tag).value, tag: t.tag });
+      parts.push(keepInLinks && DM.reading.inLink(text, t.start, t.end) ? { text: t.tag, tag: t.tag, kept: true } : { text: this.byTag.get(t.tag).value, tag: t.tag });
       at = t.end;
     }
     if (at < text.length) parts.push({ text: text.slice(at) });
     return parts;
   }
 
-  clear() { this.byTag.clear(); this.byValue.clear(); }   // counters stay: a forgotten placeholder is never given to another value
+  /** An index of the values, to find one that comes back without the words that gave it away. */
+  repeats() {
+    if (!this.index) { this.index = new DM.reading.Again(); for (const { value, type } of this.byTag.values()) this.index.add(type, value); }
+    return this.index;
+  }
+
+  clear() { this.byTag.clear(); this.byValue.clear(); this.index = null; }   // counters stay: a forgotten placeholder is never given to another value
 }
 
 DM.Vault = Vault;

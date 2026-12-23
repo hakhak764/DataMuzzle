@@ -53,7 +53,7 @@ const button = (key, fn, main = false, vars) => {
   b.addEventListener("click", async (e) => { if (await real(e)) fn(b); });
   return b;
 };
-const pieces = (parts, asTags) => parts.map((p) => (p.tag ? (asTags ? make("span", { className: "tag", textContent: p.text }) : make("mark", { textContent: p.text })) : p.text));
+const pieces = (parts, asTags) => parts.map((p) => (p.tag ? (asTags || p.kept ? make("span", { className: "tag", textContent: p.text }) : make("mark", { textContent: p.text })) : p.text));
 const plain = (parts) => parts.map((p) => p.text).join("");
 
 function row(i, vars) {
@@ -112,7 +112,7 @@ function reply(parts) {
     b.textContent = t("panel.copied");
     setTimeout(() => { b.textContent = t("panel.copy"); }, 1500);
   }, true);
-  return make("div", { className: "reply" }, make("div", { className: "text" }, ...pieces(parts, false)), make("div", { className: "row" }, copy));
+  return make("div", { className: "reply" }, make("div", { className: "text" }, ...pieces(parts, false)), parts.some((p) => p.kept) ? make("p", { className: "note muted", textContent: t("panel.kept") }) : "", make("div", { className: "row" }, copy));
 }
 function fit() { if (framed) send({ type: "size", height: Math.ceil(document.body.getBoundingClientRect().height) }); }
 

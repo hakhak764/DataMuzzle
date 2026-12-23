@@ -317,13 +317,14 @@ function takeApart(html) {
     (/^https?:/i.test(v) ? links : rest).push(v);
   }
   for (const n of doc.querySelectorAll("style, script, head")) n.remove();
+  for (const n of doc.querySelectorAll("td, th")) if (n.nextElementSibling) n.append("\t");   // a table keeps its columns: their titles say what is private
   for (const n of doc.querySelectorAll("br, p, div, li, tr, h1, h2, h3, h4, h5, h6")) n.append("\n");
   return { words: (doc.body?.textContent ?? "").replace(/\n{3,}/g, "\n\n").trim(), links: links.join("\n").slice(0, 50000), rest: rest.join("\n").slice(0, 50000) };
 }
-/** Is there something private behind the visible words? A web address is full of long numbers: there only mail addresses and keys count. */
+/** Is there something private behind the visible words? A web address is full of long numbers: there, only mail addresses, keys and what the link itself names (wa.me/216..., ?cin=...) count. */
 function carriesMore({ links, rest }) {
   const found = (text) => (text ? DM.plan.plan(text, vault, allowed, active(), false).items.filter((i) => !i.hidden) : []);
-  return found(rest).length > 0 || found(links).some((i) => i.type === "EMAIL" || i.type === "SECRET");
+  return found(rest).length > 0 || found(links).some((i) => i.type === "EMAIL" || i.type === "SECRET") || !DM.reading.inLinks(links).next().done;
 }
 function onPaste(e) {
   if (!on() || !e.isTrusted) return;

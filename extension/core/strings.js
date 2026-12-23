@@ -61,6 +61,7 @@ const STRINGS = {
   "panel.visible": ["Visible by your choice", "Visible par votre choix", "ظاهرة باختيارك"],
   "panel.preview": ["What {site} gets", "Ce que {site} reçoit", "ما يستلمه {site}"],
   "panel.reply": ["Last answer, with your real values", "Dernière réponse, avec vos vraies valeurs", "آخر إجابة، بقيمك الحقيقية"],
+  "panel.kept": ["Tags inside links stay hidden: opening the link would give the real value to that site.", "Les étiquettes dans les liens restent masquées : ouvrir le lien donnerait la vraie valeur à ce site.", "تبقى الرموز داخل الروابط مخفية، لأن فتح الرابط يسلّم القيمة الحقيقية إلى ذلك الموقع."],
   "panel.copy": ["Copy", "Copier", "نسخ"],
   "panel.copied": ["Copied", "Copié", "نُسخ"],
   "panel.private": ["Only you can see this window. The page can't read it.", "Vous seul voyez cette fenêtre. La page ne peut pas la lire.", "هذه النافذة تراها أنت وحدك، ولا تستطيع الصفحة قراءتها."],

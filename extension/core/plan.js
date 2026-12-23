@@ -16,21 +16,42 @@ const untitled = (e) => { const n = e.type === "PER" ? e.value.match(TITLE)?.[0]
 const YEARS = /^(?:19|20)\d\d\s*[-–/]\s*(?:19|20)\d\d$/;
 
 function categoryOf(e) {
-  if (e.type === "LOC") return STREET.test(e.value) ? "address" : "place";
+  if (e.type === "LOC") return e.sure || STREET.test(e.read ?? e.value) ? "address" : "place";
   return KIND[e.type]?.[1] ?? null;
 }
 
-/** What the user wants hidden among the detector's findings. */
+// "token = getToken()" in pasted code is no secret, and the detector's test for that says "a plain word". But people do choose plain
+// words as passwords, so after a word such as "password" only real code counts: a call, a member, a line that is a statement.
+const PASSWORD = /(?:pass ?(?:word|wd|code|phrase)|passwd|\bpwd\b|\bmdp\b|mots? (?:de )?passe|\bpin\b|client secret|contrase[ñn]a|senha|passwort|kennwort|كلم(?:ة|ه)|باسو?رد|رمز|الرقم السري)[^\n]{0,60}$/iu;
+const STATEMENT = /^\s*(?:const|let|var|def|return|import|from|class|public|private|static|async|function|func|fn|export|if|elif|else|for|while|case)\b|=>|[;{]\s*$|\w\(/u;
+const PROSE = /^(?:must|about|should|will|can|may|has|have|was|were|been|being|also|now|still|just|very|really|only|required|forgotten|forgot|lost|correct|safe|long|short|good|oubli[ée]e?|perdue?|obligatoire|trop|bien|toujours|pas|incorrecte?|expirée?|نفس|غير|ليست?|قوية|ضعيفة|طويلة|قصيرة)$/iu;
+function onlyCode(text, e) {
+  if (!DM.codeLikeSecret(text, e)) return false;
+  const from = text.lastIndexOf("\n", e.start - 1) + 1, to = text.indexOf("\n", e.end), line = text.slice(from, to < 0 ? text.length : to), after = text.slice(e.end, e.end + 2);
+  const word = e.value.replace(/[^\p{L}\p{N}]+$/u, "");
+  if (!PASSWORD.test(text.slice(from, e.start))) return true;
+  if (/["'`]/.test(text[e.start - 1] ?? "")) return false;             // a written-out string is the password itself
+  if (PROSE.test(word) || (word.length < 4 && /\S/.test(text.slice(e.end, to < 0 ? text.length : to)))) return true;   // "password: is there a link?"
+  return /[([]/.test(e.value) || /^[([]|^\.\w/.test(after) || /^[\w$]+(?:\.[\w$]+)+$/.test(word) || STATEMENT.test(line);
+}
+
+/** What the user wants hidden among the findings. */
 function wanted(text, e, settings) {
   const cat = categoryOf(e);
   if (!cat || !(settings.categories?.[cat] ?? DEFAULTS[cat])) return false;
   if (e.type === "PHONE" && YEARS.test(e.value)) return false;           // "2019-2024"
-  if (e.type === "SECRET" && !findTags(e.value, true).length && DM.codeLikeSecret(text, e)) return false;   // "token = getToken()" in pasted code
+  if (e.type === "SECRET" && !e.sure && !findTags(e.value, true).length && onlyCode(text, e)) return false;
   return true;
 }
 
-function detect(text, settings = {}) {
-  return DM.detect(text, settings.terms ?? []).filter((e) => e.end > e.start && wanted(text, e, settings)).map(untitled);
+/** The findings the user wants hidden. known: an index of values hidden before. tables = false leaves the tables out (see scanLong). */
+function detect(text, settings = {}, known = null, tables = true) {
+  const found = DM.reading.findings(text, settings.terms), again = new DM.reading.Again();
+  const cells = tables ? DM.reading.inTables(text, found).map((e) => ({ ...e, sure: true })) : [];   // the title says so: no second thoughts about code
+  const out = [...found, ...cells].filter((e) => wanted(text, e, settings)).map(untitled);
+  for (const e of out) again.add(e.type, e.value);
+  for (const index of [again, known]) if (index) for (const e of index.in(text)) if (wanted(text, { ...e, sure: true }, settings)) out.push(e);
+  return out.sort((a, b) => a.start - b.start || b.end - a.end);
 }
 
 /**
@@ -59,7 +80,7 @@ function plan(box, vault, allowed = new Set(), settings = {}, commit = true) {
 
   // findings, widened to whole placeholders, joined where they now overlap
   const found = [], shown = [...allowed];   // a value the user let through, or a part of it
-  for (const e of detect(real, settings)) {
+  for (const e of detect(real, settings, vault.repeats?.(), settings.tables !== false)) {
     if (shown.some((v) => v.includes(e.value))) continue;
     if (hit(foreign, e.start, e.end)) { beside(e); continue; }
     add(e);
@@ -77,7 +98,7 @@ function plan(box, vault, allowed = new Set(), settings = {}, commit = true) {
     let { start, end } = e;
     for (const s of spans) if (s.tag && s.r0 < end && start < s.r1) { start = Math.min(start, s.r0); end = Math.max(end, s.r1); }
     const last = found.at(-1);
-    if (last && start < last.end) last.end = Math.max(last.end, end);
+    if (last && start < last.end) { last.start = Math.min(last.start, start); last.end = Math.max(last.end, end); }
     else found.push({ type: e.type, start, end });
   }
 
@@ -114,12 +135,13 @@ function apply(box, edits) {
 /**
  * A long text, such as a file, in slices, so that the page never freezes. Each slice is read with some text on both sides, and
  * never cut inside a value. pause() is awaited between slices. Tags are only given out when mask() is called.
+ * What needs the whole text comes last: the titles of a table's columns, and values that come back further on.
  */
 async function scanLong(text, vault, allowed, settings, pause = async () => {}, slice = 12000, margin = 600) {
   const items = [];
   for (let at = 0; at < text.length; ) {
     const from = Math.max(0, at - margin), to = Math.min(text.length, at + slice + margin);
-    const found = plan(text.slice(from, to), vault, allowed, settings, false).items.map((i) => ({ ...i, start: i.start + from, end: i.end + from }));
+    const found = plan(text.slice(from, to), vault, allowed, { ...settings, tables: false }, false).items.map((i) => ({ ...i, start: i.start + from, end: i.end + from }));
     let cut = Math.min(text.length, at + slice);
     const across = cut < text.length && found.find((i) => i.start < cut && cut < i.end);
     if (across) cut = across.start > at ? across.start : across.end;
@@ -130,6 +152,17 @@ async function scanLong(text, vault, allowed, settings, pause = async () => {}, 
     at = cut;
     await pause();
   }
+  const cells = DM.reading.inTables(text, items).map((e) => untitled({ ...e, sure: true })), again = new DM.reading.Again();
+  for (const e of [...items, ...cells]) if (!e.hidden) again.add(e.type, e.value);
+  await pause();
+  const more = [...cells, ...again.in(text)].filter((e) => wanted(text, { ...e, sure: true }, settings) && ![...allowed].some((v) => v.includes(e.value))), all = [];
+  for (const i of [...items, ...more].sort((a, b) => a.start - b.start || b.end - a.end)) {
+    const last = all.at(-1);
+    if (!last || i.start >= last.end) all.push({ ...i, hidden: !!i.hidden, category: categoryOf(i) });
+    else if (!last.hidden && !i.hidden && i.end > last.end) { last.end = i.end; last.value = text.slice(last.start, last.end); }
+    else if (last.hidden && i.end > last.end) all.push({ ...i, start: last.end, value: text.slice(last.end, i.end), hidden: false, category: categoryOf(i) });
+  }
+  items.splice(0, items.length, ...all);
   return { items, mask: () => apply(text, items.filter((i) => !i.hidden).map((i) => ({ ...i, to: vault.tagFor(i.type, i.value) }))) };
 }
 

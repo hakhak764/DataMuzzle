@@ -57,10 +57,13 @@
       "js": [
         "detector/runtime.js",
         "detector/detector.js",
+        "detector/table-rules.js",
+        "detector/tables.js",
         "core/placeholder.js",
         "core/strings.js",
         "core/settings.js",
         "core/vault.js",
+        "core/reading.js",
         "core/plan.js",
         "content/sites.js",
         "ui/fox.js",

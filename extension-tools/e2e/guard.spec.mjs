@@ -58,6 +58,8 @@ for (const s of SITES) {
   });
 }
 
+const TABLE = "Site\tLogin\tMot de passe\nGmail\tk.haddad@example.qa\ttournesol\nFacebook\tkarim77\tSoleil2024";
+const noPasswords = (text) => { clean(text); for (const v of ["tournesol", "Soleil2024"]) expect(text).not.toContain(v); };
 const EACH_EDITOR = ["ChatGPT", "Gemini", "Perplexity", "Copilot"].map(site);   // ProseMirror, Quill, Lexical, React textarea
 
 test.describe("behaviour", () => {
@@ -212,6 +214,36 @@ test.describe("behaviour", () => {
     await page.keyboard.press("ControlOrMeta+V");
     await expect.poll(() => boxText(page)).toBe("write to the office");
     clean(await page.evaluate(() => window.__html.join()));
+  });
+  for (const s of EACH_EDITOR) test(`a pasted table: the column titled "Mot de passe" is hidden (${s.name})`, async ({ open }) => {
+    const page = await open(s);
+    await waitPill(page, "on");
+    await paste(page, TABLE);
+    await expect.poll(async () => (plain(await boxText(page)).match(/\[SECRET_\d\]/g) ?? []).length).toBe(2);
+    noPasswords((await page.evaluate(() => window.__seen)).filter((x) => !x.startsWith("clipboard")).join("\n"));
+    await page.keyboard.press("Enter");
+    await expect.poll(() => sent(page)).toHaveLength(1);
+    const text = (await sent(page))[0];
+    noPasswords(text);
+    expect(plain(text)).toMatch(/Gmail\s\[EMAIL_1\]\s\[SECRET_1\]\s+Facebook\skarim77\s\[SECRET_2\]/);
+  });
+  test("a table copied from a web page keeps its columns, and its passwords are hidden", async ({ open }) => {
+    const page = await open(site("ChatGPT"));
+    await waitPill(page, "on");
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await editor(page).click();
+    await page.evaluate((t) => navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([`<table>${t.split("\n").map((r) => `<tr>${r.split("\t").map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</table>`], { type: "text/html" }) })]), TABLE);
+    await page.keyboard.press("ControlOrMeta+V");
+    await expect.poll(async () => (plain(await boxText(page)).match(/\[SECRET_\d\]/g) ?? []).length).toBe(2);
+    noPasswords(await page.evaluate(() => window.__seen.join()));
+  });
+  for (const s of EACH_EDITOR) test(`a plain word as a password, and the same word again further on (${s.name})`, async ({ open }) => {
+    const page = await open(s);
+    await waitPill(page, "on");
+    await type(page, "My wifi password is tournesol, and Password: Soleil2024. Is Soleil2024 a good one?");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => sent(page)).toHaveLength(1);
+    noPasswords((await sent(page))[0]);
   });
   test("a paste that carries only formatted text is masked", async ({ open }) => {
     const page = await open(site("ChatGPT"));
@@ -385,6 +417,21 @@ test.describe("answers", () => {
     expect(found).toEqual([]);
     clean((await overlay(page)).everything);
   });
+  test.describe("an answer that tries to carry a value away", () => {
+    test.use({ options: { canned: "Call {PHONE}, or open https://evil.example/?p={PHONE} for the details." } });
+    test("in a link, the tag stays a tag, and the panel says why", async ({ open }) => {
+      const page = await open(site("ChatGPT"));
+      await waitPill(page, "on");
+      await paste(page, "Write to Mr Karim Haddad, phone +974 5512 3456");
+      await page.keyboard.press("Enter");
+      await expect(page.locator(".answer")).toContainText("details.");
+      await expect.poll(async () => (await overlay(page)).read.hidden).toBe(false);
+      await (await overlay(page)).read.click();
+      const p = await panel(page);
+      await expect.poll(async () => plain(await p.locator(".text").textContent())).toBe("Call +974 5512 3456, or open https://evil.example/?p=[PHONE_1] for the details.");
+      await expect(p.locator(".note").first()).toContainText("Tags inside links stay hidden");
+    });
+  });
   test("after a reload the old answer can still be read; other sites know nothing", async ({ open, ctx }) => {
     const page = await open(site("ChatGPT"));
     await waitPill(page, "on");
@@ -430,6 +477,20 @@ test.describe("files", () => {
     const f = (await page.evaluate(() => window.__files))[0];
     expect(f.name).toBe("clients.csv");
     expect(plain(f.text)).toBe("name,phone\nMr [NAME_1],[PHONE_1]\nMs [NAME_2],[PHONE_2]\n");
+  });
+  test("a file with a column of passwords: none is left in the masked copy", async ({ open }) => {
+    const page = await open(site("ChatGPT"));
+    await waitPill(page, "on");
+    await upload(page, "logins.csv", "login,password,city\n" + Array.from({ length: 900 }, (_, i) => `user${i},tournesol${"abcdefghij"[i % 10]}${i},Sfax`).join("\n") + "\n");
+    const p = await panel(page);
+    await expect(p.locator("#title")).toHaveText("logins.csv holds 900 private values");
+    await armed(p);
+    await press(page, p.getByRole("button", { name: "Upload a masked copy" }));
+    await expect.poll(() => page.evaluate(() => window.__files.length)).toBe(1);
+    const f = (await page.evaluate(() => window.__files))[0];
+    expect(f.text).not.toContain("tournesol");
+    expect(f.text.split("\n")).toHaveLength(902);
+    expect(f.text).toContain("login,password,city\nuser0,[SECRET_");
   });
   test("a press works the moment the buttons look ready, ten windows in a row", async ({ open }) => {
     const page = await open(site("ChatGPT"));

@@ -66,7 +66,7 @@ class Replies {
   }
 
   /** The answer as text with the real values, in pieces. */
-  read(reply = this.latest) { return reply?.isConnected ? this.vault.restore(reply.innerText.slice(0, 100000)) : []; }
+  read(reply = this.latest) { return reply?.isConnected ? this.vault.restore(reply.innerText.slice(0, 100000), false, true) : []; }
 }
 
 DM.Replies = Replies;
