@@ -1,6 +1,7 @@
 """The session's list of real values and their placeholders. In memory only: it is gone when the server stops."""
 from __future__ import annotations
 
+import json
 import re
 import secrets
 from bisect import bisect_right
@@ -11,24 +12,27 @@ MAX_VALUES = {"file": 200_000, "text": 20_000}   # one full-size file of short v
 MAX_RESTORED = 5_000_000
 _TAG_LETTERS = "BCDFGHJKLMNPQRSTVWXZ"   # no vowels (no words) and no digits (nothing the number rules could match)
 
-# Where a link starts that could carry a value away when somebody opens it: any scheme:// (also as :\/\/ in JSON), a mail or
-# text message, a domain or an address with a path, a name with two dots or more, a Windows share. (?<!...) and the possessive ++ keep the search linear.
+# Where a link starts that could carry a value away when somebody opens it: any scheme:// (also as :\/\/ in JSON) or //, a mail or
+# text message, a domain or an address with a path, a name with two dots or more, a Windows share. When in doubt it is a link: the
+# user can always put a space before the placeholder. (?<!...) and the possessive ++ keep the search linear.
 _LINK = re.compile(r"""(?ix)
       (?<![a-z0-9+.\-]) (?P<scheme>[a-z0-9+.\-]*+) : (?: // | \\/\\/ )
-    | https?: | mailto: | sms(?:to)?:[+\d,;]*+[?:&] | www\.
+    | (?<![:/]) // (?=\S)
+    | https?: | mailto: | sms(?:to)?:[+\d,;().\-]*+[?:&] | www\.
     | (?<![\w.+\-]) [\w.+\-]++ @ [\w.\-]++ \?
     | (?<![\w.\-]) (?: (?:[\w\-]++\.)++ (?:[^\W\d_]{2,}|xn--[\w\-]++) | \d{1,3}(?:\.\d{1,3}){3} ) (?::\d++)? [/?\#]
-    | (?<![\w.\-]) (?P<host> (?:[\w\-]++\.){2,}+ [^\W\d_]{2,} ) (?![\w\-@])
+    | (?<![\w.\-]) (?P<host> (?:[\w\-]++\.){2,} [^\W\d_]{2,} ) (?![\w\-@])
     | (?<![\w\\]) (?<!\b[a-z]:) \\\\ \w""")
 # .env files hold these, and opening one as a link sends nothing: there, a value is put back.
-_NOT_OPENED = {"postgres", "postgresql", "mysql", "mariadb", "mongodb", "redis", "rediss", "amqp", "amqps", "mssql", "sqlserver",
-               "smtp", "smtps", "kafka", "nats"}
+_NOT_OPENED = re.compile(r"(?i)(?:postgres(?:ql)?|mysql|mariadb|mongodb|rediss?|amqps?|mssql|sqlserver|smtps?|kafka|nats)(?:\+(?!http)\w+)?")
 # Browsers read these as plain letters and dots in an address.
 _WIDE = {0xFF01 + i: 0x21 + i for i in range(94)} | dict.fromkeys(map(ord, "。｡"), ".")
-
-
-# Where it ends: "https://..." at its closing quote, <https://...> at the >, any other at a space.
-_END = {q: re.compile(rf"[\s<>]|{q}(?=[,;:)}}\]]|\Z)") for q in "\"'`"} | {"<": re.compile(r"[>\r\n]"), "": re.compile(r"[\s<>]")}
+# Where a link ends: Markdown reads quotes and ">" as part of an address, so only at a space or "<". <https://...> ends at its ">",
+# and href="https://..." at its closing quote, whatever comes first.
+_SPACE = r"[ \t\r\n\f\v]"
+_END = re.compile(rf"{_SPACE}|<")
+_END_ANGLE = re.compile(r"(?<!\\)>|[\r\n]")
+_END_JSON = re.compile(r'"')
 
 
 class VaultFull(Exception):
@@ -116,20 +120,41 @@ class Vault:
         return Restored(restored, dict(sorted(by_type.items())), len(matches) - len(places), _in_link(restored, places))
 
 
+def _is_json(text: str) -> bool:
+    """One JSON document, or one per line."""
+    try:
+        json.loads(text)
+        return True
+    except (ValueError, RecursionError):
+        pass
+    try:
+        return all(isinstance(json.loads(line), (dict, list)) for line in text.splitlines() if line.strip())
+    except (ValueError, RecursionError):
+        return False
+
+
 def _in_link(text: str, places: list[tuple[int, int]]) -> bool:
     """Would one of the values (places: where they start and end) be part of a link? Checked on the finished text."""
+    in_json = _is_json(text)   # there, a quote always ends the address
     text, ends, at = text.translate(_WIDE), [e for _, e in places], 0
     while link := _LINK.search(text, at):
-        start = link.start()
+        start, end = link.start(), link.end()
         before = text[start - 1] if start else ""
-        stop = _END.get(before, _END[""]).search(text, link.end())
-        at = end = link.end() if link["host"] else stop.start() if stop else len(text)
-        if (link["scheme"] or "").lower().split("+")[0] in _NOT_OPENED and "://" not in text[link.end():end]:
+        if not link["host"]:
+            stop = (_END_ANGLE if before == "<" else _END_JSON if in_json else _END).search(text, end)
+            end = stop.start() if stop else len(text)
+            if before in ("'", '"') and text[start - 2:start - 1] == "=":
+                end = max(end, text.find(before, end))
+        at = end
+        rest = text[link.end():end]
+        if link["scheme"] and _NOT_OPENED.fullmatch(link["scheme"]) and "://" not in rest and "www." not in rest.lower():
             continue
         i = bisect_right(ends, start)   # the first value that ends after the start of the link
         if i == len(places) or places[i][0] >= end:
             continue
         s, e = places[i]
-        if s > start or text[e:end].strip(".,;:!?)]}*_\\"):   # a link that is itself the value, a webhook address say, is fine
-            return True
+        alone = not text[e:end].strip(".,;:!?)]}*_\\\"'>")   # nothing but the value after the start of the link
+        if alone and (s <= start or (s == start + 2 and link.group() == "//" and not before.strip())):
+            continue   # the value is itself the link (a webhook address, say), or it stands in a comment: //98452117
+        return True
     return False

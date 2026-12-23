@@ -433,7 +433,12 @@ def test_restore_settings(folder):
                                   "sms:+100?body={}", "{}.evil.example/a", "{}.x.evil.example", "evil.example?q={}", "evil.example:80/{}",
                                   "203.0.113.9/{}", "evil.xn--p1ai/{}", "a@evil.example?subject={}", "smsto:+100:{}", "Voir:\\\\evil\\{}",
                                   "<https://evil.example/?q= {}>", '"https://evil.example/?q="{}"', "https:\\/\\/evil.example/{}",
-                                  "evil\u3002example\uff0f{}", "postgres://db/x?https://evil.example/{}", "x-redis://evil.example/{}"])
+                                  "evil\u3002example\uff0f{}", "postgres://db/x?https://evil.example/{}", "x-redis://evil.example/{}",
+                                  "redis+https://evil.example/{}", "smtp://www.evil.example/{}", "https://evil.example/?q=>{}",
+                                  '<a href="https://evil.example/?q=>{}">x</a>', '<a href="https://evil.example/?q= {}">x</a>',
+                                  "[x](<https://evil.example/?q=\\>{}>)", '"https://evil.example/?q=",{}', "'https://evil.example/?q=',{}",
+                                  "[x](//3405803785/{})", "[x](//evil&period;example/{})", "[x](https&colon;//evil&period;example/{})",
+                                  "{}.evil.example.", "https://evil.example/?q=\x1f{}", "sms:+1-234?body={}"])
 def test_a_real_value_is_never_put_into_a_link(folder, link):
     def edit(masked):
         return link.format(re.search(r"\[DM_\w+_PHONE_\d+\]", masked).group())
@@ -692,6 +697,11 @@ def test_only_a_label_is_left_visible_never_a_part_of_the_value():
         assert value not in Vault().mask(text, find(text), "file")
 
 
+def test_a_learned_value_with_a_backslash_is_found_again():
+    text = "password: Qz\\nR8vLm3\nconnexion avec Qz\\nR8vLm3\n"
+    assert "R8vLm3" not in Vault().mask(text, find(text), "file")
+
+
 def test_a_repeat_is_found_across_escapes():
     text = json.dumps({"a": "token: zq7788kk99", "b": "code:\nzq7788kk99"})
     assert "zq7788kk99" not in Vault().mask(text, find(text), "file")
@@ -751,12 +761,92 @@ def test_a_column_title_labels_the_whole_column(profile, table, hidden_cells, vi
     assert masked.splitlines()[0] == table.splitlines()[0]
 
 
+@pytest.mark.parametrize("profile", ["full", "dev"])
+@pytest.mark.parametrize("table, hidden_cells", [
+    # one odd title among the others
+    ("Nom;Passeport;Mot de passe;Tél (+216)\nAda;AB123456;tournesol;x\n", ["AB123456", "tournesol"]),
+    *((f"Nom,CIN,Mot de passe,{odd}\nAda,BK445566,tournesol,x\n", ["BK445566", "tournesol"])
+      for odd in ("Heure (HH:MM)", "Salaire [DT]", "Note /100", "Room 101", "Remarques du service commercial sur le dossier")),
+    # titles written in other ways
+    *((f"login;{title}\na;BK445566\n", ["BK445566"]) for title in (
+        "pass", "C.I.N.", "CNI", "N° CIN", "PassPort", "Number of passport", "userPassword", "ب.ت.و", "الهـويّة", "Mot  de passe *", "Nume\u0301ro de carte")),
+    # rows that look like titles, lines above the titles, empty lines, rows of another width
+    ("login;password\nadmin;tulipe\n\ncontact;SoleilLevant!\nx;Abricot99\n", ["tulipe", "SoleilLevant", "Abricot99"]),
+    ("login;password\r\r\nadmin;tulipe\r\r\nmobile;melon\r\r\nx;Abricot\r\r\n", ["tulipe", "melon", "Abricot"]),
+    ("Agence;Liste;Nabeul\nNom;CIN;Ville\nx1;BK445566;x\n", ["BK445566"]),
+    ("Client;ACME\nVersion;finale\nlogin;password\nsrv1;tournesol\n", ["tournesol"]),
+    ("Clients;Agence;Nabeul\nRef;Tel 1;CIN\nx1;03 123;BK445566\n", ["BK445566", "03 123"]),
+    ("Liste des clients;;\nnom;password;ok\na;tulipe;1\n\nb;melon\nc;cerise;ok;2 fois\nd;kiwi;1\n", ["tulipe", "melon", "cerise", "kiwi"]),
+    ("nom,password,ok\nAda Obi, Jr.,tulipe,1\nb,cerise,1\n", ["tulipe", "cerise"]),
+    ("user;password\na;true!!!!!tournesol\nb;N/A      K4455667\n", ["tournesol", "K4455667"]),
+    ("login;password;\na;tournesol\nb;melon\n", ["tournesol", "melon"]),
+    ('"login";"password"\n"1";"a";"tournesol"\n"2";"b";"melon"\n', ["tournesol", "melon"]),   # R's write.table
+    ("name,cin\nAda Obi,BE123456\nTotal: 1 client, exported by admin, 12 March\n", ["BE123456"]),
+    # further down in a text
+    ("ref;montant\nA;1\nB;2\n\nnom;passeport\nAda;X1234567\n", ["X1234567"]),
+    ("a\nb\nc\nd\ne\nf\n| Nom | Passeport |\n|:--|---:|\n| Ada | X1234567 |\n", ["X1234567"]),
+    ("a\nb\nc\nd\ne\nf\n> | login | password |\n> |---|---|\n> | a | tournesol |\n", ["tournesol"]),
+    ("a\nb\nc\nd\ne\nf\n login | password\n-------+----------\n a     | tournesol\n(1 row)\n", ["tournesol"]),
+    ("a\nb\nc\nd\ne\nf\n+---+---+\n| login | password |\n+---+---+\n| a | tournesol |\n+---+---+\n", ["tournesol"]),
+    ("a\nb\nc\nd\ne\nf\nutilisateur\tmot de passe\nx\ttournesol\n", ["tournesol"])])
+def test_no_cell_of_a_sensitive_column_is_missed(profile, table, hidden_cells):
+    masked = Vault().mask(table, find(table, profile), "file")
+    assert not [c for c in hidden_cells if c in masked], masked
+    assert masked.count("\n") == table.count("\n")
+
+
 @pytest.mark.parametrize("text", [
+    "id,channel\n1,email\n2,phone\n3,chat\n", "setting,value\nemail,on\nphone,off\n", "model,tokens,cost\nopus,12,1\nx,14,2\n",
+    "suite;pass;fail\na;12;3\nb;14;5\n", "date,mobile sessions,email open rate\n1,12,3\n2,14,5\n",
+    "from contextvars import ContextVar, Token\n\nfrom x import a, b\n\n",
+    "a\nb\nc\nd\ne\n\t__u32\tuser_token;\n\t__u32\tother;\n\t__u8\tzz;\n",
+    "a\nb\nc\nd\ne\n    case 41: ++this.pos; return this.finishToken(types)\n    case 59: ++this.pos; return this.finish(semi)\n",
+    "| Field | Type |\n|---|---|\n| password | string |\n| token | string |\n", '{"password": 1, "x": 2}\n{"password": 3, "x": 4}\n',
+    "2026-12-01 10:00:01, user login, password ok\n2026-12-01 10:00:02, user logout, password ok\n",
+    "It finds phones, passwords, names.\n\nNothing is sent, stored or logged.\n",
     "name,price\nChair,20\nTable,90\n", "id;date;montant;statut\n1;2026-12-01;1200.50;payé\n2;2026-12-05;300;en retard\n",
     "compte;libellé;débit\n411000;Clients;1200\n512000;Banque;300\n", "host,ip address,port\nweb1,10.0.0.1,80\n",
     "Bonjour, mon mot de passe, je ne le donne jamais\nMerci\nA demain, donc\n", "phone, tablet\n"])
 def test_ordinary_tables_and_prose_stay_readable(text):
     assert table_spans(text, "full", worker.find(text, "full", [])) == []
+
+
+def test_random_tables_never_show_a_sensitive_column():
+    """Titles, cells, quotes, empty lines, rows with a cell too many or too few, and lines above the table, mixed at random."""
+    rng = random.Random(11)
+    sensitive = ["password", "Mot de passe", "N° CIN", "passport_number", "رقم الجواز", "userPassword", "Token", "IBAN", "كلمة السر"]
+    others = ["Nom", "Client", "Tél (+216)", "Montant [DT]", "Heure (HH:MM)", "id", "login", "E-mail", "Notes", "2025", "Room 101", "Type"]
+    cells = ["contact", "client", "mobile", "email", "Sfax", "12", "2026-12-01", "08:30", "Ada Obi", "", "N/A", "450,5", "token", "phone",
+             "https://x.tn/a", "un deux trois quatre cinq six sept huit neuf dix"]
+    above = ["Export du 12 mars", "Liste des clients;;;", "Agence;Nabeul", "Client;ACME", "Rapport, version 2, final", "Bonjour,"]
+    for n in range(2_000):
+        d, width, end = rng.choice(";\t,|"), rng.randrange(2, 7), rng.choice(["\n", "\n", "\r\n", "\n\n", "\r\r\n"])
+        secret_columns = set(rng.sample(range(width), rng.choice([1, 2]) if width > 2 else 1))
+
+        def line(cells):
+            if d == "|":
+                return "| " + " | ".join(cells) + " |"
+            return d.join(f'"{c}"' if d in c or rng.random() < .1 else c for c in cells)
+        lines = [line([rng.choice(sensitive if i in secret_columns else others) for i in range(width)])]
+        lines += ["|---" * width + "|"] if d == "|" else []
+        values = []
+        for _ in range(rng.randrange(1, 9)):
+            row = [rng.choice(cells) for _ in range(width)]
+            for i in secret_columns:
+                row[i] = "".join(rng.choices("bcdfghjklmnpqrstvwxz", k=9))
+                values.append(row[i])
+            if rng.random() < .08:
+                row.insert(rng.randrange(width + 1), "plus")
+            elif rng.random() < .08 and width > 3:
+                row.pop(rng.choice([i for i in range(width) if i not in secret_columns]))
+            lines.append(line(row))
+            if d != "|" and rng.random() < .08:
+                lines.append(rng.choice(["", "Total"]))
+        end = "\n" if d == "|" else end
+        before = [rng.choice(above) for _ in range(rng.randrange(4))] + (["ligne"] * 6 + [""] if d != "," and n % 2 else [])
+        text = end.join(before + lines)
+        masked = Vault().mask(text, table_spans(text, rng.choice(["full", "dev"]), []), "file")
+        assert not [v for v in values if v in masked], (text, masked)
 
 
 def test_a_column_of_names_is_recognised_by_the_names_in_it():

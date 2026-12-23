@@ -210,15 +210,17 @@ def spread(text: str, spans: list[Span], known: list[tuple[str, str]]) -> list[S
     known: values already recognised in other texts of the session.
     """
     own = merge(spans)
-    values = {}
+    values, on_one_line = {}, {}
     for kind, value in [*known, *((k, text[s:e]) for k, s, e in spans)]:
         value = value.rstrip('\\"')   # as it stands in JSON: hiding the closing quote elsewhere would break that file
-        if _distinctive(kind, value) and not re.search(r"[\r\n]", unescape(value)[0]):
+        if _distinctive(kind, value) and not re.search(r"[\r\n]", value):
             values[value] = kind
+            if not re.search(r"[\r\n]", read := unescape(value)[0]):
+                on_one_line[read] = kind   # a value may not join two lines of a file that writes them as \n
     more = _occurrences(text, values) if values else []
     if values and _ESCAPE.search(text):
         plain, starts, ends = unescape(text)
-        more += [(k, starts[s], ends[e - 1]) for k, s, e in _occurrences(plain, {unescape(v)[0]: k for v, k in values.items()})]
+        more += [(k, starts[s], ends[e - 1]) for k, s, e in _occurrences(plain, on_one_line)]
     # A repeat may contain what was found here, but not cut into it: a hostile file could plant "last digits; next column"
     # as a value, and the way it then changed this file's masking would tell whether the guess was right.
     begins = [s for _, s, _ in own]
