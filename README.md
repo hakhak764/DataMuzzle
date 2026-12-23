@@ -44,6 +44,28 @@ python demo/playground/redact.py "Call Wei Zhang on 415-555-0132"   # or straigh
 The playground runs the rules layer only, the same detector the gateway uses. It is a local demo page with no authentication:
 do not expose it on the internet.
 
+## Use it inside Claude Code and OpenCode
+
+Your coding agent reads `.env` files, customer CSVs and logs, and sends them to a model provider. The DataMuzzle plugin
+masks keys, passwords and personal data on your machine first, and puts the real values back in the files the agent
+writes. Plain Python 3, no model download, about 80 ms per check.
+
+```bash
+claude plugin install datamuzzle --marketplace hakhak764/DataMuzzle   # Claude Code 2.1.275+
+opencode plugin add github:hakhak764/DataMuzzle                         # OpenCode 2.6+
+```
+
+| what Claude reads in `.env` | what the model receives |
+|---|---|
+| `STRIPE_SECRET_KEY=sk_live_51HxYzAbCdEfGhIjKlMnOp` | `STRIPE_SECRET_KEY=[DM_SECRET_1]` |
+| `PAYOUT_IBAN=TN59 1000 6035 1835 9847 8831` | `PAYOUT_IBAN=[DM_IBAN_1]` |
+| `SUPPORT_PHONE=+216 98 452 117` | `SUPPORT_PHONE=[DM_PHONE_1]` |
+| `CACHE_TTL=1734567890` | `CACHE_TTL=1734567890` |
+
+Other tools already guard coding agents, mostly for English data and secrets. DataMuzzle's edge is Arabic and French text
+and the IDs, phones and IBANs of the Maghreb, Egypt, the Levant and the Gulf. On a set we wrote ourselves (so optimistic)
+it caught 50 of 52 values. Comparison, numbers and limits: [docs/CODING_AGENTS.md](docs/CODING_AGENTS.md).
+
 ## Before and after
 
 Real output of the rules layer (`gateway.pii.redact`), no model involved. All values are invented.
@@ -211,3 +233,5 @@ how they were solved.
   inside a closed commercial product, commercial licensing is available on request from Private AI Lab, the project's maker: open an issue.
 - **Detection rule packs** in [`gateway/rules/`](gateway/rules/) (identifier and phone formats with their checksums): [MIT](gateway/rules/LICENSE),
   so anyone can reuse them freely, in any project.
+- **Coding-agent plugins** in [`integrations/`](integrations/) (Claude Code hooks, OpenCode plugin): [MIT](integrations/LICENSE).
+  They call the AGPL detector; running them on your own machine puts no obligation on you.

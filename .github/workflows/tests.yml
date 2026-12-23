@@ -23,6 +23,10 @@ jobs:
           python bench/run_bench.py bench/arabic_pii_v1.txt | tee v1.txt
           grep -q "LEAK RATE: 0/45" v1.txt
           python bench/run_router_bench.py
+      - name: Coding-agent plugins (Claude Code / OpenCode) must keep their catch rate and stay quiet on code
+        run: |
+          python bench/run_agent_bench.py | tee agent.txt
+          grep -q "CAUGHT: 50/52" agent.txt && grep -q "CLEAN LINES FLAGGED: 0/8" agent.txt
       - name: Attack replay (invented data only; fails if a known attack gets through or the detector gets slow)
         run: python bench/attack_replay.py | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Proof demo (fails if anything sensitive would leave, or tampering goes unnoticed)
@@ -31,3 +35,18 @@ jobs:
         with:
           name: proof-report
           path: demo/out/proof_report.md
+
+  opencode-plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+      - name: OpenCode plugin tests (no dependency install; the end-to-end test calls the Python rules with plain python3)
+        run: node --experimental-strip-types --test integrations/opencode/*.test.ts

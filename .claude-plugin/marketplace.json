@@ -1,0 +1,14 @@
+{
+  "name": "datamuzzle",
+  "description": "DataMuzzle: a local privacy guard for coding agents, built for Arabic, French and English data.",
+  "owner": {
+    "name": "hakhak764"
+  },
+  "plugins": [
+    {
+      "name": "datamuzzle",
+      "source": "./",
+      "description": "Mask secrets and personal data before Claude sees them; real values restored in what Claude writes."
+    }
+  ]
+}

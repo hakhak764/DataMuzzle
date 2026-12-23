@@ -1,0 +1,18 @@
+{
+  "name": "datamuzzle",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenCode plugin: mask secrets and personal data before the model sees them, restore them in what the agent writes. The detector is DataMuzzle's Python rules layer.",
+  "license": "AGPL-3.0-only AND MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/hakhak764/DataMuzzle.git" },
+  "keywords": ["opencode-plugin", "privacy", "pii", "secrets", "redaction", "arabic"],
+  "exports": {
+    "./server": "./integrations/opencode/server.ts"
+  },
+  "files": ["integrations", "gateway"],
+  "scripts": {
+    "test": "node --experimental-strip-types --test integrations/opencode/*.test.ts"
+  },
+  "engines": { "node": ">=22.6" }
+}

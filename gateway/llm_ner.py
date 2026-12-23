@@ -1,8 +1,10 @@
 """Context-aware PER/LOC detection with the private local model (Ollama). Nothing leaves the machine."""
 import json
 import os
+from typing import TYPE_CHECKING
 
-import httpx
+if TYPE_CHECKING:   # httpx is imported where it is used, so the rules layer (and the coding-agent hooks) run on plain Python
+    import httpx
 
 from . import local_llm
 
@@ -34,11 +36,13 @@ Message: please call Hiba at the Marina office in Dubai
 Message: """
 
 
-def llm_entities(text: str, client: httpx.Client | None = None) -> list[tuple[str, int, int]]:
+def llm_entities(text: str, client: "httpx.Client | None" = None) -> list[tuple[str, int, int]]:
     """Return (type, start, end) spans found by the local model. Raises on model/transport errors."""
     url, headers, payload = local_llm.build(NER_MODEL, PROMPT + text, json_mode=True, temperature=0)
     own = client is None
-    client = client or httpx.Client(timeout=120)
+    if client is None:
+        import httpx
+        client = httpx.Client(timeout=120)
     try:
         r = client.post(url, json=payload, headers=headers)
         r.raise_for_status()

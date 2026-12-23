@@ -46,6 +46,22 @@ python demo/playground/redact.py "Appelez Karim Haddad au +216 22 345 678"   # o
 La page de démo n'utilise que la couche de règles, le même détecteur que la passerelle. C'est une page locale sans
 authentification : ne l'exposez pas sur Internet.
 
+## Dans Claude Code et OpenCode
+
+Votre agent de code lit des fichiers `.env`, des CSV clients et des logs, et les envoie à un fournisseur de modèle. Le
+plugin DataMuzzle masque les clés, mots de passe et données personnelles sur votre machine d'abord, puis remet les vraies
+valeurs dans les fichiers que l'agent écrit. Python 3 seul, aucun modèle à télécharger, environ 80 ms par vérification.
+
+```bash
+claude plugin install datamuzzle --marketplace hakhak764/DataMuzzle   # Claude Code 2.1.275+
+opencode plugin add github:hakhak764/DataMuzzle                         # OpenCode 2.6+
+```
+
+D'autres outils protègent déjà les agents de code, surtout pour des données en anglais et des secrets. L'avantage de
+DataMuzzle : le texte arabe et français, et les identifiants, téléphones et IBAN du Maghreb, d'Égypte, du Levant et du
+Golfe. Sur un jeu que nous avons écrit nous-mêmes (donc optimiste), il a attrapé 50 valeurs sur 52. Comparaison,
+chiffres et limites (en anglais) : [docs/CODING_AGENTS.md](docs/CODING_AGENTS.md).
+
 ## Avant et après
 
 Sortie réelle de la couche de règles (`gateway.pii.redact`), sans modèle. Toutes les valeurs sont inventées.
@@ -189,3 +205,5 @@ Construit étape par étape pendant mon apprentissage du DevOps et de la cybers�
   commerciale est possible sur demande auprès de Private AI Lab, qui développe le projet (ouvrez une issue).
 - **Packs de règles de détection** dans [`gateway/rules/`](gateway/rules/) (formats d'identifiants et de téléphones, avec leurs
   sommes de contrôle) : [MIT](gateway/rules/LICENSE), réutilisables librement dans tout projet.
+- **Plugins pour agents de code** dans [`integrations/`](integrations/) (hooks Claude Code, plugin OpenCode) : [MIT](integrations/LICENSE).
+  Ils appellent le détecteur AGPL ; les utiliser sur votre machine ne vous impose rien.

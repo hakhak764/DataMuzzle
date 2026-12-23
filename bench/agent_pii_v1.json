@@ -1,0 +1,180 @@
+{
+ "rows": [
+  {
+   "group": "maghreb",
+   "text": "Bonjour, je suis Mehdi Trabelsi, CIN 08452196, mon numéro 98 452 117, RIB 10006035183598478831.",
+   "gold": [
+    "Mehdi Trabelsi",
+    "08452196",
+    "98 452 117",
+    "10006035183598478831"
+   ]
+  },
+  {
+   "group": "maghreb",
+   "text": "الرجاء تحويل المبلغ إلى الحساب TN59 1000 6035 1835 9847 8831 باسم سامي الجريدي، رقم الهاتف 22 145 789.",
+   "gold": [
+    "TN59 1000 6035 1835 9847 8831",
+    "سامي الجريدي",
+    "22 145 789"
+   ]
+  },
+  {
+   "group": "maghreb",
+   "text": "Client marocain: Nadia Benjelloun, CIN BE123456, tél 06 12 34 56 78, IBAN MA64011519000001205000534921.",
+   "gold": [
+    "Nadia Benjelloun",
+    "BE123456",
+    "06 12 34 56 78",
+    "MA64011519000001205000534921"
+   ]
+  },
+  {
+   "group": "maghreb",
+   "text": "Contact Alger: +213 551 23 45 67, demander Karim Belkacem.",
+   "gold": [
+    "+213 551 23 45 67",
+    "Karim Belkacem"
+   ]
+  },
+  {
+   "group": "maghreb",
+   "text": "العميل الليبي خالد المصراتي، الرقم الوطني 119880123456، هاتف 091-2345678، حساب LY83002048000020100120361.",
+   "gold": [
+    "خالد المصراتي",
+    "119880123456",
+    "091-2345678",
+    "LY83002048000020100120361"
+   ]
+  },
+  {
+   "group": "egypt_levant",
+   "text": "الرقم القومي للعميلة منى عبد الرحمن هو 29001011234567 وموبايلها 01012345678.",
+   "gold": [
+    "منى عبد الرحمن",
+    "29001011234567",
+    "01012345678"
+   ]
+  },
+  {
+   "group": "egypt_levant",
+   "text": "Please wire to LB800999000000010012345678 for Rami Haddad (+961 3 123 456).",
+   "gold": [
+    "LB800999000000010012345678",
+    "Rami Haddad",
+    "+961 3 123 456"
+   ]
+  },
+  {
+   "group": "egypt_levant",
+   "text": "Egyptian IBAN EG310001000100000000000000992, contact +962 79 123 4567 in Amman.",
+   "gold": [
+    "EG310001000100000000000000992",
+    "+962 79 123 4567"
+   ]
+  },
+  {
+   "group": "gulf",
+   "text": "أنا عبدالله القحطاني، رقم الهوية 1012345672، جوالي 0551234567، الآيبان SA03 8000 0000 6080 1016 7519.",
+   "gold": [
+    "عبدالله القحطاني",
+    "1012345672",
+    "0551234567",
+    "SA03 8000 0000 6080 1016 7519"
+   ]
+  },
+  {
+   "group": "gulf",
+   "text": "Emirates ID 784-1990-1234567-6, mobile +971 50 123 4567, IBAN AE940260001015555555555.",
+   "gold": [
+    "784-1990-1234567-6",
+    "+971 50 123 4567",
+    "AE940260001015555555555"
+   ]
+  },
+  {
+   "group": "gulf",
+   "text": "QID 28763401234, Qatar IBAN QA54QNBA000000000000693123456, ask for Fatima Al-Thani.",
+   "gold": [
+    "28763401234",
+    "QA54QNBA000000000000693123456",
+    "Fatima Al-Thani"
+   ]
+  },
+  {
+   "group": "french",
+   "text": "Patient: Leïla Mansouri, NIR 2 87 03 75 115 042 18, IBAN FR1420041010050500013M02606, tél 06 71 23 45 89.",
+   "gold": [
+    "Leïla Mansouri",
+    "2 87 03 75 115 042 18",
+    "FR1420041010050500013M02606",
+    "06 71 23 45 89"
+   ]
+  },
+  {
+   "group": "english",
+   "text": "Call Wei Zhang on 415-555-0132 or email wei.zhang@acme-corp.io, SSN 536-22-8714.",
+   "gold": [
+    "Wei Zhang",
+    "415-555-0132",
+    "wei.zhang@acme-corp.io",
+    "536-22-8714"
+   ]
+  },
+  {
+   "group": "english",
+   "text": "Card 4539 1488 0343 6467 exp 04/29, billing for John Carter.",
+   "gold": [
+    "4539 1488 0343 6467",
+    "John Carter"
+   ]
+  },
+  {
+   "group": "secrets",
+   "text": "ANTHROPIC_API_KEY=sk-ant-api03-qNKiyPFRNePa6FrLpnWFK6LFAR8jpRj8JzYaT2ek\nGITHUB_TOKEN=ghp_ZNcu0b36sFPX97zW19CAX2MDi7ygciGorUC0",
+   "gold": [
+    "sk-ant-api03-qNKiyPFRNePa6FrLpnWFK6LFAR8jpRj8JzYaT2ek",
+    "ghp_ZNcu0b36sFPX97zW19CAX2MDi7ygciGorUC0"
+   ]
+  },
+  {
+   "group": "secrets",
+   "text": "aws_access_key_id = AKIAT2YW2OVBRKUGNRSH\nDB_PASSWORD=Tunis2026!xK",
+   "gold": [
+    "AKIAT2YW2OVBRKUGNRSH",
+    "Tunis2026!xK"
+   ]
+  },
+  {
+   "group": "secrets",
+   "text": "DATABASE_URL=postgres://app:Qz8vLm3pRw@db.internal:5432/prod",
+   "gold": [
+    "Qz8vLm3pRw"
+   ]
+  },
+  {
+   "group": "secrets",
+   "text": "mot de passe du serveur : Soleil#2026 (ne pas partager)",
+   "gold": [
+    "Soleil#2026"
+   ]
+  },
+  {
+   "group": "secrets",
+   "text": "كلمة المرور: Zx9#mKq2Lp للنظام الداخلي",
+   "gold": [
+    "Zx9#mKq2Lp"
+   ]
+  }
+ ],
+ "clean": [
+  "def handler(event, ctx):\n    ts = 1734567890\n    return {'status': 200, 'items': list(range(10))}",
+  "commit 4f2a9c1 Merge pull request #48 from feature/readme\nDate: 2026-12-22 14:03:11 +0100",
+  "-rw-r--r-- 1 root root 12345678 Dec 22 14:03 dump.sql\n-rw-r--r-- 1 root root 20480 Dec 22 14:03 app.log",
+  "    \"integrity\": \"sha512-Kq5sNclPz7QV2+lfQIqk2uMhZQXNRe5Ba7Sb3x0kqTL0p5n1kFQ3Q==\",\n    \"version\": \"4.17.21\"",
+  "Tests: 266 passed, 0 failed in 12.34s (pid 48213, port 8080)",
+  "for i in range(20240101, 20241231): process(i)",
+  "يعمل الخادم على المنفذ 8000 والإصدار 2.6.7 مستقر.",
+  "Le serveur écoute sur le port 5432 depuis le 12/03/2026."
+ ]
+}
