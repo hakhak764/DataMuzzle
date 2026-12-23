@@ -108,10 +108,12 @@ hidden in a CV or an email, would be enough. So:
 - **You confirm each time.** The app shows a question with the number of values and the file name. The question goes to you, not to
   the model, and what is written is exactly what you were asked about. If the app cannot ask, nothing is written.
 - **A real value is not written into a link.** One click would send the value to that site. The finished text is checked, not the
-  request, for web, file, mail and message addresses, `www.`, bare domains and IP addresses with a path, Windows shares, and the places
-  where Markdown and web pages keep a link, also when it is spelled in codes (`&#58;`). The check prefers a false alarm: a CSV with a web
-  address right before a hidden value (`https://site.tn;[DM_...]`) or a webhook address in a `.env` file is refused. Known database and
-  mail server addresses (`postgres://...`) are written; some apps show the end of one as a mail address.
+  request, for web, file, mail and chat addresses, `www.`, bare domains and IP addresses with a path, Windows shares, and the places
+  where Markdown, web pages, reStructuredText and wikis keep a link, also when it is spelled in codes (`&#58;`). The check prefers a
+  false alarm: a CSV with a web address right before a hidden value (`https://site.tn;[DM_...]`) or a webhook address in a `.env` file is
+  refused. It does not cover everything: known database and mail server addresses (`postgres://...`) are written, and some apps show the
+  end of one as a mail address; in JSON a quote ends the address, although some Markdown viewers read on; and a program or a macro in
+  the text (JavaScript, LaTeX `\def`, Typst) can put an address together that the check does not see. Do not run a restored file.
 - Placeholders hold five random letters, drawn when the server starts. A document cannot contain one that works, and one from
   yesterday's file is never turned into somebody else's data. It also means that values can be put back **only until the app stops the
   server**: an old masked file cannot be restored.
@@ -156,11 +158,12 @@ settings. If either is set but cannot be used, every check fails with an error; 
   and 26% in Arabic: see [BENCHMARK.md](../BENCHMARK.md). Read a masked copy before you share it.
 - **It also masks too much.** With the default profile, 4 of the 8 clean lines of that set (code, logs) had a false alarm; with
   `--profile dev`, none. The default prefers a false alarm to a leak.
-- **A table without titles**, or with titles it does not know, is read like any text: a password, a passport or a Moroccan CIN alone in a
-  cell is missed. The same goes for columns lined up with spaces (the output of pandas or SQLite), HTML tables, SQL `INSERT` lines, and
-  titles with a space after each comma (`name, password`) further down than the fifth line, where they are more often a sentence. Under a
-  title such as "password", "CIN" or "passport" every doubt is settled by masking, so harmless cells can be hidden too: in a table with
-  uneven rows, or in a list of settings that has "password" in its first lines.
+- **A table without titles**, or with titles it does not know, is read like any text: a password, a passport or a Moroccan CIN alone in
+  a cell is missed. The same goes for columns lined up with spaces (the output of pandas or SQLite), HTML, MediaWiki and LaTeX tables,
+  SQL `INSERT` lines, a value of several words beside its label (`password | three plain words`), and titles with a space after each
+  comma (`name, password`) further down than the fifth line, where they are more often a sentence. Under a title such as "password",
+  "CIN" or "passport" every doubt is settled by masking, so harmless cells can be hidden too: in a table with uneven rows, or in a list
+  of settings that has "password" in its first lines.
 - **A repeated value** is hidden wherever it stands when it is distinctive: a name of two words or more, or six characters with a digit.
   A password such as "sunshine" or a first name is hidden where a label or a title shows what it is, and not elsewhere.
 - **A bare number in JSON** (`"phone": 98452117`) becomes a placeholder without quotes, so that copy is no longer valid JSON.
@@ -170,7 +173,7 @@ settings. If either is set but cannot be used, every check fails with an error; 
 - **Real values live in the server's memory** until the app stops it. They are not written to disk, except in a restored file.
 - On **Windows** the file system has no owner-only mode as on Linux and macOS: a new file gets the folder's permissions.
 
-**What was tested:** about 390 automated tests on Linux (also Alpine), macOS and Windows with the official Python client, over both versions
+**What was tested:** about 520 automated tests on Linux (also Alpine), macOS and Windows with the official Python client, over both versions
 of the protocol, among them 2,000 random tables; by hand, more random tables and texts, tens of thousands of link shapes compared with
 what the converter pandoc turns into links, the official MCP Inspector (a different, TypeScript client), and Claude Code 2.1.357, which connects, lists the six tools
 and says that it can show the confirmation question. **Not tested:** a full conversation in which a live model chooses the tools, and
