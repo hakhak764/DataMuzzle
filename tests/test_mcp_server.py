@@ -794,7 +794,24 @@ def test_a_column_title_labels_the_whole_column(profile, table, hidden_cells, vi
     ("a\nb\nc\nd\ne\nf\nlogin,password\nx,tournesol\n", ["tournesol"]),
     ("a\nb\nc\nd\ne\nf\n│ login │ password │\n├───┼───┤\n│ a │ tournesol │\n", ["tournesol"]),
     ("user,password (change it at the first login, ask IT)\na,tournesol\n", ["tournesol"]), ("[user],[password]\na,tournesol\n", ["tournesol"]),
-    ("CIN / Passport;Nom // Prenom\nAB12345;x\n", ["AB12345"])])
+    ("CIN / Passport;Nom // Prenom\nAB12345;x\n", ["AB12345"]),
+    # found by the independent review: a title beside it that looks like code, bold or long titles, one title only
+    *((f"{odd};Mot de passe;Ville\nx;tournesol;Tunis\ny;melon;Sfax\n", ["tournesol", "melon"])
+      for odd in ("**Nom**", "*Nom", "case id", "return code", "f(x)")),
+    ("| **Nom** | **Mot de passe** |\n|---|---|\n| Ada | tournesol |\n", ["tournesol"]),
+    *((f"a\nb\nc\nd\ne\nf\n\nVille;{title}\nTunis;BK445566\nSfax;BK445567\n", ["BK445566", "BK445567"]) for title in (
+        "Numéro de passeport", "N° de la carte d'identité", "Numéro de la carte d'identité nationale du client", "clé API", "PIN code",
+        "رقم بطاقة التعريف الوطنية أو جواز السفر للعميل", "N° CIN / Passeport / Carte de séjour du titulaire", "`password`", "motdepasse", "cvv")),
+    ("Mot de passe;\ntournesol;12\nmelon;13\n", ["tournesol", "melon"]), (",password\n,tournesol\n", ["tournesol"]),
+    ("password\ntournesol\nmelon\n", ["tournesol", "melon"]), ("mot de passe\r\n\r\ntournesol\r\n", ["tournesol"]),
+    # the empty cells at the end left out, many rows of another width, a quotation mark that is never closed
+    ("password;note;x\ntournesol\nmelon;a\ncerise;;\n", ["tournesol", "melon", "cerise"]),
+    ("password;note\ntournesol\n\nmon tournesol jaune;\n", ["tournesol", "jaune"]),
+    ("login;password\na;tulipe\n\n" + "".join(f"{i};melon{i};x;y\n" for i in range(9)), ["tulipe", "melon0", "melon8"]),
+    ("nom؛كلمة السر\nس؛tournesol\n", ["tournesol"]), ("nom،كلمة السر\nس،tournesol\n", ["tournesol"]), ("nom┃password\na┃tournesol\n", ["tournesol"]),
+    # a label with its value beside it, a password of signs only
+    ("Fiche\n\nChamp | Valeur\nMot de passe | tournesol\n", ["tournesol"]), ("| CIN | BK445566 |\n", ["BK445566"]),
+    ("login;password\na;!!??\n", ["!!??"])])
 def test_no_cell_of_a_sensitive_column_is_missed(profile, table, hidden_cells):
     masked = Vault().mask(table, find(table, profile), "file")
     assert not [c for c in hidden_cells if c in masked], masked
@@ -812,7 +829,10 @@ def test_no_cell_of_a_sensitive_column_is_missed(profile, table, hidden_cells):
     "It finds phones, passwords, names.\n\nNothing is sent, stored or logged.\n",
     "name,price\nChair,20\nTable,90\n", "id;date;montant;statut\n1;2026-12-01;1200.50;payé\n2;2026-12-05;300;en retard\n",
     "compte;libellé;débit\n411000;Clients;1200\n512000;Banque;300\n", "host,ip address,port\nweb1,10.0.0.1,80\n",
-    "Bonjour, mon mot de passe, je ne le donne jamais\nMerci\nA demain, donc\n", "phone, tablet\n"])
+    "Bonjour, mon mot de passe, je ne le donne jamais\nMerci\nA demain, donc\n", "phone, tablet\n",
+    "2026-12-23 10:00:01,100 INFO Token refreshed\n2026-12-23 10:00:02,200 INFO Done\n", "Ref;Objet\n1;Mot de passe oublié\n2;Facture\n",
+    "#define TOKEN, x\n#define y, z\n", "def f(\n    password,\n    username,\n    host,\n):\n", "a\nb\nc\nd\ne\nf\n| password | string |\n| login | admin |\n",
+    "Dear team,\nplease rotate the password, thanks.\nBest, Ada\n"])
 def test_ordinary_tables_and_prose_stay_readable(text):
     assert table_spans(text, "full", worker.find(text, "full", [])) == []
 
@@ -820,8 +840,10 @@ def test_ordinary_tables_and_prose_stay_readable(text):
 def test_random_tables_never_show_a_sensitive_column():
     """Titles, cells, quotes, empty lines, rows with a cell too many or too few, and lines above the table, mixed at random."""
     rng = random.Random(11)
-    sensitive = ["password", "Mot de passe", "N° CIN", "passport_number", "رقم الجواز", "userPassword", "Token", "IBAN", "كلمة السر"]
-    others = ["Nom", "Client", "Tél (+216)", "Montant [DT]", "Heure (HH:MM)", "id", "login", "E-mail", "Notes", "2025", "Room 101", "Type"]
+    sensitive = ["password", "**Mot de passe**", "N° CIN", "passport_number", "رقم الجواز", "userPassword", "Token", "IBAN", "كلمة السر",
+                 "Numéro de la carte d'identité nationale du client", "N° CIN / Passeport / Carte de séjour du titulaire", "case password"]
+    others = ["Nom", "Client", "Tél (+216)", "Montant [DT]", "Heure (HH:MM)", "id", "login", "E-mail", "Notes", "2025", "Room 101", "Type",
+              "", "case id", "*Ville", "**Prénom**", "Remarques du service commercial sur le dossier"]
     cells = ["contact", "client", "mobile", "email", "Sfax", "12", "2026-12-01", "08:30", "Ada Obi", "", "N/A", "450,5", "token", "phone",
              "https://x.tn/a", "un deux trois quatre cinq six sept huit neuf dix"]
     above = ["Export du 12 mars", "Liste des clients;;;", "Agence;Nabeul", "Client;ACME", "Rapport, version 2, final", "Bonjour,"]
@@ -854,6 +876,18 @@ def test_random_tables_never_show_a_sensitive_column():
         masked = Vault().mask(text, worker.merge(table_spans(text, rng.choice(["full", "dev"]), [])), "file")
         assert not [v for v in values if v in masked], (text, masked)
         assert masked.count("\n") == text.count("\n") and (d in ",;" or masked.count(d) == text.count(d)), (text, masked)
+
+
+def test_a_quotation_mark_never_closed_does_not_hide_the_rows_after_it():
+    table = 'nom;password;x\n24" pouces;tulipe;1\nb;melon;"24 pouces\nc;cerise;2\nd;kiwi;ecran 24"\ne;figue;3\n'
+    masked = Vault().mask(table, find(table), "file")
+    assert not [v for v in ("tulipe", "melon", "cerise", "kiwi", "figue") if v in masked], masked
+
+
+def test_a_table_too_big_to_check_is_refused_and_not_called_clean(folder):
+    (folder / "wide.csv").write_text("password" + ";b" * 5_000 + "\n" + "password;x\n" * 1_000)
+    with pytest.raises(ValueError):
+        table_spans((folder / "wide.csv").read_text(), "full", [])
 
 
 def test_a_column_of_names_is_recognised_by_the_names_in_it():

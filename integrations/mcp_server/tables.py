@@ -3,12 +3,12 @@
 The detector needs a label to recognise a password, a passport or a Moroccan CIN, and reads it beside the value. In
 "user,password" it sees none, so this module masks whole columns whose title says what they hold.
 
-A table has at least two columns. Those with tabs or semicolons, and Markdown and psql tables, are found anywhere. Titles
-separated by commas or bare "|" count in the first five lines only, because further down they are more often prose or code;
-with commas, a line such as "login,password" (no space after the comma) counts anywhere.
+Those with tabs or semicolons, and Markdown and psql tables, are found anywhere. Titles separated by commas or bare "|"
+count in the first five lines only, because further down they are more often prose or code; with commas, a line such as
+"login,password" (no space after the comma) counts anywhere.
 
-Rule for every doubt here: when a title says exactly "password", "CIN" or "passport", mask. The checks that keep ordinary
-text readable apply to the other titles only.
+Rule for every doubt here: when a title says "password", "CIN" or "passport", mask. The checks that keep ordinary text
+readable apply to the other titles, and to lines that look like code or a sentence.
 """
 import re
 import unicodedata
@@ -26,14 +26,17 @@ _FOLD = str.maketrans("أإآٱىة", "اااايه", "ـ" + "".join(map(chr, ra
 
 _TITLES = {   # the first match wins; titles go through _plain() first
     "EMAIL": r"e ?mails?|courriels?|(?:ال)?بريد(?: الإلكتروني| الالكتروني)?",
-    "SECRET": r"pass ?words?|passwd|pwd|^pass$|passcode|mots? de passe|mdp|secrets?(?: key)?|api ?keys?|(?:access|auth|api) tokens?|token|pin(?: code)?|"
-              r"كلم(?:ة|ات) (?:ال)?(?:مرور|سر)|الرقم السري",
-    "CARD": r"card (?:number|no|n)|credit card|num[ée]ro de carte|carte bancaire|رقم البطاقة البنكية",
-    "ACCOUNT": r"iban|rib|account (?:number|no|n)|bank account|(?:num[ée]ro|n) de compte|compte bancaire|رقم الحساب|(?:ال)?آيبان",
-    "PASSPORT": r"pass ?ports?|passeports?|pasaporte|(?:رقم )?(?:ال)?جواز(?: السفر| سفر)?",
-    "NATID": r"c ?i ?n|c ?n ?i|cnie|ب ?ت ?و|nin|nir|ssn|qid|cpr|iqama|civil id|emirates id|national (?:id|number)|id (?:card )?(?:number|no)|"
-             r"identity (?:number|card)|carte (?:nationale|d identit[ée])|num[ée]ro d identit[ée]|(?:رقم )?(?:ال)?هوية(?: الوطنية)?|"
-             r"الرقم (?:الوطني|القومي|المدني|الشخصي)|(?:رقم )?بطاقة التعريف(?: الوطنية)?|رقم (?:البطاقة|الإقامة)",
+    "SECRET": r"pass ?words?|passwd|pwd|user ?pass|^pass$|pass ?(?:code|phrase)s?|mots?(?: de)? ?passe|mot ?de ?passe|mdp|secrets?(?: ?key)?|"
+              r"(?:api|access|private) ?keys?|(?:access|auth|api) ?tokens?|token|pin(?: code)?|code (?:pin|secret)|cl[ée]s? (?:api|secr[èe]tes?)|"
+              r"كلم(?:ة|ات) (?:ال)?(?:مرور|سر)|الرقم السري|(?:ال)?باس ?وورد|(?:ال)?باسورد|contrase[ñn]a|senha|passwort|kennwort|[şs]ifre|"
+              r"wachtwoord|пароль|密码|密碼|パスワード",
+    "CARD": r"card ?(?:number|no|n)|credit card|(?:num[ée]ro|n) (?:de |de la )?carte|carte bancaire|cvv2?|cvc|رقم البطاقة البنكية",
+    "ACCOUNT": r"iban|rib|account ?(?:number|no|n)|bank account|(?:num[ée]ro|n) (?:de |du )?compte|compte bancaire|رقم الحساب|(?:ال)?آيبان",
+    "PASSPORT": r"pass ?ports?(?: ?(?:number|no|num))?|passeports?|pasaporte|(?:رقم )?(?:ال)?جواز(?: السفر| سفر)?",
+    "NATID": r"c ?i ?n|c ?n ?i|cnie|ب ?ت ?و|nin|nir|ssn|qid|cpr|iqama|civil id|emirates id|national ?(?:id|number)|id (?:card )?(?:number|no)|"
+             r"social security(?: number)?|s[ée]curit[ée] sociale|dni|curp|cpf|identity (?:number|card)|carte (?:nationale|d identit[ée]|de s[ée]jour)|"
+             r"pi[èe]ces? d identit[ée]|num[ée]ro d identit[ée]|(?:رقم )?(?:ال)?هوية(?: الوطنية)?|"
+             r"الرقم (?:الوطني|القومي|المدني|الشخصي)|(?:رقم )?بطاقة (?:ال)?تعريف(?: الوطنية)?|رقم (?:البطاقة|الإقامة)",
     "TAXID": r"matricule fiscale?|tax (?:id|number)|المعرف الجبائي",
     "PHONE": r"(?:tele)?phones?|t[ée]l(?:[ée]phones?)?|mobiles?|^portable$|gsm|^cell$|cell (?:number|no)|whats ?app|fax|contact (?:number|no)|"
              r"(?:رقم )?(?:ال)?(?:هاتف|جوال|محمول)|موبايل",
@@ -60,16 +63,28 @@ _NO_VALUE = {"n a", "na", "null", "none", "nan", "true", "false", "yes", "no", "
 # = { } [, a comment, a call, or an opened bracket that is not closed in the same cell.
 _NOT_TITLES = re.compile(r"\d{4}-\d\d-\d\d|(?<!\d)(?!(?:19|20)\d\d(?!\d))\d{3}|:[ ]*\w|[\"']\s*:|[={}\[]|//|/\*|\*/|"
                          r"\w\([)\"']|\([^)]*\Z")
-_CODE = re.compile(r"[ \t]*(?:#[ \t]*define|//|/?\*|case)\b|[ \t]*(?://|/?\*)|from[ \t]+[\w.]+[ \t]+import\b")
-_ENDS_LIKE_CODE = re.compile(r";[ \t]*(?://.*|/\*.*)?\Z")
-# Titles that leave no doubt, with or without a word such as "number" or "client" beside them.
-_SURE = "|".join(_TITLES[kind].pattern for kind in ("SECRET", "PASSPORT", "NATID", "CARD", "ACCOUNT", "TAXID"))
-_SMALL = r"(?:n|no|num|num[ée]ro|number|رقم|user|login|client|customer|the|le|la|ou|or|et|and|hash|value|\d+)"
-_CERTAIN = re.compile(rf"(?:{_SMALL} ){{0,2}}(?:{_SURE})(?: (?:{_SMALL}|{_SURE})){{0,3}}")
+_CODE = re.compile(r"[ \t]*(?:#[ \t]*(?:define|undef|include)\b|//|/\*|from[ \t]+[\w.]+[ \t]+import\b|"
+                   r"\[?\d{4}-\d\d-\d\d[ T]\d\d:\d\d)|.*(?:[{}]|=.*=|;[ \t]*(?://.*|/\*.*)\Z)", re.S)
+_ENDS_LIKE_CODE = re.compile(r";[ \t]*\Z")
+_STATEMENT = re.compile(r"[ \t]*(?:case\b[^\t;,]*:|return\b|\*[ \t/])|.*(?:\w\(\w*[^)]*\Z|\w{2,}\(\)|\w{2,}\.\w{2,}\()", re.S)
+# Titles that leave no doubt: these kinds, with or without words such as "number" or "client" beside them.
+_SURE_KINDS = ("SECRET", "PASSPORT", "NATID", "CARD", "ACCOUNT", "TAXID")
+_SURE = "|".join(_TITLES[kind].pattern for kind in _SURE_KINDS)
+_SMALL = (r"(?:n|no|nr|num|num[ée]ro|number|رقم|user|login|client|customer|the|le|la|les|l|de|du|des|d|of|your|votre|ou|or|et|and|/|hash|value|"
+          r"new|old|nouveau|ancien|\d+)")
+_CERTAIN = re.compile(rf"(?:{_SMALL} ){{0,4}}(?:{_SURE})(?: (?:{_SMALL}|{_SURE})){{0,5}}")
+_EVENT = re.compile(r"oubli|perdu|vol[ée]|forg[eo]t|lost|stolen|reset|r[ée]init|chang|expir|bloqu|locked|probl|demande|request|renouvel|renew|"
+                    r"نسي|ضياع|ضاع|تجديد|تغيير")
+# "password | string", "login | admin": what stands beside a label and is no value.
+_NOT_BESIDE = re.compile(r"(?i)(?:string|str|text|varchar|char|int|integer|number|bool|boolean|object|uuid|date|undefined|null|none|required|optional|"
+                         r"description|value|valeur|type|name|nom|notes?|login|user|username|utilisateur|url|site|web ?site|statut|status|role|plan|"
+                         r"service|application|ville|city|folder|title|comments?|remarques?)")
 _ANY = re.compile("|".join(re.sub(r"\(\?<?!(?!\\w)[^)]*\)|[$^]", "", rx.pattern) for rx in (*_TITLES.values(), _MAYBE_NAME)))
 # The line under the titles in Markdown, org-mode, psql and MySQL.
 _SEPARATOR = re.compile(r"[ \t>]*[|+]?(?:[ \t]*:?[\-=]+:?[ \t]*[|+])+(?:[ \t]*:?[\-=]+:?)?[ \t]*")
 _LINE = re.compile(r"[^\r\n]+")
+_SAME = str.maketrans("┃┆║،؛；，｜", "│││,;;,|")   # read as the separator they stand for
+MAX_WORK = 3_000_000   # columns times lines of titles: above this the text is refused, not checked for minutes
 
 
 class Row(NamedTuple):
@@ -84,6 +99,7 @@ class Table:
     kinds: list[str | None]
     widths: set[int]               # how many cells its lines of titles have; more than one when there was a doubt
     ruled: bool                    # Markdown and the like: it ends at an empty line
+    sure: int                      # see _titles
     rows: list[Row] = field(default_factory=list)
 
 
@@ -96,6 +112,7 @@ def _plain(title: str) -> str:
 
 def _bare(title: str) -> str:
     """Without what stands in brackets: "Password (change it at the first login)", "Tél [bureau". "[password]" stays."""
+    title = title.strip("*_`~ ")
     return re.sub(r"\([^)]*\)?|\[[^\]]*\]?", " ", title) if title[:1] not in "([" else title.strip("()[]")
 
 
@@ -111,19 +128,22 @@ def _score(kinds: list[str | None]) -> int:
     return sum(2 - (k == "?") for k in kinds if k)
 
 
-def _rows(text: str, start: int, delimiter: str):
-    """Quoted cells may hold the delimiter and line ends, as in a CSV."""
+def _rows(text: str, start: int, delimiter: str, quotes: bool = True):
+    """quotes: a quoted cell may hold the delimiter and line ends, as in a CSV."""
     d = re.escape(delimiter)
-    cell = re.compile(rf' *"((?:[^"]|"")*+)" *(?=[{d}\r\n]|\Z)|([^{d}\r\n]*)')
+    plain_cell = re.compile(rf"()([^{d}\r\n]*)")
+    cell = re.compile(rf' *"((?:[^"]|"")*+)" *(?=[{d}\r\n]|\Z)|([^{d}\r\n]*)') if quotes else plain_cell
     line_ends = re.compile(r"(?:\r\n|\r|\n)*")
     begin, cells, after_blank, i = start, [], False, start
     while True:
         m = cell.match(text, i)
-        a, b = m.span(1) if m.group(1) is not None else m.span(2)
+        a, b = m.span(1) if quotes and m.group(1) is not None else m.span(2)
         while a < b and text[a].isspace():
             a += 1
         while a < b and text[b - 1].isspace():
             b -= 1
+        if not quotes and b - a > 1 and text[a] == '"' == text[b - 1]:
+            a, b = a + 1, b - 1
         cells.append((a, b))
         i = m.end()
         if i < len(text) and text[i] == delimiter:
@@ -138,28 +158,59 @@ def _rows(text: str, start: int, delimiter: str):
 
 def table_spans(text: str, profile: str, found: list[Span]) -> list[Span]:
     """The cells of every column whose title names personal data or a secret. found: what the detector recognised."""
+    text = text.translate(_SAME)   # one character for one: the positions stay
     start, first, marked = int(text.startswith("\ufeff")), set(), set()
+    lines = 0
     for line in _LINE.finditer(text, start):
-        if len(first) < FIRST_LINES:
+        if (lines := lines + 1) <= FIRST_LINES:
             first.add(line.start())
         if _ANY.search(_plain(line.group())):
             marked.add(line.start())
+    if not marked:
+        return []
     names = sorted(s for kind, s, _ in found if kind == "PER")
-    spans = []
+    spans = _one_column(text, start, lines)
     for delimiter in "\t;│|,":
-        if marked and delimiter in text:
-            for table in _tables(text, list(_rows(text, start, delimiter)), delimiter, first, marked):
+        if delimiter not in text:
+            continue
+        rows = list(_rows(text, start, delimiter))
+        readings = [rows]
+        if any(_LINE.match(text, row.start).end() < row.end for row in rows if row.end > row.start):
+            # A quoted cell over several lines, or a stray quotation mark that swallowed some rows? Mask for both.
+            readings.append(list(_rows(text, start, delimiter, quotes=False)))
+        for rows in readings:
+            tables, pairs = _tables(text, rows, delimiter, first, marked)
+            spans += pairs
+            for table in tables:
                 spans += _columns(text, table, profile, names)
     return spans
 
 
-def _tables(text: str, rows: list[Row], delimiter: str, first: set[int], marked: set[int]) -> list[Table]:
+def _one_column(text: str, start: int, lines: int) -> list[Span]:
+    """A list with a title: "password" on the first line, then one word on every line."""
+    title = _LINE.search(text, start)
+    plain = _plain(_bare(title.group()[:200]))
+    if lines < 2 or not _CERTAIN.fullmatch(plain) or not re.fullmatch(r"(?:[ \t]*[^\s,;|]*[ \t]*[\r\n]*)*+", text[title.end():]):
+        return []
+    return [(_kind(plain), m.start(), m.end()) for m in re.compile(r"\S+").finditer(text, title.end())]
+
+
+def _tables(text: str, rows: list[Row], delimiter: str, first: set[int], marked: set[int]) -> tuple[list[Table], list[Span]]:
     tables: list[Table] = []
-    table, missed, under = None, 0, set()   # under: widths of the lines that look like titles since the last empty line
+    pairs: list[Span] = []
+    table, missed, work, under = None, 0, 0, set()   # under: widths of the lines that look like titles since the last empty line
     for n, row in enumerate(rows):
         width = len(row.cells)
         if delimiter == "|" and _SEPARATOR.fullmatch(text, row.start, row.end):
             continue
+        # "a,b" is a line of a CSV; "a, b" can be a sentence, and "| a | 4,5 |" or "a<tab>4,5" is a row of another table
+        loose = other = False
+        if delimiter == "," and width > 1:
+            line = text[row.start:row.end]
+            other = line.lstrip(" >")[:1] in ("|", "│") or max(line.count("\t"), line.count(";")) >= width - 1
+            loose = other or any(a < b and text[a - 1] == " " for a, b in row.cells[1:])
+        if row.start in marked and width > 1 and not loose:
+            pairs += _pair(text, row)
         if table and table.ruled:
             if not row.after_blank and width > 1:
                 table.rows.append(row)
@@ -168,75 +219,121 @@ def _tables(text: str, rows: list[Row], delimiter: str, first: set[int], marked:
         under = set() if row.after_blank else under
         after = rows[n + 1] if n + 1 < len(rows) else None
         ruled = delimiter == "|" and width > 1 and after is not None and _SEPARATOR.fullmatch(text, after.start, after.end) is not None
-        kinds, certain = None, False
-        if width > 1 and (delimiter in "\t;│" or ruled or row.start in first or
-                          delimiter == "," and not re.search(r",\s|[;|\t]", text[row.start:row.end])) and (
+        kinds, sure = None, 0
+        if width > 1 and (delimiter in "\t;│" or ruled or (row.start in first and not other) or (
+                delimiter == "," and not loose)) and (
                 row.start in marked or _LINE.match(text, row.start).end() < row.end):
-            kinds, certain = _titles(text, rows, n, delimiter, width in under)
-            if delimiter == "," and not certain and row.start not in first:
+            kinds, sure = _titles(text, rows, n, delimiter, width in under, ruled, row.start in first)
+            if delimiter == "," and not sure and row.start not in first:
                 kinds = None
         words = all(a < b for a, b in row.cells) and not any(c.isdigit() for a, b in row.cells for c in text[a:min(b, a + 200)])
         if words:
             under.add(width)
 
         if ruled:   # certainly a new table, sensitive or not
-            table, missed = Table(kinds or [None] * width, {width}, True), 0
+            table, missed = Table(kinds or [None] * width, {width}, True, sure), 0
             tables.append(table)
             continue
         if table and (row.after_blank or missed):
             # An empty line does not end a table: some files have one after every row. Many rows that do not fit do.
-            missed = 0 if width in table.widths else missed + 1
-            table = None if missed > 10 else table
-        if table and kinds and not (words or row.after_blank or row.start in first if certain else
-                                    words and row.after_blank or row.start in first and _score(kinds) > _score(table.kinds)):
+            missed = 0 if any(abs(width - w) <= 1 for w in table.widths) and width > 1 else missed + 1
+            table = None if missed > (3 if delimiter == "," else 10) else table
+        if table and kinds and not (
+                row.after_blank and (words or sure) or row.start in first and (sure or _score(kinds) > _score(table.kinds)) or
+                sure > table.sure or (words and sure == 2)):
             kinds = None   # "email" or "passport" in a cell of an ordinary row
-        if table and width > 1 and not (kinds and certain and row.after_blank and all(kinds)):
-            table.rows.append(row)
+        if table and not (kinds and sure and row.after_blank and all(kinds)):
+            # Some programs leave out the empty cells at the end of a row, so one cell can be a row too.
+            a, b = row.cells[0]
+            if width > 1 or (table.kinds[0] in _SURE_KINDS and b - a <= 60 and (
+                    not re.search(r"\s", text[a:b]) or (table.sure == 2 and not missed and delimiter in "\t;"))):
+                table.rows.append(row)
         if kinds:   # Is it a new line of titles, or a row that looks like one? Mask for both.
             old = table.kinds if table else []
             both = [b or a if a in (None, "?") else a for a, b in zip_longest(kinds, old)]
-            table, missed = Table(both, {width} | (table.widths if table else set()), False), 0
+            missed = 0
+            work += len(both)
+            if work > MAX_WORK:
+                raise ValueError("too many lines of titles")
+            if table and both == old:
+                table.widths.add(width)
+                continue
+            table = Table(both, {width} | (table.widths if table else set()), False, max(sure, table.sure if table else 0))
             tables.append(table)
-    return tables
+    return tables, pairs
 
 
-def _titles(text: str, rows: list[Row], n: int, delimiter: str, under_titles: bool) -> tuple[list[str | None] | None, bool]:
-    """The kind of each column (None: this is not the title line of a table to mask), and whether a title leaves no doubt."""
+def _pair(text: str, row: Row) -> list[Span]:
+    """ "Mot de passe | tournesol": a label with its value beside it, as in a table on its side."""
+    filled = [(a, b) for a, b in row.cells if a < b]
+    if len(filled) != 2 or filled[0][1] - filled[0][0] > 60:
+        return []
+    (a, b), (c, d) = filled
+    label = _plain(_bare(text[a:b]))
+    if not _CERTAIN.fullmatch(label) or re.search(r"[;<>()=]", text[a:b]) or re.search(r"\s", text[c:d]) or _NOT_BESIDE.fullmatch(
+            text[c:d].strip("*_`~ ,;")) or not any(x.isalnum() for x in text[c:d]) or _kind(_plain(_bare(text[c:min(d, c + 200)]))):
+        return []
+    return [(_kind(label), c, d)]
+
+
+def _titles(text: str, rows: list[Row], n: int, delimiter: str, under_titles: bool, ruled: bool,
+            first: bool) -> tuple[list[str | None] | None, int]:
+    """The kind of each column (None: this is not the title line of a table to mask).
+
+    And how sure a title is: 2 when it says "password" or "CIN" and nothing else, 1 when it says so among other words, else 0.
+    """
     row = rows[n]
-    titles = [text[a:b] for a, b in row.cells]
-    if sum(map(bool, titles)) < 2 or _CODE.match(text, row.start, row.end) or any(map(_CODE.match, titles)):
-        return None, False
-    titles = [_bare(title[:200]).strip() for title in titles]
+    line = text[row.start:row.end]
+    if _CODE.match(line) or n + 1 == len(rows):
+        return None, 0
+    raw = [text[a:b] for a, b in row.cells]
+    titles = [_bare(title[:300]).strip() for title in raw]
     plain = [_plain(title) for title in titles]
-    kinds = [_kind(p) if len(title) <= 40 else None for p, title in zip(plain, titles)]
+    kinds = [_kind(p) or _kind(_plain(title[:300])) for p, title in zip(plain, raw)]
     if "pass" in plain and any(p.startswith(("fail", "skip")) for p in plain):   # test results
         kinds[plain.index("pass")] = None
     if not any(kinds):
-        return None, False
-    line = text[row.start:row.end]
-    certain = not re.search(r"[{}]|=.*=", line) and any(
-        k and _CERTAIN.fullmatch(p) and not re.search(r"[;<>()\[\]=]", title) for k, p, title in zip(kinds, plain, titles))
-    if delimiter == "," and not re.search(r",(?! )", line) and (
-            max(len(p.split()) for p in plain) > 4 or re.search(r"[.:;,!?](?: |\Z)", line.replace(", ", " "))):
-        certain = False   # "It finds phones, passwords, names." is a sentence
+        return None, 0
+    sentence = delimiter == "," and {text[a - 1] for a, b in row.cells[1:] if a < b} == {" "} and (
+        max(len(p.split()) for p in plain) > 4 or re.search(r"[.:;!?,](?: |\Z)", line.replace(", ", " ")))
+    if sentence and re.search(r"\w{5}[.:;!?]\Z", line):
+        return None, 0
+    sure = 0
+    for k, p, title in zip(kinds, plain, titles):
+        among_words = len(p.split()) <= 12 and not (delimiter == "," and re.search(r"[.!?:] \w", title))
+        if under_titles and (not first or _EVENT.search(p)):   # a row such as "Ada;Sfax;mot de passe oublié"
+            among_words = False
+        if k in _SURE_KINDS and not sentence and not re.search(r"[;<>()\[\]=]", title):
+            sure = max(sure, 2 if _CERTAIN.fullmatch(p) else int(among_words))
+    if sure == 1 and (_STATEMENT.match(line) or any(map(_STATEMENT.match, titles)) or (delimiter != ";" and _ENDS_LIKE_CODE.search(line))):
+        sure = 0
+    filled = [i for i, title in enumerate(raw) if title]
+    if len(filled) < 2 and not (sure and (ruled or row.cells[0] == (row.start, row.start) or any(
+            a < b for below in rows[n + 1:n + 4] for i, (a, b) in enumerate(below.cells) if i not in filled))):
+        return None, 0   # one title only: fine when the column beside it, numbers perhaps, just has no name
+    if sure == 2 and (ruled or first or delimiter != ","):
+        return kinds, sure
+
     widths = []
     for below in rows[n + 1:n + 21]:
         if len(below.cells) > 1:
-            if below.after_blank and len(below.cells) != len(titles) and not certain:
+            if below.after_blank and len(below.cells) != len(titles) and not sure:
                 break
             widths.append(len(below.cells))
-    if _ENDS_LIKE_CODE.search(line) and not (certain and delimiter == ";"):
-        return None, False
-    if certain or not widths:
-        return (kinds, True) if widths else (None, False)
+    if sure:   # at least a quarter of the lines look like rows of this table
+        next_rows = rows[n + 1:n + 21]
+        alone = kinds[0] in _SURE_KINDS and len(next_rows[0].cells) == 1 and len(text[slice(*next_rows[0].cells[0])].split()) == 1
+        fits = sum(abs(w - len(titles)) <= 1 for w in widths) + alone
+        return (kinds, sure) if fits and 4 * fits >= len(next_rows) else (None, 0)
+    kinds = [k if len(title) <= 40 else None for k, title in zip(kinds, titles)]
     # "1,email" under "id,channel" is a row of that table.
-    if max(map(len, titles)) > 40 or any(map(_NOT_TITLES.search, titles)) or (
-            under_titles and not all(k for k, title in zip(kinds, titles) if title)):
-        return None, False
+    if not widths or not any(kinds) or max(map(len, titles)) > 40 or any(map(_NOT_TITLES.search, titles)) or any(
+            map(_STATEMENT.match, [line, *raw])) or _ENDS_LIKE_CODE.search(line) or (under_titles and not all(k for k, title in zip(kinds, titles) if title)):
+        return None, 0
     # Sentences with commas have lines of every width. A table has few, such as a last line with a total.
     usual, count = Counter(widths).most_common(1)[0]
     fits = (usual == len(titles) or (abs(usual - len(titles)) == 1 and count >= 3)) and len(widths) - count <= max(1, .2 * len(widths))
-    return (kinds if fits else None), False
+    return (kinds if fits else None), 0
 
 
 def _columns(text: str, table: Table, profile: str, names: list[int]) -> list[Span]:
@@ -262,9 +359,14 @@ def _columns(text: str, table: Table, profile: str, names: list[int]) -> list[Sp
     for row in table.rows:
         for i, (a, b) in enumerate(row.cells):
             # In a row with a cell too many or too few, nobody knows where it went wrong: every column it could be counts.
-            shifts = i - len(row.cells) + min(table.widths), i, i - len(row.cells) + max(table.widths)
+            shifts = [i, i - len(row.cells) + min(table.widths), i - len(row.cells) + max(table.widths)] if len(row.cells) > 1 else [i]
             k = following[min(len(kinds), max(0, min(shifts)))]
-            if k <= max(shifts) and k < len(kinds) and any(c.isalnum() for c in text[a:b]) and not (
-                    b - a <= 9 and re.sub(r"[\W_]+", " ", text[a:b]).strip().lower() in _NO_VALUE):
+            if k <= max(shifts) and k < len(kinds) and _is_value(kinds[k], text[a:b]):
                 spans.append((kinds[k], a, b))
     return spans
+
+
+def _is_value(kind: str, cell: str) -> bool:
+    if len(cell) <= 9 and re.sub(r"[\W_]+", " ", cell).strip().lower() in _NO_VALUE:
+        return False
+    return any(c.isalnum() for c in cell) or (kind == "SECRET" and any(c not in " -–—_." for c in cell))   # "!!??" is a password
