@@ -17,8 +17,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 EXT = ROOT / "extension"
 VERSION = "0.1.0"
-CONTENT = ["detector/runtime.js", "detector/detector.js", "detector/table-rules.js", "detector/tables.js", "core/placeholder.js", "core/strings.js", "core/settings.js", "core/vault.js", "core/named.js", "core/reading.js", "core/plan.js",
-           "content/sites.js", "ui/fox.js", "content/editor.js", "content/pill.js", "content/replies.js", "content/files.js", "content/main.js"]
+CONTENT = ["detector/runtime.js", "detector/detector.js", "detector/table-rules.js", "detector/tables.js", "core/placeholder.js", "core/strings.js", "core/settings.js", "core/vault.js", "core/named.js", "core/reading.js", "core/plan.js", "core/document.js",
+           "content/sites.js", "ui/fox.js", "content/editor.js", "content/pill.js", "content/replies.js", "content/documents.js", "content/files.js", "content/main.js"]
 DESCRIPTION = {
     "en": "Hides names, phones, IDs, bank details and keys before your message reaches ChatGPT, Claude, Gemini and more. All on your device.",
     "fr": "Masque noms, téléphones, identités, comptes et clés avant ChatGPT, Claude, Gemini et d'autres. Tout reste sur votre appareil.",
@@ -55,7 +55,7 @@ def manifest(browser: str = "chrome") -> dict:
         "options_ui": {"page": "ui/options.html", "open_in_tab": True},
         "content_scripts": [{"matches": matches, "js": CONTENT, "css": ["content/marks.css"], "run_at": "document_start"},
                             {"matches": matches, "js": ["content/inputs.js"], "run_at": "document_start", "world": "MAIN"}],
-        "web_accessible_resources": [{"resources": ["ui/panel.html"], "matches": origins}],
+        "web_accessible_resources": [{"resources": ["ui/panel.html", "reader/reader.html"], "matches": origins}],
         "content_security_policy": {"extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; "
                                                        "form-action 'none'; base-uri 'none'; object-src 'none'"},
     }

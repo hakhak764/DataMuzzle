@@ -371,4 +371,8 @@ function _isValue(kind, cell) {
 
 DM.tableSpans = tableSpans;
 DM.titleKind = (title) => _kind(_plain(_bare(title)));   // what a title, or the name of a field, says the value is
+DM.isTitle = (cell) => {   // a title, and nothing else in the cell
+  const plain = _plain(_bare(cell));
+  return full(R._CERTAIN, plain) || [...R._TITLES].some(([, rx]) => { rx.lastIndex = 0; return rx.exec(plain)?.[0].length === plain.length; });
+};
 })();

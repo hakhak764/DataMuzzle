@@ -48,10 +48,10 @@ function around(tags, e) {
     if (from >= e.end) return out;
   }
 }
-/** In order, and joined where they overlap; the longest names the type. parts: what was joined. */
+/** In order, and joined where they overlap; the longest names the type, and the title of a column before a guess. parts: what was joined. */
 function join(list, text) {
   const out = [];
-  for (const e of [...list].sort((a, b) => a.start - b.start || b.end - a.end)) {
+  for (const e of [...list].sort((a, b) => a.start - b.start || b.end - a.end || !!b.sure - !!a.sure)) {
     const last = out.at(-1);
     if (!last || e.start >= last.end) { out.push({ ...e, size: e.end - e.start }); continue; }
     if (e.value !== last.value) (last.parts ??= [{ type: last.type, value: last.value }]).push({ type: e.type, value: e.value });
@@ -65,14 +65,15 @@ function join(list, text) {
  * What the user wants hidden, in order and without overlaps. tags: the placeholders to leave alone. allowed: values the user let
  * through. known: an index of values hidden before. ready: findings made earlier, when the text was read in slices (see scanLong).
  */
-function pieces(text, { settings = {}, tags = [], allowed = new Set(), known = null, tables = true, ready = null } = {}) {
+function pieces(text, { settings = {}, tags = [], allowed = new Set(), known = null, tables = DM.reading.inTables, ready = null } = {}) {
   const shown = [...allowed], again = new DM.reading.Again();
   const keep = (list) => list.filter((e) => wanted(text, e, settings)).map(untitled).flatMap((e) => around(tags, e)).filter((e) => !shown.some((v) => v.includes(e.value)));
   const found = ready ?? DM.reading.findings(text, settings.terms);
-  let out = ready ?? keep(found);
-  if (tables) out = out.concat(keep(DM.reading.inTables(text, found)));   // the title says what it is: no second thoughts about code
+  const out = ready ? [...ready] : keep(found);
+  const add = (list) => { for (const e of keep(list)) out.push(e); };   // not push(...list): a big file has more findings than a call takes arguments
+  if (tables) add(tables(text, found));   // the title says what it is: no second thoughts about code
   for (const e of out) again.add(e.type, e.value);
-  for (const index of [again, known]) if (index) out = out.concat(keep([...index.in(text)].map((e) => ({ ...e, sure: true }))));
+  for (const index of [again, known]) if (index) add([...index.in(text)].map((e) => ({ ...e, sure: true })));
   return join(out, text);
 }
 const detect = (text, settings = {}) => pieces(text, { settings });
@@ -100,7 +101,7 @@ function plan(box, vault, allowed = new Set(), settings = {}, commit = true) {
   // a tag still in the text comes from another page load, or was broken while editing: not ours to fill in, nothing to hide
   const mine = spans.filter((s) => s.tag).map((s) => ({ ...s, start: s.r0, end: s.r1, span: s }));
   // findings, widened to whole placeholders of ours, joined where they now overlap
-  const found = join(pieces(real, { settings, tags: findTags(real), allowed, known: settings.repeats === false ? null : vault.repeats?.(), tables: settings.tables !== false }).map((e) => {
+  const found = join(pieces(real, { settings, tags: findTags(real), allowed, known: settings.repeats === false ? null : vault.repeats?.(), tables: settings.tables === false ? null : undefined }).map((e) => {
     let { start, end } = e;
     for (let i = firstAfter(mine, e.start); mine[i]?.start < e.end; i++) { start = Math.min(start, mine[i].start); end = Math.max(end, mine[i].end); }
     return { ...e, start, end };
@@ -139,8 +140,9 @@ function apply(box, edits) {
  * A long text, such as a file, in slices, so that the page never freezes. Each slice is read with some text on both sides, and
  * never cut inside a value. pause() is awaited between slices. Tags are only given out when mask() is called.
  * What needs the whole text comes last: the titles of a table's columns, and values that come back further on.
+ * tables(text, found): how to read the tables; core/document.js knows where the cells are.
  */
-async function scanLong(text, vault, allowed, settings, pause = async () => {}, slice = 12000, margin = 600) {
+async function scanLong(text, vault, allowed, settings, pause = async () => {}, slice = 12000, margin = 600, tables = undefined) {
   let items = [];
   for (let at = 0; at < text.length; ) {
     const from = Math.max(0, at - margin), to = Math.min(text.length, at + slice + margin);
@@ -155,11 +157,12 @@ async function scanLong(text, vault, allowed, settings, pause = async () => {}, 
     at = cut;
     await pause();
   }
-  const hidden = items.filter((i) => i.hidden), rest = pieces(text, { settings, tags: findTags(text), allowed, known: vault.repeats(), ready: items.filter((i) => !i.hidden) });
+  const hidden = items.filter((i) => i.hidden), rest = pieces(text, { settings, tags: findTags(text), allowed, known: vault.repeats(), ready: items.filter((i) => !i.hidden), tables });
   await pause();
   const real = (e) => vault.restore(text.slice(e.start, e.end), true).map((p) => p.text).join("");   // a file can hold our own tags: "[NAME_KQT1] Ben Salah" stands for the whole name
   items = hidden.concat(rest.map((e) => ({ ...e, value: real(e), hidden: false, category: categoryOf(e) }))).sort((a, b) => a.start - b.start);
-  return { items, mask: () => apply(text, items.filter((i) => !i.hidden).map((i) => ({ ...i, to: vault.tagFor(i.type, i.value) }))) };
+  const edits = () => items.filter((i) => !i.hidden).map((i) => ({ ...i, to: vault.tagFor(i.type, i.value) }));
+  return { items, edits, mask: () => apply(text, edits()) };
 }
 
 DM.plan = { DEFAULTS, plan, apply, detect, categoryOf, untitled, scanLong };

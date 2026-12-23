@@ -377,14 +377,25 @@ function onBlur(e) {
 
 // ================================================================ files
 
+/** The name of a file goes to the site as well. "Fiche_paie-Mehdi.xlsx" is read as words. */
+function checkName(name) {
+  const [, stem, ext] = /^(.*?)(\.[^.]*)?$/s.exec(name), words = stem.replace(/[_\-.+]/g, " "), look = (commit) => DM.plan.plan(words, vault, allowed, active(), commit);
+  return { items: look(false).items, mask: () => { const p = look(true); return p.edits.length ? DM.plan.apply(words, p.edits) + (ext ?? "") : name; } };
+}
 const files = new DM.Files({
   check: (text) => DM.plan.scanLong(text, vault, allowed, active(), () => wait(0)),
-  ask: (file, items) => new Promise((resolve) => {
+  checkName,
+  async open(file) {
+    const slow = setTimeout(() => overlay.alert("reading", {}, [], { body: false }), 700);   // without the file's name: the page can read our alerts, and has not got the file yet
+    try { return await DM.documents.open(file, { home: overlay.layer, check: (doc) => DM.document.scan(doc, vault, allowed, active(), () => wait(0)) }); }
+    finally { clearTimeout(slow); overlay.hideAlert("reading"); }
+  },
+  ask: (file, { items = [], notes = [], kind = null, refused = null }) => new Promise((resolve) => {
     pendingFile?.resolve("cancel");
-    pendingFile = { name: file.name, items, resolve: (c) => { pendingFile = null; resolve(c); } };
+    pendingFile = { name: file.name, items, notes, kind, refused, resolve: (c) => { pendingFile = null; resolve(c); } };
     openPanel("file");
   }),
-  unread(file) { overlay.alert("unread", { ...vars(), file: file.name }, [["alert.close"]], { ms: 9000 }); },
+  unread(list) { overlay.alert("unread", { ...vars(), file: list.slice(0, 3).map((f) => f.name).join(", ") + (list.length > 3 ? ` +${list.length - 3}` : "") }, [["alert.close"]], { ms: 9000 }); },
 });
 const onFile = (e) => { if (on()) files.handle(e); };
 
@@ -396,6 +407,7 @@ function openPanel(view) {
   ticket = crypto.randomUUID();
   overlay.openPanel(`${chrome.runtime.getURL("ui/panel.html")}#${ticket}`, view === "reply");
 }
+const MOST = 500;    // values listed in the panel
 let ticket = null;   // lets in the one frame we just opened, once: the page could open a frame of its own at that address
 function closePanel() { panel?.disconnect(); panel = null; overlay.closePanel(); if (pendingFile) pendingFile.resolve("cancel"); }
 
@@ -404,7 +416,10 @@ function sendPanel() {
   if (!panel) return;
   const item = (i) => ({ tag: i.tag, category: i.category, value: i.value, hidden: i.hidden });
   const msg = { type: "view", view: panelView, site: site.name, key: site.hosts[0], on: on(), language: settings.language, dark: overlay.dark };
-  if (panelView === "file" && pendingFile) Object.assign(msg, { file: pendingFile.name, items: pendingFile.items.map(item) });
+  if (panelView === "file" && pendingFile) {
+    const { name: file, items, notes, kind, refused } = pendingFile, each = [...new Map(items.map((i) => [i.value, item(i)])).values()];
+    Object.assign(msg, { file, n: items.length, items: each.slice(0, MOST), more: Math.max(0, each.length - MOST), notes, kind, refused });
+  }
   else if (panelView === "reply") msg.reply = replies?.read(readReply ?? undefined) ?? [];
   else {
     const p = box && on() ? seen : { items: [] };

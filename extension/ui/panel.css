@@ -25,6 +25,9 @@ body:not(.armed) main button, body:not(.armed) .switch { opacity: .55; }
 main.file .row, main.reply .row { position: sticky; bottom: 0; margin: 0 -16px; padding: 10px 16px; background: var(--paper); border-top: 1px solid var(--line); }   /* the choice stays in view under a long list */
 main.file ul { margin-bottom: 0; }
 main.file li:last-child { border-bottom: 0; }
+.left li { padding: 5px 0; border: 0; }
+.left ul { margin-top: 0; }
+.left li .value { font-weight: 400; max-height: none; }
 .note { margin-top: 14px; font-size: 13px; }
 footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 16px 10px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
 footer button { height: 24px; font-size: 13px; }

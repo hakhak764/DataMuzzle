@@ -63,6 +63,9 @@ function row(i, vars) {
   return li;
 }
 
+/** "Hidden sheets: Prêts, Archives", "Comments (3)" */
+const note = ({ key, n, names }) => make("li", {}, make("span", { className: "value", textContent: t(`left.${key}`) + (names.length ? `: ${names.join(", ")}${n > names.length ? " …" : ""}` : n > 1 ? ` (${n})` : "") }));
+
 function draw() {
   const m = last, vars = { site: m.site }, main = [];
   DM.strings.setLanguage(m.language);
@@ -76,10 +79,18 @@ function draw() {
   $("power").hidden = m.view !== "message"; $("power").checked = m.on; $("power").setAttribute("aria-label", t("panel.protect", vars));
 
   if (m.view === "file") {
-    $("title").textContent = t("file.title", { file: m.file, n: m.items.length });
-    main.push(make("ul", {}, ...m.items.slice(0, 40).map((i) => row(i, vars))));
-    main.push(make("div", { className: "row" }, button("file.masked", () => send({ type: "file", choice: "masked" }), true),
-      button("file.asIs", () => send({ type: "file", choice: "asIs" })), button("file.cancel", () => send({ type: "file", choice: "cancel" }))));
+    const choice = (key, choice, first) => button(key, () => send({ type: "file", choice }), first);
+    $("title").textContent = t(m.refused ? "file.refused" : m.n ? "file.title" : "file.none", { file: m.file, n: m.n });
+    if (m.refused) {
+      main.push(make("p", { className: "lead", textContent: t(`why.${m.refused}`, vars) }), make("p", { className: "lead", textContent: t("file.unsure", vars) }));
+      main.push(make("div", { className: "row" }, choice("file.cancel", "cancel", true), choice("file.unchecked", "asIs")));
+    } else {
+      if (m.items.length) main.push(make("ul", {}, ...m.items.map((i) => row(i, vars))));
+      if (m.more) main.push(make("p", { className: "note muted", textContent: t("file.more", { n: m.more }) }));
+      if (m.kind) main.push(make("p", { className: "note", textContent: t(`file.copy.${m.kind}`) }));
+      if (m.notes.length) main.push(make("section", { className: "left" }, make("h2", { textContent: t("file.left", vars) }), make("ul", {}, ...m.notes.map(note))));
+      main.push(make("div", { className: "row" }, choice(m.n ? "file.masked" : "file.clean", "masked", true), choice("file.asIs", "asIs"), choice("file.cancel", "cancel")));
+    }
   } else if (m.view === "reply") {
     $("title").textContent = t("panel.reply");
     main.push(reply(m.reply));
@@ -153,7 +164,7 @@ if (tab?.id === undefined) return elsewhere();
 port = chrome.tabs.connect(tab.id, { name: framed ? `frame:${location.hash.slice(1)}` : "toolbar", frameId: 0 });
 port.onMessage.addListener((m) => {
   if (m?.type === "view") {
-    const shown = JSON.stringify([m.view, m.on, m.items, m.allowed, m.file]);
+    const shown = JSON.stringify([m.view, m.on, m.items, m.allowed, m.file, m.refused]);
     if (shown !== drawn) { drawn = shown; arm(true); }   // the rows changed: a click already under way was meant for another one
     last = m; draw();
   }
