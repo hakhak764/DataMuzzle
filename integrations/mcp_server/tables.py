@@ -37,15 +37,26 @@ _TITLES = {   # the first match wins; titles go through _plain() first
               r"(?:ال)?باسورد|contrase[ñn]a|senha|passwort|kennwort|[şs]ifre|wachtwoord|пароль|密码|密碼|パスワード",
     "CARD": r"(?:card|cc) ?(?:number|no|n)|credit ?card|(?:num[ée]ro|n) (?:de |de la )?(?:carte|cb)|carte (?:bancaire|de cr[ée]dit|bleue)|^cb$|cvv2?|cvc|"
             r"رقم البطاقة البنكية",
-    "ACCOUNT": r"iban|r ?i ?b|acc(?:oun)?t ?(?:number|no|n)|bank ?account|(?:num[ée]ro|n) (?:de |du )?compte|compte bancaire|coordonn[ée]es bancaires|"
-               r"رقم الحساب|(?:ال)?حساب (?:ال)?بنكي|(?:ال)?آيبان",
+    "ACCOUNT": r"iban|r ?i ?b|c ?c ?p|acc(?:oun)?t ?(?:number|no|n)|bank ?account|(?:num[ée]ro|n) (?:de |du )?compte|compte (?:bancaire|postal)|coordonn[ée]es bancaires|"
+               r"رقم (?:ال)?حساب|(?:ال)?حساب (?:ال)?(?:بنكي|بريدي|جاري)|(?:ال)?آيبان",
+    "SOCIALID": r"(?:n |num |matricule |numero )?(?:cnss|cnrps|cnas|casnos|cnops|cimr|urssaf|nssf|gosi)(?: n| number| no)?|n ?s ?s|n s s|social (?:security|insurance)(?: (?:number|no|n))?|insurance (?:number|no)|"
+                r"s[ée]curit[ée] sociale|n s[ée]cu|(?:n|num[ée]ro) (?:d )?(?:affili[ée]?|affiliation|assur[ée]|immatriculation)|"
+                r"(?:رقم )?(?:ال)?ضمان(?: (?:ال)?اجتماعي)?|رقم (?:ال)?(?:تأمين|تأمينات|انخراط|اشتراك|مشترك|منخرط|مؤمن|تقاعد)(?: (?:ال)?اجتماعي(?:ة)?)?|الرقم التأميني|"
+                r"رقم (?:الصندوق|cnss)",
+    "COMPANYID": r"siren|siret|r ?c ?s|^r ?c$|n r ?c|rne|^ice$|n ice|^nis$|registre (?:de |du )?commerce|commercial regist(?:er|ry|ration)(?: (?:number|no|n))?|"
+                 r"(?:trade|business|commercial) licen[cs]e(?: (?:number|no|n))?|company (?:number|no|registration)|(?:رقم )?(?:ال)?سجل (?:ال)?تجاري|السجل الوطني للمؤسسات|"
+                 r"الرقم (?:الموحد|الإحصائي)|رقم (?:ال)?(?:منشأة|رخصة|شركة)|(?:ال)?رخصة (?:ال)?تجارية",
     "PASSPORT": r"pass ?ports?(?: ?(?:number|no|num))?|(?:num ?)?passeports?|pasaporte|(?:رقم )?(?:ال)?جواز(?: السفر| سفر)?",
-    "NATID": r"(?:n|num)?c ?i ?ns?|c ?n ?i|cnie|ب ?ت ?و|nin|nir|nss|cnss|ssn|qid|cpr|iqama|civil id|emirates id|national ?(?:id|number)|"
-             r"id ?(?:card )?(?:number|no)|social security(?: number)?|s[ée]curit[ée] sociale|n s[ée]cu|dni|curp|cpf|identity (?:number|card)|"
+    "NATID": r"(?:n|num)?c ?i ?ns?|c ?n ?i|cnie|ب ?ت ?و|nin|nir|ssn|qid|cpr|iqama|civil id|emirates id|national ?(?:id|number)|"
+             r"id ?(?:card )?(?:number|no)|dni|curp|cpf|identity (?:number|card)|"
              r"carte (?:nationale|d identit[ée]|de s[ée]jour)|(?:pi[èe]ces?|num[ée]ro) d identit[ée]|(?:num[ée]ro|n) (?:de )?pi[èe]ce|"
              r"(?:رقم )?(?:ال)?هوية(?: الوطنية)?|الرقم (?:الوطني|القومي|المدني|الشخصي)|(?:رقم )?بطاقة (?:ال)?تعريف(?: الوطنية)?|"
-             r"رقم (?:البطاقة|الإقامة|الضمان الاجتماعي)|(?:n|num[ée]ro) (?:de |du )?permis|(?:driving|driver s) licen[sc]e|licen[sc]e (?:number|no)",
-    "TAXID": r"matricule fiscale?|identifiant fiscal|^mf$|tax (?:id|number)|(?:n|num[ée]ro) (?:de )?tva|vat (?:number|no|id)|المعرف الجبائي",
+             r"رقم (?:البطاقة|الإقامة)|(?:n|num[ée]ro) (?:de |du )?permis|(?:driving|driver s) licen[sc]e|licen[sc]e (?:number|no)",
+    "TAXID": r"matricule fiscale?|identifiant fiscal|^mf$|tax (?:id|number|no|card)|(?:n|num[ée]ro) (?:de )?tva|tva intra\w*|vat (?:number|no|id)|"
+             r"^i ?f$|n ?i ?f|trn|^tin$|(?:ال)?(?:معرف|رقم|تعريف) (?:ال)?(?:جبائي|ضريبي)|(?:رقم )?(?:ال)?بطاقة (?:ال)?ضريبية|رقم (?:الضريبة|(?:حساب )?القيمة المضافة)",
+    "STAFFID": r"matricules?(?: interne)?|^mle$|^matr?$|(?:employee|staff|personnel|payroll|badge|student) ?(?:id|number|no|n|code)|"
+               r"(?:n|num[ée]ro|code) (?:de |du |d )?(?:salari[ée]|employ[ée]|agent|badge|[ée]tudiant|inscription)|identifiant (?:interne|salari[ée]|agent)|"
+               r"الرقم (?:الوظيفي|الجامعي|الدراسي|الامتحاني|الإداري|الذاتي|الآلي)|رقم (?:ال)?(?:موظف|أجير|عامل|عون|طالب|طالبة|تلميذ|قيد|تسجيل|جلوس)|المعرف (?:الداخلي|الوحيد)",
     "EMAIL": r"e ?mails?|courriels?|(?:ال)?بريد(?: الإلكتروني| الالكتروني)?",
     "PHONE": r"(?:tele)?phones?|t[ée]l(?:[ée]phones?)?|mobiles?|^portable$|gsm|^cell$|cell (?:number|no)|whats ?app|fax|contact (?:number|no)|"
              r"(?:رقم )?(?:ال)?(?:هاتف|جوال|محمول)|موبايل",
@@ -80,7 +91,7 @@ _CODE = re.compile(r"[;<>()\[\]={}]|(?:return|case|const|let|var|def|int|char|st
 _STATEMENT = re.compile(r";[ \t]*+(?://.*|/\*.*)?\Z|\w\([^)]*+\Z|\w{2,}\(\)|\w{2,}\.\w{2,}\(|=.*=|[{}]|\A[ \t]*+(?:case\b.*:|return\b|\*[ \t/])")
 _CALL = re.compile(r"\w\([^)]*+(?:,|\Z)|[={}]|;\Z|^[ \t]*+(?:def|return|if|for|while|class)\b")
 # Titles that leave no doubt: these kinds, with or without words such as "number" or "client" beside them.
-_SURE_KINDS = ("SECRET", "PASSPORT", "NATID", "CARD", "ACCOUNT", "TAXID")
+_SURE_KINDS = ("SECRET", "PASSPORT", "NATID", "CARD", "ACCOUNT", "SOCIALID", "COMPANYID", "TAXID", "STAFFID")
 _SURE = "|".join(_TITLES[kind].pattern for kind in _SURE_KINDS)
 _SMALL = (r"(?:lists?|listes?|my|mes|mon|n|no|nr|nums?|num[ée]ros?|numbers?|رقم|user|login|client|customer|the|le|la|les|l|de|du|des|d|of|your|votre|ou|or|et|and|/|hash|value|"
           r"new|old|nouveau|ancien|\d+)")

@@ -14,6 +14,8 @@ Formats come from public descriptions of each document. All test values in this 
 """
 import re
 
+from .labelled_numbers import LABELLED_NUMBERS
+
 # ---------------------------------------------------------------- IBAN (every registry country, mod-97)
 # ISO 13616 lengths per country (SWIFT IBAN registry). A country missing here is not matched by the generic rule.
 IBAN_LEN = {
@@ -106,6 +108,7 @@ _NATNUM_LABEL = (r"(?i:\bQID\b|\bQatar(?:i)? ID\b|\bcivil (?:ID|number)\b|\bCPR\
                  r"الرقم القومي|السجل المدني|رقم السجل)")
 
 INTL_PATTERNS = [
+    *LABELLED_NUMBERS,   # company, tax, social security, employee and account numbers
     # labelled first: the label decides the type even where an unlabelled rule would also fit the digits
     ("NATID", re.compile(_SSN_LABEL + r"[^\d\n]{0,12}?(?P<v>(?<!\d)\d{3}[\s\-]?\d{2}[\s\-]?\d{4})(?!\d)"), ssn_ok),
     ("PASSPORT", re.compile(_PASS_LABEL + r"[^A-Z0-9\n]{0,14}?(?P<v>(?<![A-Z0-9])(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])?[A-Z0-9]{6,9})(?![A-Za-z0-9])"), _any),

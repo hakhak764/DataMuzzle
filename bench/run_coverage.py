@@ -27,7 +27,7 @@ from metrics import parse  # noqa: E402
 
 COUNTRIES = {"DZ": "Algeria", "BH": "Bahrain", "KM": "Comoros", "DJ": "Djibouti", "EG": "Egypt", "IQ": "Iraq", "JO": "Jordan", "KW": "Kuwait",
              "LB": "Lebanon", "LY": "Libya", "MR": "Mauritania", "MA": "Morocco", "OM": "Oman", "PS": "Palestine", "QA": "Qatar", "SA": "Saudi Arabia",
-             "SO": "Somalia", "SD": "Sudan", "SY": "Syria", "TN": "Tunisia", "AE": "UAE", "YE": "Yemen"}
+             "SO": "Somalia", "SD": "Sudan", "SY": "Syria", "TN": "Tunisia", "AE": "UAE", "YE": "Yemen", "FR": "France"}
 BY_COUNTRY = {"PER": "names", "LOC": "places, addresses", "PHONE": "phones", "NATID": "national ID", "RESID": "residence", "PASSPORT": "passport", "DOB": "birth date",
               "LICENCE": "driving licence", "PLATE": "plates", "TAXID": "tax", "COMPANYID": "company", "SOCIALID": "social security", "IBAN": "IBAN", "ACCOUNT": "bank account"}
 EVERYWHERE = {"EMAIL": "e-mail", "CARD": "payment card", "SECRET": "password, key", "HEALTHID": "medical file", "STAFFID": "employee number",
@@ -115,8 +115,9 @@ def show(r: dict, markdown: bool = False) -> None:
             widths = [max(len(row[i]) for row in [head, *body, total]) for i in range(len(head))]
             print("\n".join("  ".join(c.ljust(w) for c, w in zip(row, widths)).rstrip() for row in [head, *body, total]) + "\n")
 
-    if any(key in COUNTRIES for key, _ in r["country"]):
-        table(list(COUNTRIES.items()), BY_COUNTRY, "country", "country")
+    countries = {key for key, _ in r["country"]}
+    if countries & set(COUNTRIES):
+        table([x for x in COUNTRIES.items() if x[0] in countries], BY_COUNTRY, "country", "country")
     table([(x, x) for x in sorted({k for k, _ in r["lang"]})], {**BY_COUNTRY, **EVERYWHERE}, "lang", "language")
     table([(x, x) for x in sorted({k for k, _ in r["shape"]})], {**BY_COUNTRY, **EVERYWHERE}, "shape", "shape")
     pairs = list(r["lang"].values())
