@@ -1,0 +1,129 @@
+"""What stays visible: one row per Arab country, one column per kind of sensitive data.
+
+    python bench/run_coverage.py bench/arab_coverage/dev.jsonl                     # the detector alone (gateway, extension)
+    python bench/run_coverage.py bench/arab_coverage/test.jsonl --layer mcp        # as the MCP server uses it: tables too
+    python bench/run_coverage.py ... --markdown                                       # the tables of docs/27
+
+A value counts as hidden only when every letter and digit of it is inside something the detector found. "Half of a phone
+number was masked" is a miss here. The kind the detector gives is not compared: a tax number hidden as an account is hidden.
+Other personal values of the same line count too, under their own kind.
+
+Lines: JSON with "country" (ISO code, XX for none), "kind", "lang", "shape" and "text", values tagged as [KIND:value]. A file with "text"
+and "spans" works too, such as the evaluation set of Bayanat Labs (CC BY 4.0, github.com/Bayanat-Labs/arabic-pii-pack): it was written by
+other people, so it is the fairer judge.
+"""
+import json
+import sys
+from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / "integrations" / "mcp_server"), str(Path(__file__).resolve().parent)]
+from metrics import parse  # noqa: E402
+
+COUNTRIES = {"DZ": "Algeria", "BH": "Bahrain", "KM": "Comoros", "DJ": "Djibouti", "EG": "Egypt", "IQ": "Iraq", "JO": "Jordan", "KW": "Kuwait",
+             "LB": "Lebanon", "LY": "Libya", "MR": "Mauritania", "MA": "Morocco", "OM": "Oman", "PS": "Palestine", "QA": "Qatar", "SA": "Saudi Arabia",
+             "SO": "Somalia", "SD": "Sudan", "SY": "Syria", "TN": "Tunisia", "AE": "UAE", "YE": "Yemen"}
+BY_COUNTRY = {"PER": "names", "LOC": "places, addresses", "PHONE": "phones", "NATID": "national ID", "RESID": "residence", "PASSPORT": "passport", "DOB": "birth date",
+              "LICENCE": "driving licence", "PLATE": "plates", "TAXID": "tax", "COMPANYID": "company", "SOCIALID": "social security", "IBAN": "IBAN", "ACCOUNT": "bank account"}
+EVERYWHERE = {"EMAIL": "e-mail", "CARD": "payment card", "SECRET": "password, key", "HEALTHID": "medical file", "STAFFID": "employee number",
+              "SALARY": "salary", "HEALTH": "illness"}
+
+
+# The names of other sets for the same kinds.
+_ALSO = {"PERSON": "PER", "PHONE_NUMBER": "PHONE", "IBAN_CODE": "IBAN", "EMAIL_ADDRESS": "EMAIL", "SA_NATIONAL_ID": "NATID", "SA_IQAMA": "RESID", "EG_NATIONAL_ID": "NATID",
+         "KW_CIVIL_ID": "NATID", "AE_EMIRATES_ID": "NATID", "BH_CPR": "NATID", "SA_VEHICLE_PLATE": "PLATE", "AE_VEHICLE_PLATE": "PLATE", "URL": None}
+
+
+def load(path: str) -> list[dict]:
+    """Each line gets "plain" and "gold": the text without tags, and (kind, start, end) of its values."""
+    lines = [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
+    for line in lines:
+        if "spans" in line:
+            line["plain"], line["gold"] = line["text"], [(k, x["start"], x["end"]) for x in line["spans"] if (k := _ALSO.get(x["entity_type"], x["entity_type"]))]
+            line |= {"country": "XX", "lang": line.get("variety", ""), "shape": line.get("digit_script", "")}
+        else:
+            line["plain"], line["gold"] = parse(line["text"])
+    return lines
+
+
+def _find(args: tuple[str, str]) -> list[tuple[str, int, int]]:
+    text, layer = args
+    if layer == "mcp":
+        from worker import check
+        return [tuple(x) for x in check(text, "full", [], [])]
+    from gateway.pii import detect
+    return [(e.type, e.start, e.end) for e in detect(text) if e.type != "UNVERIFIED"]
+
+
+def state(text: str, s: int, e: int, spans: list[tuple[str, int, int]]) -> str:
+    """hidden, partly or visible"""
+    chars = [i for i in range(s, e) if text[i].isalnum()]
+    inside = sum(any(a <= i < b for _, a, b in spans) for i in chars)
+    return "hidden" if inside == len(chars) else "partly" if inside else "visible"
+
+
+def score(lines: list[dict], layer: str) -> dict:
+    with ProcessPoolExecutor(4) as pool:
+        found = list(pool.map(_find, [(line["plain"], layer) for line in lines], chunksize=20))
+    r = {"country": defaultdict(lambda: [0, 0]), "shape": defaultdict(lambda: [0, 0]), "lang": defaultdict(lambda: [0, 0]), "clean": [0, 0], "missed": [], "alarms": [],
+         "partly": 0}
+    for line, spans in zip(lines, found):
+        text, gold = line["plain"], line["gold"]
+        if not gold:
+            r["clean"][1] += 1
+            r["clean"][0] += bool(spans)
+            if spans:
+                r["alarms"].append((line["id"], text, [(k, text[a:b]) for k, a, b in spans]))
+            continue
+        for kind, s, e in gold:
+            got = state(text, s, e, spans)
+            r["partly"] += got == "partly"
+            for table, key in (("country", (line["country"], kind)), ("shape", (line["shape"], kind)), ("lang", (line["lang"], kind))):
+                r[table][key][0] += got == "hidden"
+                r[table][key][1] += 1
+            if got != "hidden":
+                r["missed"].append((line["id"], kind, got, text[s:e], text))
+    return r
+
+
+def _cell(hidden: int, total: int, markdown: bool) -> str:
+    return "" if not total else f"{hidden}/{total}" if not markdown else f"{'🟢' if hidden >= .9 * total else '🟡' if hidden >= .4 * total else '🔴'} {hidden}/{total}"
+
+
+def show(r: dict, markdown: bool = False) -> None:
+    def table(rows: list[tuple[str, str]], kinds: dict[str, str], source: str, corner: str) -> None:
+        head = [corner, *kinds.values()]
+        body = [[name, *(_cell(*r[source][key, kind], markdown) for kind in kinds)] for key, name in rows]
+        total = ["**all**" if markdown else "all"]
+        for kind in kinds:
+            pairs = [r[source][key, kind] for key, _ in rows]
+            total.append(_cell(sum(h for h, _ in pairs), sum(t for _, t in pairs), markdown))
+        if markdown:
+            print("| " + " | ".join(head) + " |\n|" + "---|" * len(head))
+            print("\n".join("| " + " | ".join(row) + " |" for row in [*body, total]) + "\n")
+        else:
+            widths = [max(len(row[i]) for row in [head, *body, total]) for i in range(len(head))]
+            print("\n".join("  ".join(c.ljust(w) for c, w in zip(row, widths)).rstrip() for row in [head, *body, total]) + "\n")
+
+    if any(key in COUNTRIES for key, _ in r["country"]):
+        table(list(COUNTRIES.items()), BY_COUNTRY, "country", "country")
+    table([(x, x) for x in sorted({k for k, _ in r["lang"]})], {**BY_COUNTRY, **EVERYWHERE}, "lang", "language")
+    table([(x, x) for x in sorted({k for k, _ in r["shape"]})], {**BY_COUNTRY, **EVERYWHERE}, "shape", "shape")
+    pairs = list(r["lang"].values())
+    hidden, total = sum(h for h, _ in pairs), sum(t for _, t in pairs)
+    print(f"Hidden completely: {hidden}/{total} = {hidden / total:.1%}   (partly: {r['partly']})")
+    print(f"False alarms: {r['clean'][0]}/{r['clean'][1]} clean lines")
+
+
+if __name__ == "__main__":
+    path = next(a for a in sys.argv[1:] if not a.startswith("-") and a != "mcp" and a != "gateway")
+    layer = sys.argv[sys.argv.index("--layer") + 1] if "--layer" in sys.argv else "gateway"
+    result = score(load(path), layer)
+    show(result, "--markdown" in sys.argv)
+    if "-v" in sys.argv:
+        for x in result["missed"]:
+            print("MISSED", *x[:4], "|", x[4].replace("\n", "⏎")[:260])
+        for x in result["alarms"]:
+            print("ALARM", *x)
