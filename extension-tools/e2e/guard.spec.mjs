@@ -110,6 +110,7 @@ test.describe("behaviour", () => {
       const page = await open(s);
       await waitPill(page, "on");
       await type(page, "Call +974 5512 3456 now");
+      await page.waitForTimeout(1200);   // Quill joins changes made within a second into one undo step: undo would empty the box
       const p = await openPanel(page);
       await p.getByRole("button", { name: "Hide now" }).click();
       await expect.poll(async () => plain(await boxText(page))).toBe("Call [PHONE_1] now");
@@ -429,6 +430,17 @@ test.describe("files", () => {
     const f = (await page.evaluate(() => window.__files))[0];
     expect(f.name).toBe("clients.csv");
     expect(plain(f.text)).toBe("name,phone\nMr [NAME_1],[PHONE_1]\nMs [NAME_2],[PHONE_2]\n");
+  });
+  test("a press works the moment the buttons look ready, ten windows in a row", async ({ open }) => {
+    const page = await open(site("ChatGPT"));
+    await waitPill(page, "on");
+    for (let n = 1; n <= 10; n++) {
+      await upload(page, `clients-${n}.csv`, CSV);
+      const p = await armed(await panel(page));
+      await press(page, p.getByRole("button", { name: "Upload a masked copy" }));
+      await expect.poll(() => page.evaluate(() => window.__files.length)).toBe(n);
+      await expect.poll(() => page.frames().length).toBe(1);
+    }
   });
   test("a file window opened from an input that is not on the page", async ({ open }) => {
     const page = await open(site("ChatGPT"), "?detached=1");

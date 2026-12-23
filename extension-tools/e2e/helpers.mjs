@@ -45,6 +45,11 @@ export const test = base.extend({
     const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker");
     context.worker = worker;
     context.extId = new URL(worker.url()).host;
+    // On install the extension opens its welcome page in a tab of its own. Left there, it can end up in front of the page under
+    // test, and Chromium draws a page behind another tab about once a second: clicks then land on what was there before.
+    const hello = () => context.pages().find((p) => p.url() === `chrome-extension://${context.extId}/ui/welcome.html`);
+    await expect.poll(() => !!hello(), { message: "the welcome page opens on install", timeout: 10_000 }).toBe(true);
+    await hello().close();
     await use(context);
     await context.close();
     rmSync(dir, { recursive: true, force: true });
