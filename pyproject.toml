@@ -1,0 +1,53 @@
+# The MCP server as an installable package: uvx --from git+https://github.com/hakhak764/DataMuzzle datamuzzle-mcp
+# Only the server and the detector files it uses are packaged. The gateway itself runs from the repository.
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "datamuzzle-mcp"
+version = "0.1.0"
+description = "MCP server that masks secrets and personal data in text and local files. Local, no model download. Arabic, French and English."
+readme = "integrations/mcp_server/README.md"
+requires-python = ">=3.11"
+license = "AGPL-3.0-only AND MIT"
+license-files = ["LICENSE", "gateway/rules/LICENSE", "integrations/LICENSE", "integrations/mcp_server/LICENSE"]
+authors = [{ name = "Hakim Balghouthi" }]
+keywords = ["mcp", "privacy", "pii", "secrets", "redaction", "arabic"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Natural Language :: Arabic",
+  "Natural Language :: English",
+  "Natural Language :: French",
+  "Programming Language :: Python :: 3",
+  "Topic :: Security",
+]
+dependencies = ["mcp>=2.4,<3"]
+
+[project.scripts]
+datamuzzle-mcp = "datamuzzle_mcp.server:main"
+
+[project.urls]
+Documentation = "https://github.com/hakhak764/DataMuzzle/blob/main/docs/MCP.md"
+Source = "https://github.com/hakhak764/DataMuzzle"
+
+[tool.hatch.build.targets.wheel]
+bypass-selection = true   # nothing by default: every shipped file is named below
+
+[tool.hatch.build.targets.wheel.force-include]
+"integrations/mcp_server" = "datamuzzle_mcp"
+"integrations/__init__.py" = "datamuzzle_mcp/_core/integrations/__init__.py"
+"integrations/agent_core.py" = "datamuzzle_mcp/_core/integrations/agent_core.py"
+"gateway/__init__.py" = "datamuzzle_mcp/_core/gateway/__init__.py"
+"gateway/injection.py" = "datamuzzle_mcp/_core/gateway/injection.py"
+"gateway/llm_ner.py" = "datamuzzle_mcp/_core/gateway/llm_ner.py"
+"gateway/local_llm.py" = "datamuzzle_mcp/_core/gateway/local_llm.py"
+"gateway/names.py" = "datamuzzle_mcp/_core/gateway/names.py"
+"gateway/normalize.py" = "datamuzzle_mcp/_core/gateway/normalize.py"
+"gateway/pii.py" = "datamuzzle_mcp/_core/gateway/pii.py"
+"gateway/rules" = "datamuzzle_mcp/_core/gateway/rules"
+"gateway/secrets.py" = "datamuzzle_mcp/_core/gateway/secrets.py"
+"gateway/tagger.py" = "datamuzzle_mcp/_core/gateway/tagger.py"
+
+[tool.hatch.build.targets.sdist]
+only-include = ["integrations/__init__.py", "integrations/agent_core.py", "integrations/LICENSE", "integrations/mcp_server", "gateway", "LICENSE"]
