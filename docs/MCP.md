@@ -154,7 +154,7 @@ settings. If either is set but cannot be used, every check fails with an error; 
 ## Honest numbers and limits
 
 - **It misses things, names above all.** On our own coding-agent set (`bench/agent_pii_v1.json`, which we wrote, so the number is
-  optimistic) it caught 50 of 52 values. On newspaper text written by others, the rules alone recognise 43% of the person names in French
+  optimistic) it caught 51 of 52 values. On newspaper text written by others, the rules alone recognise 43% of the person names in French
   and 26% in Arabic: see [BENCHMARK.md](../BENCHMARK.md). Read a masked copy before you share it.
 - **It also masks too much.** With the default profile, 4 of the 8 clean lines of that set (code, logs) had a false alarm; with
   `--profile dev`, none. The default prefers a false alarm to a leak.
