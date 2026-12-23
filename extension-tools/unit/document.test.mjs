@@ -63,6 +63,18 @@ test("a name in one table is hidden in the next one and in the text below", asyn
   doc.groups.push([[doc.cells.push("Rappeler zdravko, puis Zdravko Ilic (08452196).") - 1]]);
   assert.equal((await hide(doc)).split("\n\n")[1], "Rappeler zdravko, puis [NAME_KQT1] ([ID_KQT1]).");
 });
+test("titles and layouts of real offices", async () => {
+  const kinds = (s) => s.replace(/\[(\w+)_KQT\d+\]/g, "[$1]");
+  // a comma in an amount is no new column
+  assert.equal(await hide(table("Rubrique|Base|Montant\nCNSS|1 980,000|181,764\nNet à payer||1 373,636")), "Rubrique|Base|Montant\nCNSS|1 980,000|181,764\nNet à payer||1 373,636");
+  assert.equal(kinds(await hide(table("Nom|Date et lieu de naissance|Embauche\nZdravko Ilic|22/11/1990 à Sousse|31/12/2020\nMilan Kovac|03/01/1981 à Sfax|28/02/2021"))), "Nom|Date et lieu de naissance|Embauche\n[NAME]|[BIRTHDATE]|31/12/2020\n[NAME]|[BIRTHDATE]|28/02/2021");
+  assert.equal(kinds(await hide(table("SIRET|832 456 789 00012\nCode accès impots|lilas\nN° assuré social|12345678"))), "SIRET|[TAXID]\nCode accès impots|[SECRET]\nN° assuré social|[ID]");
+  assert.equal(kinds(await hide(table("Nom et prénom|Fonction|Sexe|CIN|Salaire Oct.|Salaire Nov.\nZdravko Ilic|Agent|M|08452196|1100|1100"))), "Nom et prénom|Fonction|Sexe|CIN|Salaire Oct.|Salaire Nov.\n[NAME]|Agent|M|[ID]|1100|1100");
+  // the same person, written another way on another sheet
+  const doc = table("Nom complet|CIN\nZdravko Ilic|08452196");
+  doc.groups.push([[doc.cells.push("ILIC Zdravko") - 1]]);
+  assert.match((await hide(doc)).split("\n\n")[1], /^\[NAME_KQT\d\]$/);
+});
 test("blocks: an empty row or column separates", () => {
   assert.deepEqual(blocks([[1, -1, 2], [3, -1, 4]]), [[[1], [3]], [[2], [4]]]);
   assert.deepEqual(blocks([[1, 2], [-1, -1], [3, -1]]), [[[1, 2]], [[3]]]);

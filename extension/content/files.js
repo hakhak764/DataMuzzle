@@ -25,9 +25,9 @@ function decode(buffer) {
 class Files {
   /**
    * check(text) -> { items, mask() } (async); checkName(name) -> { items, mask() }; open(file) -> see documents.open;
-   * ask(file, { items, notes, kind, refused }) -> "masked" | "asIs" | "cancel"; unread(files) shows a note.
+   * ask(file, { items, notes, kind, refused }) -> "masked" | "asIs" | "cancel"; unread(files) and folder() show a note.
    */
-  constructor({ check, checkName, open, ask, unread }) { Object.assign(this, { check, checkName, open, ask, unread }); this.passing = new WeakSet(); this.held = new WeakSet(); this.told = new WeakSet(); }
+  constructor({ check, checkName, open, ask, unread, folder }) { Object.assign(this, { check, checkName, open, ask, unread, folder }); this.passing = new WeakSet(); this.held = new WeakSet(); this.told = new WeakSet(); }
 
   /** Handle an upload event in the capture phase. Returns true when the event is held back. */
   handle(event) {
@@ -39,6 +39,7 @@ class Files {
       if (this.held.delete(input)) { this.stop(event); return true; }
       if (this.told.delete(input)) return false;
     }
+    if ([...(event.dataTransfer?.items ?? [])].some((i) => i.webkitGetAsEntry?.()?.isDirectory)) { this.stop(event); this.folder(); return true; }   // its files would go to the site unread
     const list = [...((input ? input.files : event.dataTransfer?.files ?? event.clipboardData?.files) ?? [])];
     if (!list.length) return false;
     const other = list.filter((f) => !readable(f));
@@ -81,8 +82,7 @@ class Files {
     let doc;
     try { doc = isText(f) && f.size > MAX && !DM.documents.isDocument(f) ? { refused: "large" } : await this.open(f); } catch { doc = { refused: "damaged" }; }
     try {
-      // Nothing private in what can be read, and nothing else in the file: the only case that needs no question.
-      if (!doc.refused && !doc.items.length && !doc.notes.some((n) => n.key !== "formulas")) return f;
+      // Asked even when nothing was found: a file like this always holds more than its text, and only what was read is known.
       const choice = await this.ask(f, doc);
       if (choice !== "masked") return choice === "asIs" ? f : null;
       const copy = await doc.copy();

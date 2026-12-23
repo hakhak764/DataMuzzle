@@ -15,6 +15,7 @@ const written = (root) => all(root, "t").some((t) => t.textContent.trim()) || al
 
 /** The numbers Word draws in front of the paragraphs of a list: a function from (list, level) to the next one. */
 function counter(root) {
+  if (!root) return () => "";
   const levels = new Map(all(root, "abstractNum").map((a) => [attr(a, "abstractNumId"), kids(a, "lvl")])), lists = new Map(kids(root, "num").map((n) => [attr(n, "numId"), attr(kid(n, "abstractNumId"), "val")])), counts = new Map();
   const roman = (n) => [[1000, "m"], [900, "cm"], [500, "d"], [400, "cd"], [100, "c"], [90, "xc"], [50, "l"], [40, "xl"], [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"]].reduce((s, [v, c]) => { while (n >= v) { s += c; n -= v; } return s; }, "");
   const letter = (n) => String.fromCharCode(97 + ((n - 1) % 26)).repeat(Math.ceil(n / 26));

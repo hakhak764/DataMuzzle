@@ -86,7 +86,10 @@ try {
     await driver.sleep(1500);
     assert.deepEqual((await files()).map((f) => f.name), [], "the site has nothing yet");
     assert.equal(await driver.executeScript("return window.length"), 0, "the page can't see the frame of the question");
-    await driver.wait(() => driver.switchTo().frame(0).then(() => true, () => false), 5000, "the question is on the page");
+    await driver.wait(async () => {   // two frames of ours are there: the one the file is read in, and the question
+      for (const n of [0, 1]) { await driver.switchTo().defaultContent(); if (await driver.switchTo().frame(n).then(() => true, () => false) && (await driver.findElements(By.id("title"))).length) return true; }
+      return false;
+    }, 5000, "the question is on the page");
     const button = await driver.wait(until.elementLocated(By.css(".armed .row button")), 5000);   // the first is the safe one
     const says = await driver.findElement(By.id("title")).getText();
     assert.match(says, copy ? /holds \d+ private values$/ : /could not be checked$/);

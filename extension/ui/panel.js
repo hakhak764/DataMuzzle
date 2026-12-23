@@ -89,6 +89,7 @@ function draw() {
       if (m.more) main.push(make("p", { className: "note muted", textContent: t("file.more", { n: m.more }) }));
       if (m.kind) main.push(make("p", { className: "note", textContent: t(`file.copy.${m.kind}`) }));
       if (m.notes.length) main.push(make("section", { className: "left" }, make("h2", { textContent: t("file.left", vars) }), make("ul", {}, ...m.notes.map(note))));
+      main.push(make("p", { className: "note muted", textContent: t("file.whole") }));
       main.push(make("div", { className: "row" }, choice(m.n ? "file.masked" : "file.clean", "masked", true), choice("file.asIs", "asIs"), choice("file.cancel", "cancel")));
     }
   } else if (m.view === "reply") {

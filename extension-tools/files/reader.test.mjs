@@ -39,7 +39,7 @@ for (const name of ["paie-fr.xlsx", "paie-fr-lo.xlsx"]) test(`${name}: visible c
   assert.deepEqual(doc.notes.get("hiddenSheets").names, ["Prêts Dupont", "Archives"]);
   assert.deepEqual(doc.notes.get("author").names, ["Olfa Jlassi"]);
   assert.equal(doc.notes.get("hiddenCells").n, 3);   // a column, a row, and a cell with the format ;;;
-  assert.deepEqual(notes(again), name.includes("-lo") ? [] : []);
+  assert.deepEqual(notes(again), []);
   assert.deepEqual(again.groups.map((g) => g.length), doc.groups.map((g) => g.length));
 });
 test("Arabic payroll: right to left, titles stay", async () => {
@@ -173,6 +173,7 @@ test("numbers as Excel shows them", () => {
   for (const code of ["dd/mm/yyyy", "[$-40C]d mmmm yyyy;@", "yyyy\\-mm\\-dd", "mmm-yy", "d/m/yyyy h:mm"]) assert.ok(formatOf(170, code).date, code);
   for (const code of ["h:mm", "[h]:mm:ss", "mm:ss.0"]) { const f = formatOf(170, code); assert.ok(f.time && !f.date, code); }
   assert.ok(formatOf(170, ";;;").hidden);
+  assert.deepEqual([shownDate(31121.5, 1900, false), shownDate(0, 1900, false)], ["15/03/1985", "00/01/1900"]);
   assert.deepEqual([shownDate(31121, 1900), shownDate(31121.5, 1900), shownDate(29659, 1904), shownDate(1, 1900), shownDate(0.25, 1900)], ["15/03/1985", "15/03/1985 12:00", "15/03/1985", "01/01/1900", "06:00"]);
   const used = new Set();
   assert.deepEqual(["[NAME_KQT1]", "[NAME_KQT1]", "a/b:c", "", "x".repeat(40)].map((n) => sheetName(n, used)), ["NAME_KQT1", "NAME_KQT1 (2)", "a b c", "Sheet", "x".repeat(31)]);
@@ -214,4 +215,78 @@ test("PDF.js is the published package, byte for byte", () => {
   for (const [ours, theirs] of [["pdf.min.mjs", "legacy/build/pdf.min.mjs"], ["pdf.worker.min.mjs", "legacy/build/pdf.worker.min.mjs"], ["LICENSE", "LICENSE"]])
     assert.ok(readFileSync(join(EXT, "vendor/pdfjs", ours)).equals(readFileSync(join(here, "../node_modules/pdfjs-dist", theirs))), ours);
   assert.deepEqual(readdirSync(join(EXT, "vendor")), ["pdfjs"]);
+});
+
+// ---------------------------------------------------------------- found by reviewers who did not write this
+test("a PDF table cut by the end of the page, a sum or a line across it keeps its titles; labels stay with their amounts", async () => {
+  const { raw } = await mask(load("releve-fr.pdf"));
+  for (const s of ["Zribi", "Nabiha", "Ghozzi", "Hammami", "Zoubeir", "Mzoughi", "Khelifi", "Saidani", "Bejaoui", "tournesol", "caravane", "perroquet", "girafe", "noisette", "cannelle"]) assert.ok(!raw.includes(s), `${s} in ${raw}`);
+  for (const s of ["N°\tNom\tPrénom\tMot de passe\tNet", "]\t1 410,000", "2 500,650", "Ventes de marchandises et prestations de services\t125 430,500", "Résultat net de l'exercice après impôt\t31 345,375"]) assert.ok(raw.includes(s), `${s} not in ${raw}`);
+});
+test("Excel: what stands outside the cells is named", async () => {
+  const row = `<row r="1">${str("A1", "vu")}</row>`, one = async (o) => notes(await read(await book(row, o)));
+  assert.deepEqual(await one({}), []);
+  assert.deepEqual(await one({ around: '<hyperlinks><hyperlink ref="A1" tooltip="CIN 08452196" location="F!A1"/></hyperlinks>' }), ["links"]);
+  assert.deepEqual(await one({ around: '<dataValidations count="1"><dataValidation type="list" sqref="A1"><formula1>"Mehdi Trabelsi,Nejla Ben Salah"</formula1></dataValidation></dataValidations>' }), ["other"]);
+  assert.deepEqual(await one({ around: '<autoFilter ref="A1:A9"><filterColumn colId="0"><filters><filter val="Trabelsi"/></filters></filterColumn></autoFilter>' }), ["other"]);
+  assert.deepEqual(await one({ more: [["xl/externalLinks/externalLink1.xml", "<externalLink/>"]] }), ["outside"]);
+  assert.deepEqual(await one({ more: [["xl/worksheets/sheet9.xml", "<worksheet/>"]] }), ["other"]);
+  assert.deepEqual(await one({ more: [["xl/pivotCache/pivotCacheDefinition1.xml", "<x/>"], ["xl/media/image1.png", "x"], ["customXml/item1.xml", "<x/>"]] }), ["other", "pictures", "pivot"]);
+  assert.deepEqual(await one({ more: [["xl/theme/theme1.xml", "<x/>"], ["xl/calcChain.xml", "<x/>"], ["xl/printerSettings/printerSettings1.bin", "x"]] }), []);
+  const doc = await read(await book(row, { more: [["xl/persons/person.xml", '<personList xmlns="x"><person displayName="Olfa Jlassi" id="1"/></personList>']] }));
+  assert.deepEqual(doc.notes.get("author").names, ["Olfa Jlassi"]);
+  assert.deepEqual(notes(await read(await book('<row r="1"><c r="A1" t="s"><v>0</v></c></row>', { strings: "<si><t>vu</t></si><si><t>Mehdi Trabelsi, effacé</t></si>" }))), ["deleted"]);
+});
+test("Excel: a title typed on two lines on Windows, a title over two columns, and a title in a hidden row", async () => {
+  const hides = async (rows, more, ...values) => { const { raw } = await mask(await book(rows, more)); for (const v of values) assert.ok(!raw.includes(v), `${v} in ${raw}`); return raw; };
+  await hides(`<row r="1">${str("A1", "Portail")}${str("B1", "Mot de_x000D_\npasse")}</row><row r="2">${str("A2", "CNSS")}${str("B2", "tournesol")}</row>`, {}, "tournesol");
+  await hides(`<row r="1">${str("A1", "Nom et prénom")}${str("C1", "Fonction")}</row><row r="2">${str("A2", "Zribi")}${str("B2", "Zoubeir")}${str("C2", "Agent")}</row><row r="3">${str("A3", "Ghozzi")}${str("B3", "Hsouna")}${str("C3", "Agent")}</row>`, { around: '<mergeCells count="1"><mergeCell ref="A1:B1"/></mergeCells>' }, "Zribi", "Zoubeir", "Hsouna");
+  const raw = await hides(`<row r="1" hidden="1">${str("A1", "Portail")}${str("B1", "Mot de passe")}</row><row r="2">${str("A2", "CNSS")}${str("B2", "tournesol")}</row>`, {}, "tournesol");
+  assert.ok(!raw.includes("Mot de passe") && raw.includes("CNSS"), raw);
+  assert.ok((await hides(`<row r="1">${str("A1", "_x005F_x0041_ et mehdi_x0040_exemple.tn")}</row>`, {}, "mehdi")).includes("_x005F_x0041_ et ["));   // written again as Excel writes it
+});
+test("Excel: hours, percentages and currencies come out as they are shown", async () => {
+  const codes = ["[h]:mm", "hh:mm", "mm:ss", "0.00%", '#,##0.000" DT"', "[$€-40C] #,##0.00", "dd/mm/yyyy", '0" jours de Mehdi Trabelsi"'], cells = [["A", 1.9722222, 1], ["B", 46374.33472222, 2], ["C", 0.00052083, 3], ["D", 0.0918, 4], ["E", 1850.5, 5], ["F", 1250, 6], ["G", 98452117, 7], ["H", 12500000, 5], ["I", -0.01041667, 1], ["J", 26, 8]];
+  const { doc, raw } = await mask(await book(`<row r="1">${cells.map(([c, v, s]) => `<c r="${c}1" s="${s}"><v>${v}</v></c>`).join("")}</row>`,
+    { styles: `<numFmts count="8">${codes.map((c, n) => `<numFmt numFmtId="${170 + n}" formatCode="${c.replaceAll('"', "&quot;")}"/>`).join("")}</numFmts><cellXfs count="9"><xf numFmtId="0"/>${codes.map((_, n) => `<xf numFmtId="${170 + n}"/>`).join("")}</cellXfs>` }));
+  assert.equal(text(doc).split("\n").at(-1), "47:20|08:02|00:45|0.0918|1850.5|1250|[PHONE_KQT1]|12500000|-0:15|26");
+  for (const s of ['formatCode="0.00%"', 'formatCode="#,##0.000&quot;\u00a0DT&quot;"', 'formatCode="&quot;€\u00a0&quot;#,##0.00"', "<v>12500000</v>"]) assert.ok(raw.includes(s), `${s} not in ${raw}`);
+  assert.ok(!raw.includes("98452117") && !raw.includes("Trabelsi"), raw);   // a phone number in a cell made for dates; a name in a number format
+});
+test("Excel: dates and unrounded results are no phone numbers, cards or identity numbers", async () => {
+  const rows = Array.from({ length: 60 }, (_, n) => `<row r="${n + 2}"><c r="A${n + 2}" s="1"><v>${46357 + n}</v></c><c r="B${n + 2}"><v>${(1234.5678 + n * 97.31) * 1.0918}</v></c></row>`).join("");
+  const { items } = await mask(await book(`<row r="1">${str("A1", "Échéance")}${str("B1", "Net")}</row>${rows}`, { styles: '<cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs>' }));
+  assert.deepEqual(items.map((i) => i.value), []);
+});
+test("a byte changed inside a part, or a second list of parts, is refused", async () => {
+  const { bytes } = (await mask(load("paie-fr.xlsx"))).made, plain = await pack([["_rels/.rels", "x"]]);
+  const bad = bytes.slice(), view = new DataView(bad.buffer); let at = bad.length - 22; at = view.getUint32(at + 16, true);
+  view.setUint32(at + 16, view.getUint32(at + 16, true) ^ 1, true);   // the checksum of the first part in the list
+  await refuses(bad, "damaged").catch(async () => { await assert.rejects(async () => { const z = new Zip(bad); await z.unpack(z.names(/./)[0]); }); });
+  await assert.rejects(async () => { new Zip(Uint8Array.from([...plain, 0])); });
+});
+test("Word: list numbers, fractions, raised figures, boxes to tick, and what stands outside the text", async () => {
+  const numbered = (id, t, level = 0) => `<w:p><w:pPr><w:numPr><w:ilvl w:val="${level}"/><w:numId w:val="${id}"/></w:numPr></w:pPr><w:r><w:t>${t}</w:t></w:r></w:p>`;
+  const numbering = `<w:numbering ${W}><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="Article %1."/></w:lvl><w:lvl w:ilvl="1"><w:start w:val="1"/><w:numFmt w:val="lowerLetter"/><w:lvlText w:val="%1.%2)"/></w:lvl></w:abstractNum><w:abstractNum w:abstractNumId="1"><w:lvl w:ilvl="0"><w:numFmt w:val="bullet"/><w:lvlText w:val=""/></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num></w:numbering>`;
+  const body = numbered(1, "Durée") + numbered(1, "essai", 1) + numbered(1, "congés", 1) + numbered(1, "Salaire") + numbered(2, "Prime") +
+    '<w:p><w:r><w:t>1 850,500</w:t></w:r><w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:t>1</w:t></w:r></w:p>' +
+    '<w:p><m:oMath xmlns:m="m"><m:f><m:num><m:r><m:t>1850</m:t></m:r></m:num><m:den><m:r><m:t>26</m:t></m:r></m:den></m:f></m:oMath></w:p>' +
+    '<w:p><w:r><w:sym w:font="Wingdings" w:char="F0FE"/><w:t xml:space="preserve"> Marié </w:t><w:sym w:font="Wingdings" w:char="F0A8"/><w:t xml:space="preserve"> Célibataire</w:t></w:r></w:p>' +
+    '<w:tbl><w:tr><w:tc><w:moveFrom w:author="Olfa Jlassi"><w:p><w:r><w:t>parti</w:t></w:r></w:p></w:moveFrom><w:p><w:r><w:t>resté</w:t></w:r></w:p></w:tc></w:tr></w:tbl>';
+  const doc = await read(await pack([["_rels/.rels", rels(["r1", "officeDocument", "word/document.xml"])], ["word/document.xml", `<w:document ${W}><w:body>${body}</w:body></w:document>`],
+    ["word/_rels/document.xml.rels", rels(["r1", "numbering", "numbering.xml"], ["r2", "hyperlink", "mailto:mehdi@exemple.tn", "External"], ["r3", "settings", "settings.xml"])], ["word/numbering.xml", numbering],
+    ["word/settings.xml", `<w:settings ${W}><w:docVars><w:docVar w:name="a" w:val="Trabelsi"/></w:docVars></w:settings>`], ["word/media/image1.png", "x"], ["word/glossary/document.xml", "<x/>"]]));
+  assert.deepEqual(notes(doc), ["author", "deleted", "links", "other", "pictures"]);
+  const again = await read((await write(doc, [])).bytes);
+  assert.deepEqual(text(again).split("\n").filter(Boolean), ["Article 1. Durée", "1.a) essai", "1.b) congés", "Article 2. Salaire", "• Prime", "1 850,500 1", "1850/26", "☑ Marié ☐ Célibataire", "resté"]);
+});
+test("a check that fails or takes too long ends the reading, and a .csv file stays a text file", async () => {
+  let removed = 0;
+  const frame = { addEventListener: (_, f) => setTimeout(f), remove: () => removed++, contentWindow: { postMessage: (m, _, [port]) => port.postMessage({ kind: "sheet", cells: ["a"], numbers: [], groups: [[[0]]], notes: [] }) } };
+  globalThis.document = { createElement: () => frame }; globalThis.chrome = { runtime: { getURL: (p) => `chrome-extension://x/${p}` } };
+  const { open } = globalThis.DataMuzzle.documents, file = { name: "a.xlsx", size: 3, arrayBuffer: async () => new ArrayBuffer(3) }, home = { append() {} };
+  assert.deepEqual(await open(file, { home, check: async () => { throw new Error("x"); } }), { refused: "damaged" });
+  assert.deepEqual(await open(file, { home, check: async () => { throw Object.assign(new Error("x"), { reason: "slow" }); } }), { refused: "slow" });
+  assert.equal(removed, 2);
+  assert.ok(!isDocument({ name: "clients.csv", type: "application/vnd.ms-excel" }));
 });

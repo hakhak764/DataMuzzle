@@ -176,6 +176,34 @@ def pdf_fr():
     c.save()
 
 
+def pdf_long():
+    """A staff list over two pages with its titles on the first one only, cut by a sum, a line across it and a tall gap; then long labels beside amounts."""
+    c = canvas.Canvas(str(OUT / "releve-fr.pdf"), pagesize=A4, invariant=1)
+    x = (50, 110, 230, 330, 440)
+    def line(y, *row):
+        for a, v in zip(x, row):
+            c.drawString(a, y, v)
+    c.setFont("Helvetica", 10)
+    c.drawString(50, 800, "Personnel du cabinet"); c.drawString(460, 800, "Page 1")
+    line(770, "N°", "Nom", "Prénom", "Mot de passe", "Net")
+    line(754, "101", "Zribi", "Nabiha", "tournesol", "1 520,250")
+    line(738, "102", "Ghozzi", "Hsouna", "marguerite", "980,400")
+    c.drawString(50, 722, "Sous-total du service comptable, arrêté au 31 décembre 2026 par la direction"); c.drawString(440, 722, "2 500,650")
+    line(706, "103", "Hammami", "Zoubeir", "caravane", "1 100,000")
+    c.drawString(50, 690, "Service des ventes, deuxième étage du bâtiment, ouvert du lundi au vendredi")
+    line(674, "104", "Mzoughi", "Dorsaf", "perroquet", "1 250,500")
+    line(560, "105", "Khelifi", "Wassim", "girafe", "1 300,000")
+    c.showPage(); c.setFont("Helvetica", 10)
+    c.drawString(50, 800, "Personnel du cabinet"); c.drawString(460, 800, "Page 2")
+    line(770, "106", "Saidani", "Rihab", "noisette", "1 410,000")
+    line(754, "107", "Bejaoui", "Aymen", "cannelle", "990,000")
+    c.showPage(); c.setFont("Helvetica", 10)
+    for y, (label, amount) in zip(range(760, 600, -16), [("Rubriques du résultat de l'exercice", "2026"), ("Ventes de marchandises et prestations de services", "125 430,500"), ("Production immobilisée et subventions reçues", ""), ("Autres produits et transferts de charges", "1 300,250"),
+                                                        ("Achats de matières premières et variation des stocks", "48 210,250"), ("Rémunérations du personnel et charges sociales", "39 875,125"), ("Résultat net de l'exercice après impôt", "31 345,375")]):
+        c.drawString(50, y, label); c.drawRightString(500, y, amount)
+    c.save()
+
+
 def pdf_scan():
     c = canvas.Canvas(str(OUT / "scan.pdf"), pagesize=A4, invariant=1)
     c.drawImage(str(_picture()), 50, 500, 200, 100)
@@ -213,6 +241,6 @@ def by_libreoffice():
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for make in (payroll_fr, payroll_ar, clean, word_fr, word_ar, pdf_fr, pdf_scan, pdf_locked, by_libreoffice):
+    for make in (payroll_fr, payroll_ar, clean, word_fr, word_ar, pdf_fr, pdf_long, pdf_scan, pdf_locked, by_libreoffice):
         make()
     print("\n".join(f"{f.name}  {f.stat().st_size}" for f in sorted(OUT.iterdir())))

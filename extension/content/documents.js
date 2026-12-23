@@ -8,7 +8,7 @@ const DM = globalThis.DataMuzzle ??= {};
 const MAX = 25_000_000, READ_MS = 40_000, WRITE_MS = 20_000;
 const NAME = /\.(?:xl[a-z]{1,2}|do[ct][xm]?|pdf|rtf|od[tsp]|pp[ts][xm]?|pages|numbers|keynote)$/i, TYPE = /^application\/(?:pdf|rtf|msword|vnd\.(?:ms-(?:excel|word|powerpoint)|openxmlformats|oasis\.opendocument))/;
 
-const isDocument = (f) => NAME.test(f.name) || TYPE.test(f.type);
+const isDocument = (f) => NAME.test(f.name) || (TYPE.test(f.type) && !/\.(?:csv|tsv|txt|xml|html?)$/i.test(f.name));   // where Excel is installed, a .csv file can call itself application/vnd.ms-excel
 /** By its first bytes, whatever its name says. */
 function looksLikeOne(b) {
   const head = String.fromCharCode(...b.subarray(0, 1024));
@@ -40,10 +40,7 @@ class Reader {
   close() { this.port.close(); this.frame.remove(); }
 }
 
-/**
- * { items, notes, kind, copy() } or { refused: reason }. check(doc) finds what to hide, as document.scan does; checkName(name, commit)
- * gives the file's name without private values. copy() makes the new File and gives out the tags.
- */
+/** { items, notes, kind, copy() } or { refused: reason }. check(doc) finds what to hide, as document.scan does. copy() makes the new File and gives out the tags. */
 async function open(file, { home, check }) {
   if (file.size > MAX) return { refused: "large" };
   const reader = new Reader(home);
@@ -53,7 +50,8 @@ async function open(file, { home, check }) {
   // The name of the file goes to the site too. It is checked with the rest, so that a name in both gets the same tag.
   const [, stem] = /^(.*?)(?:\.[^.]*)?$/s.exec(file.name), title = doc.cells.push(stem.replace(/[_\-.+]/g, " ")) - 1;
   doc.groups.push([[title]]);
-  const found = await check(doc);
+  let found;
+  try { found = await check(doc); } catch (e) { reader.close(); return { refused: e?.reason ?? "damaged" }; }
   return {
     kind: doc.kind, notes: doc.notes, items: found.items, close: () => reader.close(),
     async copy() {

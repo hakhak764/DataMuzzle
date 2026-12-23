@@ -395,6 +395,7 @@ const files = new DM.Files({
     pendingFile = { name: file.name, items, notes, kind, refused, resolve: (c) => { pendingFile = null; resolve(c); } };
     openPanel("file");
   }),
+  folder() { overlay.alert("folder", vars(), [["alert.close"]], { ms: 9000 }); },
   unread(list) { overlay.alert("unread", { ...vars(), file: list.slice(0, 3).map((f) => f.name).join(", ") + (list.length > 3 ? ` +${list.length - 3}` : "") }, [["alert.close"]], { ms: 9000 }); },
 });
 const onFile = (e) => { if (on()) files.handle(e); };

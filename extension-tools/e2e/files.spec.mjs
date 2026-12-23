@@ -88,11 +88,16 @@ test("unchecked, on the user's word: the file itself", async ({ open }) => {
   const [f] = await received(page);
   expect(Buffer.from(f.bytes, "base64").equals(load("scan.pdf"))).toBe(true);
 });
-test("a workbook with nothing private passes without a question", async ({ open }) => {
+test("a workbook in which nothing private was found: still a question, because it holds more than its cells", async ({ open }) => {
   const page = await ready(open);
   await upload(page, ["tva.xlsx", load("tva.xlsx")]);
-  const [f] = await received(page);
-  expect(Buffer.from(f.bytes, "base64").equals(load("tva.xlsx"))).toBe(true);
+  const p = await question(page);
+  await expect(p.locator("#title")).toHaveText("No private value found in tva.xlsx");
+  await expect(p.locator("body")).toContainText("As it is, the file can also hold things that are not listed here");
+  await choose(page, p, "Upload the checked text only");
+  const [f] = await received(page), text = await inside(f);
+  expect(f.name).toBe("tva.xlsx");
+  for (const s of ["Montant", "1862.095"]) expect(text).toContain(s);
 });
 test("a private value in the name of the file is hidden as well", async ({ open }) => {
   const page = await ready(open);
@@ -133,6 +138,15 @@ test("a file dropped on the page", async ({ open }) => {
   expect(await inside(f)).not.toContain("Trabelsi");
 });
 
+test("a folder dropped on the page: its files don't reach the site unread", async ({ open }) => {
+  const page = await ready(open), dir = mkdtempSync(join(tmpdir(), "up-"));
+  writeFileSync(join(dir, "paie-fr.xlsx"), load("paie-fr.xlsx"));
+  const b = await page.locator(".composer").boundingBox(), at = { x: b.x + b.width / 2, y: b.y + 20 };
+  const cdp = await page.context().newCDPSession(page), data = { items: [], files: [dir], dragOperationsMask: 1 };
+  for (const type of ["dragEnter", "dragOver", "drop"]) await cdp.send("Input.dispatchDragEvent", { type, ...at, data });
+  await waitAlert(page, "Folders can't be checked");
+  expect(await files(page)).toEqual([]);
+});
 // ---------------------------------------------------------------- a page that tries to get at the file while it is read
 test("the page can't see the frame a file is read in, and hears nothing of it", async ({ open }) => {
   const page = await ready(open, "ChatGPT", "?frames=1");

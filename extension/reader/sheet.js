@@ -133,7 +133,9 @@ async function read(zip, main, book, doc) {
         if (away) { doc.leave("hiddenCells", null, `r${sheet.name}:${r}`); if (got.kind === "text" && got.text.length <= 60 && titles.length < 2000) titles.push({ r, c, i: doc.add(got.text) }); continue; }
         if (got.hidden || merged(c)) { doc.leave("hiddenCells", null, `x${sheet.name}:${r}:${c}`); continue; }
         if (seen.size === seen.add(r * 16385 + c).size) throw new Refused("damaged");   // one place, two values
-        sheet.cells.push({ r, c, i: doc.add(got.text, got.kind === "number"), ...got });
+        const i = doc.add(got.text, got.kind === "number");
+        if (got.look?.group || got.look?.unit || got.look?.percent) doc.amounts.push(i);
+        sheet.cells.push({ r, c, i, ...got });
       }
     }
     doc.sheets.push(sheet);

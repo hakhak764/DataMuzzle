@@ -49,6 +49,8 @@ const STRINGS = {
     "DataMuzzle can't look into this kind of file. It goes to {site} as it is.",
     "DataMuzzle ne peut pas examiner ce type de fichier. Il part vers {site} tel quel.",
     "لا يستطيع DataMuzzle فحص هذا النوع من الملفّات. سيصل إلى {site} كما هو."],
+  "alert.folder.title": ["Folders can't be checked", "Les dossiers ne peuvent pas être vérifiés", "لا يمكن فحص المجلّدات"],
+  "alert.folder.body": ["Nothing was uploaded. Choose the files inside it instead.", "Rien n'a été envoyé. Choisissez plutôt les fichiers qu'il contient.", "لم يُرفع شيء. اختر الملفّات التي بداخله بدلًا منه."],
   "alert.reading.title": ["Checking the file…", "Vérification du fichier…", "جارٍ فحص الملفّ…"],
 
   // the panel
@@ -87,6 +89,7 @@ const STRINGS = {
   "file.copy.word": ["The copy is a new Word file with the text and the tables. Your own file is not changed.", "La copie est un nouveau fichier Word avec le texte et les tableaux. Votre fichier n'est pas modifié.", "النسخة ملفّ Word جديد فيه النصّ والجداول. ملفّك الأصلي لا يتغيّر."],
   "file.copy.pdf": ["The copy is a text file with the words of the PDF. Your own file is not changed.", "La copie est un fichier texte avec les mots du PDF. Votre fichier n'est pas modifié.", "النسخة ملفّ نصّي فيه كلمات ملفّ PDF. ملفّك الأصلي لا يتغيّر."],
   "file.left": ["Left out of the copy. As it is, the file gives them to {site}", "Absent de la copie. Tel quel, le fichier les donne à {site}", "غير موجود في النسخة، ويصل إلى {site} إن رُفع الملفّ كما هو"],
+  "file.whole": ["As it is, the file can also hold things that are not listed here, such as earlier versions.", "Tel quel, le fichier peut aussi contenir des choses qui ne figurent pas ici, comme d'anciennes versions.", "قد يحمل الملفّ كما هو أشياء لا تُذكر هنا، مثل نسخ سابقة منه."],
   "file.refused": ["{file} could not be checked", "{file} n'a pas pu être vérifié", "تعذّر فحص {file}"],
   "file.unsure": ["Nothing has been sent. If you upload it unchecked, {site} sees everything in it.", "Rien n'a été envoyé. Si vous l'envoyez sans vérification, {site} voit tout son contenu.", "لم يُرسَل شيء. إن رفعته من دون فحص، يرى {site} كلّ ما فيه."],
   "file.unchecked": ["Upload unchecked", "Envoyer sans vérification", "رفع من دون فحص"],
@@ -104,11 +107,14 @@ const STRINGS = {
 
   // what the copy of an Excel, Word or PDF file leaves out
   "left.hiddenSheets": ["Hidden sheets", "Feuilles masquées", "أوراق مخفيّة"], "left.hiddenCells": ["Hidden rows, columns or cells", "Lignes, colonnes ou cellules masquées", "صفوف أو أعمدة أو خلايا مخفيّة"],
-  "left.hiddenText": ["Hidden text", "Texte masqué", "نصّ مخفيّ"], "left.deleted": ["Deleted text the file still keeps", "Texte supprimé que le fichier garde encore", "نصّ محذوف ما زال محفوظًا في الملفّ"],
+  "left.hiddenText": ["Hidden text", "Texte masqué", "نصّ مخفيّ"], "left.deleted": ["Deleted text or earlier versions the file still keeps", "Texte supprimé ou anciennes versions que le fichier garde encore", "نصّ محذوف أو نسخ سابقة ما زالت في الملفّ"],
   "left.comments": ["Comments and notes", "Commentaires et notes", "تعليقات وملاحظات"], "left.headers": ["Headers and footers", "En-têtes et pieds de page", "رأس الصفحة وتذييلها"],
   "left.pictures": ["Pictures, drawings or charts", "Images, dessins ou graphiques", "صور أو رسوم أو مخطّطات"], "left.files": ["Files inside the file", "Fichiers joints au fichier", "ملفّات داخل الملفّ"],
   "left.macros": ["Macros", "Macros", "وحدات ماكرو"], "left.pivot": ["Data kept behind pivot tables", "Données gardées derrière les tableaux croisés", "بيانات محفوظة خلف الجداول المحورية"],
-  "left.formulas": ["Formulas; their results stay", "Formules ; leurs résultats restent", "الصيغ الحسابية، وتبقى نتائجها"], "left.author": ["Author or company", "Auteur ou société", "الكاتب أو الشركة"],
+  "left.formulas": ["Formulas; their results stay", "Formules ; leurs résultats restent", "الصيغ الحسابية، وتبقى نتائجها"], "left.author": ["Author, title and other properties", "Auteur, titre et autres propriétés", "الكاتب والعنوان وخصائص أخرى"],
+  "left.place": ["Folder it was saved in", "Dossier où il a été enregistré", "المجلّد الذي حُفظ فيه"], "left.links": ["Addresses behind links", "Adresses derrière les liens", "عناوين خلف الروابط"],
+  "left.outside": ["Data from other files or databases", "Données d'autres fichiers ou bases", "بيانات من ملفّات أو قواعد أخرى"], "left.other": ["Other data, such as lists, rules or bookmarks", "Autres données : listes, règles, signets…", "بيانات أخرى، مثل القوائم والقواعد والإشارات"],
+  "left.letters": ["Letters DataMuzzle can't make out, on page", "Lettres que DataMuzzle ne déchiffre pas, page", "حروف لا يفهمها DataMuzzle، في الصفحة"],
   "left.pages": ["Pages with no text that can be read", "Pages sans texte lisible", "صفحات بلا نصّ مقروء"],
 
   // categories
