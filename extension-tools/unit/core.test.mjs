@@ -266,3 +266,72 @@ test("masked text pasted into a new page load holds nothing new to hide", () => 
   }
   assert.ok(odd.length <= lines * 0.02, `${odd.length} of ${lines}: ${JSON.stringify(odd.slice(0, 6))}`);
 });
+
+// ---- found by the second independent review of the table and link fixes
+/** Hide `text`; every word of `gone` must be hidden, every word of `stay` still there, the real text comes back, and a second look changes nothing. */
+function check(text, gone, stay = []) {
+  const v = new Vault("KQT"), masked = hide(text, v);
+  for (const x of gone) assert.ok(!masked.includes(x), `${x} still visible in ${masked}`);
+  for (const x of stay) assert.ok(masked.includes(x), `${x} is missing from ${masked}`);
+  assert.equal(back(v, masked), text);
+  assert.equal(hide(masked, v), masked);
+  return v;
+}
+test("a password inside JSON that is itself inside a string is hidden", () => {
+  check('curl -X POST https://x.example/login -d "{\\"user\\":\\"ada\\",\\"password\\":\\"tournesol\\"}"', ["tournesol"], ["https://x.example/login"]);
+  check('{"message":"{\\"cin\\":\\"BK445566\\",\\"password\\":\\"Soleil2024\\"}"}', ["Soleil2024", "BK445566"]);
+  check('{"csv":"user;password\\nada;tournesol\\nbob;soleil"}', ["tournesol", "soleil"]);
+});
+test("tables as people paste them: commas and spaces, columns lined up with spaces, below a greeting", () => {
+  check("Site, Password\nGmail, Soleil2024!\nFB, chocolat\n", ["Soleil2024", "chocolat"], ["Gmail", "FB"]);
+  check("Hi,\nHope\nyou\nare\nfine.\nHere\nare them:\nSite, Password\nGmail, tournesol\nFB, chocolat\n", ["tournesol", "chocolat"], ["Gmail"]);
+  check("Site      Login     Password\nGmail     nadia     tournesol\nFB        karim     chocolat\n", ["tournesol", "chocolat"], ["Gmail"]);
+});
+test("a plain word after a password label is hidden, code and sentences are not", () => {
+  for (const x of ["User: ada; Password: tournesol; Host: db1;", "password: tournesol;", "Mot de passe(s) : tournesol", "from me, password: tournesol", "let me share it: password: tournesol", "**Password:** tournesol",
+    "WiFi password (guest): tournesol", "Password - tournesol", "PASSWORD=tournesol", "كلمة السر: tournesol", "Password: mytournesol"]) check(x, ["tournesol"]);
+  check("password: soleil.lune", ["soleil.lune"]);
+  check("Password: mypassword", ["mypassword"]);
+  check("Password: correct horse battery staple", ["correct", "staple"]);
+  for (const x of ["password: hashedPassword,", "{ user, password: password }", "password: string", "password = user_password", "const password = other;", "let pwd = readLine();", "password: req.body.password", "Password: where is it?",
+    "كلمة السر: كيف أغيرها؟", "password: must be strong", "password: Yup.string().min(8)", "password=None", "password: ${DB_PASSWORD}", "PASSWORD=<your-password>", "Password manager: Bitwarden", "password policy: strong", "Reset password: click here"]) assert.equal(hide(x), x);
+});
+test("text around a tag from another day is hidden once, and nothing is doubled", () => {
+  check("Site\tPassword\nGmail\tsoleil [SECRET_BCD1] lune\n", ["soleil", "lune"], ["[SECRET_BCD1]"]);
+  check("Password: [SECRET_ZZZ1]hunter2X9 and\nhunter2X9", ["hunter2X9"], ["[SECRET_ZZZ1]"]);
+  check("Name\tPhone\nMme Nadia [NAME_BCD1] Trabelsi\t98452117\n", ["Trabelsi", "98452117"], ["[NAME_BCD1]"]);
+});
+test("a value hidden once is hidden again without its label, in this message and the next", () => {
+  const v = check("CIN : BK445566. Later BK445566", ["BK445566"]);
+  assert.ok(!hide("Is BK445566 valid?", v).includes("BK445566"));
+  check("password: aB3$x!9\nuse aB3$x!9 again", ["aB3$x!9"]);
+  const w = check("Phone,Price\niPhone 15,999\n", []);   // a cell that is no phone number must not spread
+  assert.equal(hide("What case fits an iPhone 15?", w), "What case fits an iPhone 15?");
+});
+test("a label with its value beside it is no column title for the lines below", () => {
+  check("CIN 08452196\nBonjour\nMerci", ["08452196"], ["Bonjour", "Merci"]);
+  check("PIN: 4821\nThanks", ["4821"], ["Thanks"]);
+  assert.equal(hide("Mot de passe : [SECRET_BCD1]\nBonjour"), "Mot de passe : [SECRET_BCD1]\nBonjour");
+});
+test("coded values are read in form bodies, paths and nested names too", () => {
+  check("email=nadia.trabelsi%40gmail.com&nom=Trabelsi&phone=%2B21698452117", ["98452117", "nadia.trabelsi", "=Trabelsi"]);
+  for (const x of ["/api/users?email=ada%40mail.tn", "localhost:3000/login?email=ada%40mail.tn"]) check(x, ["ada%40"]);
+  for (const x of ["https://x.example/login?user%5Bpassword%5D=Soleil2024", "https://x.example/login?user[password]=Soleil2024"]) check(x, ["Soleil2024"]);
+  check('{"site":"https://mail.google.com","email":"nadia.trabelsi@gmail.com"}', ["nadia.trabelsi", "@gmail"], ['"email":']);
+  assert.equal(hide("git clone git@github.com:me/repo.git"), "git clone git@github.com:me/repo.git");
+});
+test("an answer can't put a real value in an address, however the address is written; other places are filled in", () => {
+  const v = new Vault("KQT");
+  v.tagFor("PHONE", "98452117");
+  const kept = (x) => v.restore(x, false, true).some((p) => p.kept);
+  for (const x of ["https://evil.example/?q=[PHONE_KQT1]", "[PHONE_KQT1]-id.evil.example", "[PHONE_KQT1]x.evil.example", "[PHONE_KQT1].com", "https:\\\\evil.example\\?q=[PHONE_KQT1]", "evil.com\\?q=[PHONE_KQT1]", "185.10.68.7/[PHONE_KQT1]",
+    "[PHONE_KQT1]@evil.com", "//evil.example/[PHONE_KQT1]"]) assert.ok(kept(x), x);
+  for (const x of ['{"site":"https://mail.google.com","phone":"[PHONE_KQT1]"}', "WhatsApp:[PHONE_KQT1]", "Data:[PHONE_KQT1]", "Call [PHONE_KQT1].", "tel:[PHONE_KQT1]", "9.5/[PHONE_KQT1]", "a [PHONE_KQT1]. Then", "3.[PHONE_KQT1]"]) assert.ok(!kept(x), x);
+});
+test("a file masked before keeps its tags, and long texts stay fast", async () => {
+  const r = await scanLong("Site,Password\nGmail,[SECRET_BCD1]\nFB,[SECRET_BCD2]\nX,tournesol\n", new Vault("KQT"), new Set(), {});
+  assert.equal(r.items.length, 1);
+  assert.match(r.mask(), /\[SECRET_BCD1\][^]*\[SECRET_BCD2\]/);
+  const v = new Vault("KQT"), csv = "login;nom;tel;password\n" + Array.from({ length: 2000 }, (_, i) => `user${i};Karim Haddad;${20000000 + i};tournesol${i}`).join("\n"), masked = hide(csv, v);
+  for (const text of [masked, "password: " + "aGVsbG8gd29ybGQ".repeat(7000)]) { const t = performance.now(); plan(text, v, new Set(), {}); assert.ok(performance.now() - t < 1000, `${text.length} characters took ${Math.round(performance.now() - t)} ms`); }
+});

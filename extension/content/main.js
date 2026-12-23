@@ -193,14 +193,15 @@ const stop = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
  * may be the script's doing even when the event reads as trusted.
  */
 const byHand = (e) => e.isTrusted && e.type !== "submit";
-let gesture = { at: -1e9, used: true };   // the last real key press or click
+let gesture = { at: -1e9, used: true };   // the last real press that may send: Enter in the message box, or a click on a button
 /** Does this box hold something still visible that should be hidden? A box that can't be checked counts as yes. */
 function unsafe(el, e) {
   try {
     failure = null;
     let full = byHand(e);
     if (!full && !gesture.used && performance.now() - gesture.at < 1000) full = gesture.used = true;   // the site's own way of sending, after a press we did not recognise: one full check, and only to stop it
-    return (full ? look(wrap(el)) : lookAsStranger(wrap(el))).edits.length > 0;
+    // Even then it does not say that the text holds a value hidden earlier (repeats): that would answer a page's guesses.
+    return (byHand(e) ? look(wrap(el)) : full && el === box?.el && DM.editor.onScreen(el) ? DM.plan.plan(wrap(el).read(), vault, allowed, { ...active(), repeats: false }, false) : lookAsStranger(wrap(el))).edits.length > 0;
   } catch (err) { failure = err; return true; }
 }
 function hold(e, el, resend, press) { stop(e); byHand(e) && DM.editor.onScreen(el) ? hideAndSend(el, resend, press) : stopped(el, resend, press); }
@@ -471,8 +472,9 @@ const HANDLERS = { keydown: onKey, keyup: onKeyUp, blur: onBlur, pointerdown: on
 for (const type of ["mousedown", "mouseup", "pointerup", "touchstart", "touchend"]) HANDLERS[type] = onHeldPointer;
 function caught(e) {
   if (e.isTrusted && GESTURES.has(e.type)) {
-    gesture = { at: performance.now(), used: false };
-    if (box && e.type !== "click" && boxOf(e.composedPath()[0]) === box.el) touched = gesture.at;
+    const from = e.composedPath()[0], at = performance.now(), inBox = !!box && boxOf(from) === box.el;
+    if (e.type === "keydown" ? e.key === "Enter" && inBox : e.type !== "paste" && from instanceof Element && !overlay?.owns(e) && from.closest("button, [role=button], input[type=submit]")) gesture = { at, used: false };
+    if (e.type !== "click" && inBox) touched = at;
   }
   try { if (!overlay) startOverlay(); HANDLERS[e.type](e); } catch (err) { broken(e, err); }
 }

@@ -128,6 +128,32 @@ test("the page can't guess hidden values by feeding the guard boxes and keys of 
   for (const text of out) expect(text).not.toMatch(/\[PHONE_/);
 });
 
+test("a real press on the page doesn't let its scripts ask whether a text holds a value hidden earlier", async ({ open }) => {
+  const page = await open(site("Grok"));   // its message box stands in a form
+  await waitPill(page, "on");
+  await paste(page, "Password: Soleil2024");
+  await waitPill(page, "done");
+  await page.evaluate(() => {
+    const form = document.querySelector("#foot form") ?? document.querySelector("form"), box = form.querySelector("[contenteditable], textarea");
+    window.__said = [];
+    const elsewhere = document.createElement("form"), area = document.createElement("textarea"), go = document.createElement("button");
+    area.style.cssText = "width:300px;height:60px"; go.textContent = "Next"; go.type = "button"; elsewhere.append(area, go); document.body.prepend(elsewhere);
+    go.id = "bait";
+    go.addEventListener("click", () => {
+      for (const guess of ["Soleil2023", "Soleil2024", "Soleil2025"]) {
+        area.value = `I like ${guess}`;
+        let reached = false; const see = (e) => { reached = true; e.preventDefault(); e.stopImmediatePropagation(); };
+        elsewhere.addEventListener("submit", see, true); elsewhere.requestSubmit(); elsewhere.removeEventListener("submit", see, true);
+        window.__said.push(reached);
+      }
+    });
+  });
+  for (let i = 0; i < 3; i++) { await page.locator("#bait").click(); await page.waitForTimeout(1100); }
+  const said = await page.evaluate(() => window.__said);
+  expect(said.length).toBeGreaterThanOrEqual(3);
+  for (let i = 0; i < said.length; i += 3) expect(new Set(said.slice(i, i + 3)).size, JSON.stringify(said)).toBe(1);
+});
+
 test("the page can't find the user's private words, or what is behind a tag, by watching how the guard reacts", async ({ open, ctx }) => {
   await ctx.worker.evaluate(() => chrome.storage.local.set({ settings: { terms: ["Falconer"] } }));
   const page = await hidden(open);

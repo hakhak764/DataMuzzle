@@ -75,8 +75,12 @@ function* lines(text, from = 0) { R._LINE.lastIndex = 0; for (const m of text.sl
 const lineEnd = (text, i) => { const m = matchAt(R._LINE, text, i); return m ? i + m[0].length : i; };
 const isSeparator = (text, row) => full(R._SEPARATOR, text.slice(row.start, row.end));
 
-/** The cells of every column whose title names personal data or a secret: [[type, start, end], ...]. found: what the detector saw. */
-function tableSpans(text, found) {
+/**
+ * The cells of every column whose title names personal data or a secret: [[type, start, end], ...]. found: what the detector saw.
+ * message = true is for a text that goes to an AI, where the Python file is for documents (each place is marked "message:"):
+ * a table may stand below any greeting, its columns may be lined up with spaces, and tags are in it from the check before.
+ */
+function tableSpans(text, found, message = false) {
   text = text.replace(/[┃┆║،؛；，｜]/g, (c) => R._SAME.get(c));
   const start = text[0] === "\ufeff" ? 1 : 0, first = new Set(), marked = new Set();
   let n = 0;
@@ -86,16 +90,21 @@ function tableSpans(text, found) {
   }
   if (!marked.size) return [];
   const names = found.filter((e) => e[0] === "PER").map((e) => e[1]).sort((a, b) => a - b);
-  const spans = [..._oneColumn(start ? " " + text.slice(1) : text), ..._labels(text)];
+  const spans = [..._oneColumn(start ? " " + text.slice(1) : text, message), ..._labels(text, message)];
+  const read = (text, delimiter, rows) => {
+    const [tables, pairs] = _tables(text, rows, delimiter, first, marked, message);
+    for (const p of pairs) spans.push(p);
+    for (const table of tables) for (const p of _columns(text, table, names)) spans.push(p);
+  };
+  if (message && /\S[ \xa0]{2,}\S/.test(text)) {   // message: columns lined up with spaces; a tab in the place of the first one keeps every position
+    const tabbed = text.replace(/(?<=\S)[ \xa0]{2,}(?=\S)/g, (m) => "\t" + m.slice(1));
+    read(tabbed, "\t", _rows(tabbed, start, "\t", false));
+  }
   for (const delimiter of "\t;│|,") {
     if (!text.includes(delimiter)) continue;
     const readings = [_rows(text, start, delimiter)];
     if (readings[0].some((row) => row.end > row.start && lineEnd(text, row.start) < row.end)) readings.push(_rows(text, start, delimiter, false));
-    for (const rows of readings) {
-      const [tables, pairs] = _tables(text, rows, delimiter, first, marked);
-      for (const p of pairs) spans.push(p);
-      for (const table of tables) for (const p of _columns(text, table, names)) spans.push(p);
-    }
+    for (const rows of readings) read(text, delimiter, rows);
   }
   return spans;
 }
@@ -103,11 +112,12 @@ function tableSpans(text, found) {
 const _isShort = (value, most) => words(value).length <= most || (value.length <= 40 && 2 * times2(value) >= value.length - times(value, " "));
 const times2 = (value) => (value.match(DIGITS) ?? []).length;
 
-function _labels(text) {
+/** message: from every quotation mark, because in JSON inside JSON a mark can belong to either. */
+function* _all(pattern, text, overlap) { pattern.lastIndex = 0; for (let m; (m = pattern.exec(text)); ) { const at = overlap ? m.index + 1 : pattern.lastIndex; yield m; pattern.lastIndex = at; } }
+function _labels(text, message) {
   const spans = [];
   for (const pattern of [R._LABEL, R._JSON_LABEL]) {
-    pattern.lastIndex = 0;
-    for (const m of text.matchAll(pattern)) {
+    for (const m of _all(pattern, text, message && pattern === R._JSON_LABEL)) {
       const { g1: label, g2: value } = m.groups;
       if (!search(R._ANY, _plain(label)) || !_sureCell(label) || !_isShort(value, 2) || full(R._TYPES, value) || _likeATitle(value) || search(R._CODE, value)) continue;
       const kind = _kind(_plain(_bare(label)));
@@ -117,7 +127,8 @@ function _labels(text) {
   return spans;
 }
 
-function _oneColumn(text) {
+const NO_TITLE = /_[A-Z]{3}\d+\]|\p{Nd}{3}/u;   // message: "PIN: 4821" and "password: [SECRET_KQT1]" have their value beside them, not below
+function _oneColumn(text, message) {
   const spans = [];
   let kind = null, rows = 0, n = -1;
   for (const [i, line] of lines(text)) {
@@ -127,7 +138,7 @@ function _oneColumn(text) {
     const some = words(text.slice(a, Math.min(b, a + 300)));
     if (kind === null || !rows) {
       const plain = _plain(_bare(text.slice(a, Math.min(b, a + 200))));
-      const certain = !search(R.SEPARATED, rstrip(text.slice(a, b), ' ;,|│\t"')) && (text[a] !== "#" || matchAt(R.HEADING_LIST, text.slice(a, a + 400)) !== null) && full(R._CERTAIN, plain);
+      const certain = !search(R.SEPARATED, rstrip(text.slice(a, b), ' ;,|│\t"')) && (text[a] !== "#" || matchAt(R.HEADING_LIST, text.slice(a, a + 400)) !== null) && full(R._CERTAIN, plain) && !(message && NO_TITLE.test(line));
       if (kind && some.length === 1 && !certain && !full(R._NOT_BESIDE, text.slice(a, b)) && !_kind(plain)) rows = 1;
       else {
         kind = certain && n < FIRST_LINES ? _kind(plain) : null;
@@ -142,7 +153,12 @@ function _oneColumn(text) {
 }
 
 // ---------------------------------------------------------------- which rows belong to which titles
-function _tables(text, rows, delimiter, first, marked) {
+/** message: a line with a title such as "Password", and as many cells in the line below: a table, wherever it stands. */
+function _isTop(text, rows, n) {
+  const row = rows[n], below = rows.slice(n + 1, n + 4).find((r) => r.cells.some(([a, b]) => a < b));
+  return row.cells.length > 1 && below?.cells.length === row.cells.length && row.cells.some(([a, b]) => _sureCell(strip(text.slice(a, Math.min(b, a + 200)), "*_`~ ")) === 2);
+}
+function _tables(text, rows, delimiter, first, marked, message) {
   const tables = [], pairs = [];
   let table = null, missed = 0, work = 0, under = new Set(), empty = false, linesBefore = 0;
   for (let n = 0; n < rows.length; n++) {
@@ -162,10 +178,10 @@ function _tables(text, rows, delimiter, first, marked) {
       loose = other || others === commas || row.cells.slice(1).some(([a, b]) => a < b && text[a - 1] === " ");
     }
     other ||= delimiter !== "|" && lstrip(text.slice(row.start, row.start + 20), " >")[0] === "|";
-    const after = rows[n + 1] ?? null, ruled = delimiter === "|" && width > 1 && after !== null && isSeparator(text, after), inFirst = first.has(row.start);
+    const after = rows[n + 1] ?? null, ruled = delimiter === "|" && width > 1 && after !== null && isSeparator(text, after), inFirst = first.has(row.start) || (message && marked.has(row.start) && _isTop(text, rows, n));
     let kinds = null, sure = 0;
     if (width > 1 && !other && (marked.has(row.start) || lineEnd(text, row.start) < row.end)) {
-      [kinds, sure] = _titles(text, rows, n, delimiter, under.has(width), ruled, inFirst);
+      [kinds, sure] = _titles(text, rows, n, delimiter, under.has(width), ruled, inFirst, message);
       const framed = ruled || above > 0 || inFirst || (table !== null && table.ruled);
       if ((delimiter === "|" && !framed && sure < 2) || (delimiter === "," && !inFirst && (loose || !sure))) { kinds = null; sure = 0; }
       if (!loose) for (const p of _pair(text, row, delimiter, sure > 0 && !under.has(width))) pairs.push(p);
@@ -261,7 +277,7 @@ function _pair(text, row, delimiter, header) {
 }
 
 const NOTHING = [null, 0];
-function _titles(text, rows, n, delimiter, underTitles, ruled, first) {
+function _titles(text, rows, n, delimiter, underTitles, ruled, first, message) {
   const row = rows[n], line = text.slice(row.start, Math.min(row.end, row.start + 2000));
   if (n + 1 === rows.length || matchAt(R._LOG_LINE, line) || (R._CODE_LINE.has(delimiter) && matchAt(R._CODE_LINE.get(delimiter), line))) return NOTHING;
   const next = row.cells.slice(1).filter(([a, b]) => a < b), spaced = delimiter === "," && next.length > 0 && next.every(([a]) => text[a - 1] === " ");
@@ -279,7 +295,7 @@ function _titles(text, rows, n, delimiter, underTitles, ruled, first) {
   let sures = plain.map((p, i) => _sure(titles[i], p, _kind(p)));
   if (spaced) {   // a sentence with commas?
     const following = text.slice(...trimEnd(text, below[0].start, below[0].end));
-    if (search(R.SENTENCE_END, line) || search(R.PUNCTUATED, line.replaceAll(", ", " ")) || search(R.AND_OR, line) || search(R.FOLLOWING_END, following)) return NOTHING;
+    if (search(R.SENTENCE_END, line) || search(R.PUNCTUATED, line.replaceAll(", ", " ")) || search(R.AND_OR, line) || (search(R.FOLLOWING_END, following) && !(message && Math.max(...sures) === 2 && below[0].cells.length === titles.length))) return NOTHING;   // message: a password may end in "!"
     if (Math.max(...plain.map((p) => words(p).length)) > 4 && !(Math.max(...sures) === 2 && titles.length > 2 && below[0].cells.length === titles.length)) sures = sures.map(() => 0);
   }
   plain.forEach((p, i) => {   // a row such as "Ada;Sfax;mot de passe oublié"

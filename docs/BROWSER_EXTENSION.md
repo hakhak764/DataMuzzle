@@ -71,6 +71,11 @@ On our own labelled sets, which we wrote ourselves and are therefore optimistic 
 Known limits:
 
 - **Rare names get through.** Read your message before you send it; that is what the underlines are for.
+- **Tables are read by their column titles.** Under a title such as Password, Phone, "Mot de passe" or "رقم الهاتف" every cell is hidden,
+  whether the columns are split by tabs, commas, semicolons, `|` or a run of spaces. Without a title row, or with columns one space
+  apart, only the usual rules apply, and a password that is a plain word stays visible.
+- **A password that looks like nothing special needs its label.** "Password: sunflower" is hidden. "ada:sunflower", "the usual one,
+  sunflower" and passwords of three letters are not. In pasted code, `password = other` is taken for the name of a variable.
 - **While you type, the site can read its own box.** Hiding happens on paste and on send. Some sites save drafts or suggest
   endings while you type.
 - **Cities and countries stay visible** unless you turn that on: "restaurants in Tunis" has to stay a useful question. Street
@@ -78,8 +83,10 @@ Known limits:
 - **Files:** text files (CSV, TXT, JSON, code and similar, up to 1 MB) are checked and a masked copy is offered. Pictures, PDFs and
   Office files are not read; a note says so. Upload buttons that use the newer file-picker API can't be watched.
 - **Voice and live screen sharing** are not covered.
-- **A site that attacks its own users** can put guesses into its message box and learn, when you press Enter there, whether one of them
-  equals a value you hid earlier. It can't do that without your key press.
+- **A site that attacks its own users** can put guesses into its message box and learn, when you press Enter there or press its Send
+  button, whether one of them equals a value you hid earlier. It can't do that without your key press or click.
+- **Links in an answer keep their placeholders.** A real value filled into a web address would go out with one click, so
+  `https://…?q=[PHONE_KQT1]` stays as it is, with a note.
 - **Copy gives you the real values.** Look at where you paste them: an answer can be written to talk you into pasting them elsewhere.
 - **Context can identify someone** even with the name hidden. "The mayor of [ADDRESS_KQT1]" is still one person.
 
@@ -90,7 +97,8 @@ DataMuzzle can't read, such as a frame of the site, a red warning says you are n
 
 - **Same detector as the gateway.** The JavaScript is compiled from the Python source by
   [`py2js.py`](../extension-tools/py2js.py), not rewritten. On every pull request both run on all benchmark lines, all test texts and
-  6,000 randomly damaged texts, and must agree on every character. Before the first release they also agreed on 90,000 more.
+  6,000 randomly damaged texts, and must agree on every character. Before the first release they also agreed on 90,000 more. The
+  reader of tables is a second copy of the one in the [MCP server](MCP.md): both run on 5,000 random tables on every pull request.
 - **Real browser, stand-in pages.** The unpacked extension runs in Chromium against local pages built with the editors the
   sites use (ProseMirror, Quill, Lexical, React). For each of the 15 sites: Enter, the Send button, paste, Arabic, and reading
   the answer. A shorter run covers Firefox.

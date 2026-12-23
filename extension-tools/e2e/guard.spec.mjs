@@ -245,6 +245,27 @@ test.describe("behaviour", () => {
     await expect.poll(() => sent(page)).toHaveLength(1);
     noPasswords((await sent(page))[0]);
   });
+  for (const s of EACH_EDITOR) test(`values beside a tag from another day are hidden without doubling the text (${s.name})`, async ({ open }) => {
+    const page = await open(s);
+    await waitPill(page, "on");
+    await type(page, "Password: [SECRET_ZZZ1]tournesol2024 then tournesol2024 again. CIN : BK445566, later BK445566.");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => sent(page)).toHaveLength(1);
+    expect((await sent(page))[0].replace(/_(?!ZZZ)[A-Z]{3}(\d)\]/g, "_$1]").trim()).toBe("Password: [SECRET_ZZZ1][SECRET_1] then [SECRET_1] again. CIN : [ID_1], later [ID_1].");
+  });
+  test("a password on its own line: the greeting below it is no password, and no alarm follows", async ({ open }) => {
+    const page = await open(site("ChatGPT"));
+    await waitPill(page, "on");
+    await paste(page, "Mot de passe : tournesol\nBonjour");
+    await waitPill(page, "done");
+    expect(plain(await boxText(page))).toMatch(/^Mot de passe : \[SECRET_1\]\s+Bonjour$/);
+    await page.waitForTimeout(500);
+    expect((await pillState(page)) ?? "done").toBe("done");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => sent(page)).toHaveLength(1);
+    await page.waitForTimeout(1500);
+    expect((await overlay(page)).alert.hidden, (await overlay(page)).alert.text).toBe(true);
+  });
   test("a paste that carries only formatted text is masked", async ({ open }) => {
     const page = await open(site("ChatGPT"));
     await waitPill(page, "on");

@@ -21,38 +21,85 @@ function categoryOf(e) {
 }
 
 // "token = getToken()" in pasted code is no secret, and the detector's test for that says "a plain word". But people do choose plain
-// words as passwords, so after a word such as "password" only real code counts: a call, a member, a line that is a statement.
-const PASSWORD = /(?:pass ?(?:word|wd|code|phrase)|passwd|\bpwd\b|\bmdp\b|mots? (?:de )?passe|\bpin\b|client secret|contrase[ñn]a|senha|passwort|kennwort|كلم(?:ة|ه)|باسو?رد|رمز|الرقم السري)[^\n]{0,60}$/iu;
-const STATEMENT = /^\s*(?:const|let|var|def|return|import|from|class|public|private|static|async|function|func|fn|export|if|elif|else|for|while|case)\b|=>|[;{]\s*$|\w\(/u;
-const PROSE = /^(?:must|about|should|will|can|may|has|have|was|were|been|being|also|now|still|just|very|really|only|required|forgotten|forgot|lost|correct|safe|long|short|good|oubli[ée]e?|perdue?|obligatoire|trop|bien|toujours|pas|incorrecte?|expirée?|نفس|غير|ليست?|قوية|ضعيفة|طويلة|قصيرة)$/iu;
+// words as passwords, so after a label such as "password" a plain word is hidden too, unless it is clearly code or a sentence.
+const PASSWORD = /(?:pass ?(?:word|wd|code|phrase)|passwd|\bpwd\b|\bmdp\b|mots? (?:de )?passe|\bpin\b|client secret|contrase[ñn]a|senha|passwort|kennwort|كلم(?:ة|ه)|باسو?رد|رمز|الرقم السري)([^\n]{0,60})$/iu;
+const ABOUT = /^\s*(?:manager|policy|strength|hash\w*|rules?|tips?|generator|fields?|length|security|protection|recovery|gestionnaire|politique|oubli\p{L}*)(?!\p{L})/iu;   // "password policy: strong"
+const PROSE = /^(?:must|about|should|will|can|may|has|have|was|were|been|being|also|now|still|just|very|really|only|required|forgotten|forgot|lost|correct|safe|long|short|good|where|how|what|why|who|when|click|please|enter|type|choose|create|check|oubli[ée]e?|perdue?|obligatoire|trop|bien|toujours|pas|incorrecte?|expirée?|cliquez|voir|entrez|saisir|saisissez|tapez|quel\p{L}*|comment|نفس|غير|ليست?|قوية|ضعيفة|طويلة|قصيرة|كيف|أين|ماذا|هل|اضغط|أدخل)$/iu;
+const MEMBER = /^[\w$]+(?:\.[\w$]+){2,}$|^(?:req|request|res|this|self|process|config|conf|cfg|env|params|props|state|data|user|body|form|input|opts|options|settings|args|os|ctx|event|e|values|creds|credentials)\.[\w$]/i;
+// a variable called after what it holds: hashedPassword, user_password, password. "mypassword" may be the password itself.
+const NAMED = /^(?=.*(?:pass|pwd|mdp|secret|token|hash|input|value|crypt))[\w$]*(?:[a-z][A-Z]|\w_\w)[\w$]*$|^(?:password|passwd|pwd|pass|secret|token|hash|input|value|string|undefined|text|varchar|bool\w*|req\w+|none|null|bearer)$/;
+const ASKED = /^(?:where|how|what|why|who|when|which|click|please|quel\p{L}*|comment|où|pourquoi|cliquez|كيف|أين|ماذا|ما|لماذا|هل|متى|اضغط)\s+\p{L}[^\d]*$/iu;   // "Password: where is it?"
+const DECLARED = /^\s*(?:(?:const|let|var|final|private|public|protected|static|export|readonly)\s)|;\s*$|=>|\w\(/;
+/** The label right before a value, on the same line: [all, what stands between the word "password" and the value]. */
+const labelOf = (text, e) => PASSWORD.exec(text.slice(Math.max(text.lastIndexOf("\n", e.start - 1) + 1, e.start - 200), e.start));
 function onlyCode(text, e) {
-  if (!DM.codeLikeSecret(text, e)) return false;
-  const from = text.lastIndexOf("\n", e.start - 1) + 1, to = text.indexOf("\n", e.end), line = text.slice(from, to < 0 ? text.length : to), after = text.slice(e.end, e.end + 2);
-  const word = e.value.replace(/[^\p{L}\p{N}]+$/u, "");
-  if (!PASSWORD.test(text.slice(from, e.start))) return true;
+  if (!DM.codeLikeSecret(text, { ...e, value: e.value.slice(0, 200) })) return false;
+  const from = text.lastIndexOf("\n", e.start - 1) + 1, next = text.indexOf("\n", e.end), to = next < 0 ? text.length : next;
+  const label = labelOf(text, e), word = e.value.replace(/[^\p{L}\p{N}]+$/u, "");
+  if (!label) return true;
   if (/["'`]/.test(text[e.start - 1] ?? "")) return false;             // a written-out string is the password itself
-  if (PROSE.test(word) || (word.length < 4 && /\S/.test(text.slice(e.end, to < 0 ? text.length : to)))) return true;   // "password: is there a link?"
-  return /[([]/.test(e.value) || /^[([]|^\.\w/.test(after) || /^[\w$]+(?:\.[\w$]+)+$/.test(word) || STATEMENT.test(line);
+  if (PROSE.test(word) || (word.length < 4 && /\S/.test(text.slice(e.end, to)))) return true;   // "password: is there a link?"
+  if (/[([]/.test(e.value) || /^[([]/.test(text.slice(e.end)) || MEMBER.test(word) || NAMED.test(word)) return true;
+  return /=\s*$/.test(label[1]) && DECLARED.test(text.slice(from, to));   // "const password = other;", not "Password: tournesol;"
 }
 
 /** What the user wants hidden among the findings. */
 function wanted(text, e, settings) {
   const cat = categoryOf(e);
   if (!cat || !(settings.categories?.[cat] ?? DEFAULTS[cat])) return false;
+  if (e.type === "SECRET" && ABOUT.test(labelOf(text, e)?.[1] ?? "") && DM.codeLikeSecret(text, { ...e, value: e.value.slice(0, 200) })) return false;   // "password policy: strong"
+  if (e.type === "SECRET" && ASKED.test(e.value) && labelOf(text, e)) return false;
+  if (e.type === "EMAIL" && /^(?:git|hg|svn)@/.test(e.value)) return false;   // git clone git@host:path
   if (e.type === "PHONE" && YEARS.test(e.value)) return false;           // "2019-2024"
   if (e.type === "SECRET" && !e.sure && !findTags(e.value, true).length && onlyCode(text, e)) return false;
   return true;
 }
 
-/** The findings the user wants hidden. known: an index of values hidden before. tables = false leaves the tables out (see scanLong). */
-function detect(text, settings = {}, known = null, tables = true) {
-  const found = DM.reading.findings(text, settings.terms), again = new DM.reading.Again();
-  const cells = tables ? DM.reading.inTables(text, found).map((e) => ({ ...e, sure: true })) : [];   // the title says so: no second thoughts about code
-  const out = [...found, ...cells].filter((e) => wanted(text, e, settings)).map(untitled);
-  for (const e of out) again.add(e.type, e.value);
-  for (const index of [again, known]) if (index) for (const e of index.in(text)) if (wanted(text, { ...e, sure: true }, settings)) out.push(e);
-  return out.sort((a, b) => a.start - b.start || b.end - a.end);
+/** The first place in a sorted list whose `end` is after `at`. */
+function firstAfter(list, at) { let a = 0, b = list.length; while (a < b) { const m = (a + b) >> 1; if (list[m].end <= at) a = m + 1; else b = m; } return a; }
+
+/** A finding without the tags in it, which are never hidden again. What stands next to one still counts: "password: [SECRET_ZZZ1]hunter2X9". */
+function around(tags, e) {
+  let i = firstAfter(tags, e.start), from = e.start;
+  if (!(tags[i]?.start < e.end)) return [e];
+  const out = [];
+  for (; ; i++) {
+    const t = tags[i]?.start < e.end ? tags[i] : null, part = e.value.slice(from - e.start, (t ? Math.max(t.start, from) : e.end) - e.start);
+    const word = part.match(/[\p{L}\p{N}](?:.*[\p{L}\p{N}])?/su);
+    if (word && word[0].length >= (e.sure ? 2 : 4)) out.push({ ...e, start: from + word.index, end: from + word.index + word[0].length, value: word[0] });
+    if (!t) return out;
+    from = Math.max(from, t.end);
+    if (from >= e.end) return out;
+  }
 }
+/** In order, and joined where they overlap; the longest names the type. parts: what was joined. */
+function join(list, text) {
+  const out = [];
+  for (const e of [...list].sort((a, b) => a.start - b.start || b.end - a.end)) {
+    const last = out.at(-1);
+    if (!last || e.start >= last.end) { out.push({ ...e, size: e.end - e.start }); continue; }
+    if (e.value !== last.value) (last.parts ??= [{ type: last.type, value: last.value }]).push({ type: e.type, value: e.value });
+    if (e.end - e.start > last.size) { last.type = e.type; last.size = e.end - e.start; }
+    if (e.end > last.end) { last.end = e.end; last.value = text.slice(last.start, last.end); }
+  }
+  return out;
+}
+
+/**
+ * What the user wants hidden, in order and without overlaps. tags: the placeholders to leave alone. allowed: values the user let
+ * through. known: an index of values hidden before. ready: findings made earlier, when the text was read in slices (see scanLong).
+ */
+function pieces(text, { settings = {}, tags = [], allowed = new Set(), known = null, tables = true, ready = null } = {}) {
+  const shown = [...allowed], again = new DM.reading.Again();
+  const keep = (list) => list.filter((e) => wanted(text, e, settings)).map(untitled).flatMap((e) => around(tags, e)).filter((e) => !shown.some((v) => v.includes(e.value)));
+  const found = ready ?? DM.reading.findings(text, settings.terms);
+  const out = ready ? [...ready] : keep(found);
+  if (tables) out.push(...keep(DM.reading.inTables(text, found)));   // the title says what it is: no second thoughts about code
+  for (const e of out) again.add(e.type, e.value);
+  for (const index of [again, known]) if (index) out.push(...keep([...index.in(text)].map((e) => ({ ...e, sure: true }))));
+  return join(out, text);
+}
+const detect = (text, settings = {}) => pieces(text, { settings });
 
 /**
  * Compare the box with what it should hold.
@@ -75,44 +122,24 @@ function plan(box, vault, allowed = new Set(), settings = {}, commit = true) {
   if (at < box.length) spans.push({ b0: at, b1: box.length, r0: real.length, r1: (real += box.slice(at)).length });
 
   // a tag still in the text comes from another page load, or was broken while editing: not ours to fill in, nothing to hide
-  const foreign = findTags(real);
-  const hit = (list, s, e) => list.some((t) => t.start < e && s < t.end);
-
-  // findings, widened to whole placeholders, joined where they now overlap
-  const found = [], shown = [...allowed];   // a value the user let through, or a part of it
-  for (const e of detect(real, settings, vault.repeats?.(), settings.tables !== false)) {
-    if (shown.some((v) => v.includes(e.value))) continue;
-    if (hit(foreign, e.start, e.end)) { beside(e); continue; }
-    add(e);
-  }
-  // what stands next to such a tag still counts: "password: [SECRET_ZZZ1]hunter2X9"
-  function beside(e) {
-    let from = e.start;
-    for (const t of [...foreign.filter((t) => t.start < e.end && e.start < t.end), { start: e.end, end: e.end }]) {
-      const part = real.slice(from, t.start), word = part.match(/[\p{L}\p{N}](?:.*[\p{L}\p{N}])?/su);
-      if (word && word[0].length >= 4) add({ ...e, start: from + word.index, end: from + word.index + word[0].length });
-      from = t.end;
-    }
-  }
-  function add(e) {
+  const mine = spans.filter((s) => s.tag).map((s) => ({ ...s, start: s.r0, end: s.r1, span: s }));
+  // findings, widened to whole placeholders of ours, joined where they now overlap
+  const found = join(pieces(real, { settings, tags: findTags(real), allowed, known: settings.repeats === false ? null : vault.repeats?.(), tables: settings.tables !== false }).map((e) => {
     let { start, end } = e;
-    for (const s of spans) if (s.tag && s.r0 < end && start < s.r1) { start = Math.min(start, s.r0); end = Math.max(end, s.r1); }
-    const last = found.at(-1);
-    if (last && start < last.end) { last.start = Math.min(last.start, start); last.end = Math.max(last.end, end); }
-    else found.push({ type: e.type, start, end });
-  }
+    for (let i = firstAfter(mine, e.start); mine[i]?.start < e.end; i++) { start = Math.min(start, mine[i].start); end = Math.max(end, mine[i].end); }
+    return { ...e, start, end };
+  }), real);
 
-  const toBox = (r, isEnd) => {
-    const s = spans.find((x) => (isEnd ? x.r0 < r && r <= x.r1 : x.r0 <= r && r < x.r1));
-    return s.tag ? (isEnd ? s.b1 : s.b0) : s.b0 + (r - s.r0);
-  };
+  const placed = spans.map((s) => ({ ...s, start: s.r0, end: s.r1 }));
+  const toBox = (r, isEnd) => { const s = placed[firstAfter(placed, isEnd ? r - 1 : r)]; return s.tag ? (isEnd ? s.b1 : s.b0) : s.b0 + (r - s.r0); };
   const items = [], edits = [], covered = new Set();
   for (const f of found) {
-    const whole = spans.find((s) => s.tag && s.r0 === f.start && s.r1 === f.end);
-    for (const s of spans) if (s.tag && s.r0 < f.end && f.start < s.r1) covered.add(s);
+    let whole = null;
+    for (let i = firstAfter(mine, f.start); mine[i]?.start < f.end; i++) { covered.add(mine[i].span); if (mine[i].start === f.start && mine[i].end === f.end) whole = mine[i]; }
     if (whole) { items.push({ tag: whole.tag, type: whole.v.type, value: whole.v.value, hidden: true, start: whole.b0, end: whole.b1 }); continue; }
     const value = real.slice(f.start, f.end), start = toBox(f.start, false), end = toBox(f.end, true);
     const tag = commit ? vault.tagFor(f.type, value) : null;
+    if (commit) for (const p of f.parts ?? []) vault.repeats().add(p.type, p.value);   // "BK445566" inside a longer find comes back alone
     items.push({ tag, type: f.type, value, hidden: false, start, end });
     edits.push({ start, end, from: box.slice(start, end), to: tag });
   }
@@ -152,17 +179,9 @@ async function scanLong(text, vault, allowed, settings, pause = async () => {}, 
     at = cut;
     await pause();
   }
-  const cells = DM.reading.inTables(text, items).map((e) => untitled({ ...e, sure: true })), again = new DM.reading.Again();
-  for (const e of [...items, ...cells]) if (!e.hidden) again.add(e.type, e.value);
+  const hidden = items.filter((i) => i.hidden), rest = pieces(text, { settings, tags: findTags(text), allowed, known: vault.repeats(), ready: items.filter((i) => !i.hidden) });
   await pause();
-  const more = [...cells, ...again.in(text)].filter((e) => wanted(text, { ...e, sure: true }, settings) && ![...allowed].some((v) => v.includes(e.value))), all = [];
-  for (const i of [...items, ...more].sort((a, b) => a.start - b.start || b.end - a.end)) {
-    const last = all.at(-1);
-    if (!last || i.start >= last.end) all.push({ ...i, hidden: !!i.hidden, category: categoryOf(i) });
-    else if (!last.hidden && !i.hidden && i.end > last.end) { last.end = i.end; last.value = text.slice(last.start, last.end); }
-    else if (last.hidden && i.end > last.end) all.push({ ...i, start: last.end, value: text.slice(last.end, i.end), hidden: false, category: categoryOf(i) });
-  }
-  items.splice(0, items.length, ...all);
+  items.splice(0, items.length, ...[...hidden, ...rest.map((e) => ({ ...e, hidden: false, category: categoryOf(e) }))].sort((a, b) => a.start - b.start));
   return { items, mask: () => apply(text, items.filter((i) => !i.hidden).map((i) => ({ ...i, to: vault.tagFor(i.type, i.value) }))) };
 }
 

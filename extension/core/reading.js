@@ -10,6 +10,13 @@
 const DM = globalThis.DataMuzzle ??= {};
 const MULTILINE = new Set(["SECRET", "TERM", "ENCODED"]);
 
+// The detector takes some labels with the value: "CIN : BK445566". The label says nothing, and without it the same number gets the same tag everywhere.
+const VALUE = { DOB: /\p{Nd}/u, TAXID: /\p{Nd}/u, NATID: /(?<![\p{L}\p{N}])(?:[A-Z]{1,2}\s?)?\p{Nd}/u };
+const LABEL = /(?<![\p{L}\p{N}])(?:cin|cnie|dob|m\.?f\.?)(?![\p{L}\p{N}])|carte|identit|fiscal|n[ée]e? le|naissance|birth|born|بطاق|تعريف|الجبائي|ميلاد|ولاد|مواليد|المولود/iu;
+function unlabelled(e) {
+  const m = VALUE[e.type]?.exec(e.value);
+  return m && m.index && e.value.length - m.index >= 6 && LABEL.test(e.value.slice(0, m.index)) ? { ...e, start: e.start + m.index, value: e.value.slice(m.index) } : e;
+}
 /** Two lines, or two cells of a row, are two values, and the tab between them has to stay. */
 function apart(e) {
   if (MULTILINE.has(e.type) || !/[\t\r\n|]/.test(e.value)) return [e];
@@ -18,7 +25,8 @@ function apart(e) {
 
 // ---------------------------------------------------------------- other spellings
 const ESCAPE = /(?<!\\)(?:\\(?:\\\\)*(?<mark>["/])|\\+(?:u(?<high>[dD][89abAB][0-9a-fA-F]{2})\\+u(?<low>[dD][c-fC-F][0-9a-fA-F]{2})|u(?<one>[0-9a-fA-F]{4})|(?<control>[bfnrt])))/g;
-const LINK = /(?:[a-z][a-z0-9+.\-]{1,30}:\/\/|\b(?:mailto|tel|sms|smsto|callto|viber|whatsapp|skype):|\bwww\.|(?<![\w.@\-])(?:[a-z0-9\-]+\.)+[a-z]{2,24}[/?])[^\s<>"'`]*/gi;
+// a web address; one of a server without its name (/api/users?email=..., localhost:3000/...); the body of a form (a=1&b=2)
+const LINK = /(?:[a-z][a-z0-9+.\-]{1,30}:\/\/|\b(?:mailto|tel|sms|smsto|callto|viber|whatsapp|skype):|\bwww\.|(?<![\w.@\-])(?:(?:[a-z0-9\-]+\.)+[a-z]{2,24}|localhost)(?::\d{1,5})?[/?]|(?<![\w.:/])\/[\w\-./%~]{0,200}\?(?=[^\s=&]{1,80}=)|(?<![\w%.&?=\[\]\-])(?=[\w%.\[\]\-]{1,60}=[^\s&=<>"'`]{0,2000}&[\w%.\[\]\-]{1,60}=))[^\s<>"'`]*/gi;
 const CONTROL = { b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" };
 
 /** One character of UTF-8 written as %D9%85, from byte `i`: [character, how many bytes]. */
@@ -41,6 +49,7 @@ function unfold(text) {
       for (let i = 0; i < bytes.length; ) { const [c, size] = utf8(bytes, i); swaps.push([from + 3 * i, from + 3 * (i + size), c]); i += size; }
     }
   }
+  if (text.includes("(")) for (const m of text.matchAll(/(?<=\p{L})\((?:s|e|es|x)\)(?=\s*[:=：])/giu)) swaps.push([m.index, m.index + m[0].length, ""]);   // "Mot(s) de passe(s) :"
   if (!swaps.length) return null;
   swaps.sort((a, b) => a[0] - b[0]);
   let out = "", at = 0;
@@ -49,7 +58,8 @@ function unfold(text) {
   for (const [s, e, c] of swaps) {
     if (s < at) continue;
     copy(s);
-    out += c; starts.push(s); ends.push(e); at = e;
+    if (c) { out += c; starts.push(s); ends.push(e); }
+    at = e;
   }
   copy(text.length);
   return { text: out, starts, ends };
@@ -67,15 +77,18 @@ const CALL = /(?:\bwa\.me\/|\bt\.me\/(?=\+|%2B)|(?:tel|sms|smsto|callto):(?:\/\/
 function* inLinks(text) {
   if (!/[=/:]/.test(text)) return;
   for (const link of text.matchAll(LINK)) {
-    for (const m of link[0].matchAll(/([?&#;])([^=&#;?\s]{1,80})=([^&#\s]+)/g)) {
-      const start = link.index + m.index + 1 + m[2].length + 1, value = read(m[3]), type = DM.titleKind(read(m[2]));
+    for (const m of link[0].matchAll(/(^|[?&#;])([^=&#;?\s]{1,80})=([^&#\s]+)/g)) {
+      const start = link.index + m.index + m[1].length + m[2].length + 1, value = read(m[3]), name = read(m[2]), type = DM.titleKind(/\[([^\[\]]+)\]$/.exec(name)?.[1] ?? name);   // user[password]=
       if (type && type !== "?" && (HOLDS[type] ?? ((v) => digits(v) >= 4))(value)) yield { type, start, end: start + m[3].length, value: m[3] };
     }
     for (const m of link[0].matchAll(CALL)) { const start = link.index + m.index + m[0].length - m[1].length; yield { type: "PHONE", start, end: start + m[1].length, value: m[1] }; }
   }
 }
 
-const ADDRESS = /[a-z][a-z0-9+.\-]*:(?:\/|\\\/)|(?:^|[^\w.])\/\/|\bwww\.|\b(?:mailto|sms|smsto|callto|viber|whatsapp|skype|javascript|data):|(?:[\p{L}\p{N}\-]+\.)+[\p{L}\p{N}\-]{2,}(?::\d+)?[/?#]/iu;
+// A browser reads \ as /, and opens an address of four numbers.
+const ADDRESS = /[a-z][a-z0-9+.\-]*:[/\\]|(?:^|[^\w.])[/\\]{2}|\bwww\.|\b(?:mailto|sms|smsto|callto|javascript):|\b(?:viber|whatsapp|skype):[/\\?]|\bdata:[\w/+;=.\-]*,|(?:(?:[\p{L}\p{N}\-]+\.)+(?=[\p{N}\-]*\p{L})[\p{L}\p{N}\-]{2,}|(?:\d{1,3}\.){3}\d{1,3})(?::\d+)?[/?#\\]/giu;
+// The value as the start of an address: 98452117.other.example, 98452117-id.other.example, 98452117.com, or of a mail address there
+const HOST = /^(?:[\p{L}\p{N}_\-]*(?:\.[\p{L}\p{N}\-]+){2}|[\p{L}\p{N}_\-]+\.[\p{L}\p{N}\-]{2,}|\.[\p{L}\p{N}\-]{2,}[/?#:\\]|\.(?:com|net|org|io|co|info|xyz|site|online|top|app|dev|link|click|ru|cn|me|tn|fr|de|uk)(?![\p{L}\p{N}])|@[\p{L}\p{N}\-]+\.)/iu;
 const ALONE = /(?:^|[("'\[<])(?:tel|mailto|sms|callto):(?:\/\/)?$/i, AFTER_ALONE = /^[)\]"'>.,;:!?؟،]*$/;
 const DATABASE = /(?:^|["'=(])(?:postgres(?:ql)?|mysql|mariadb|mongodb|rediss?|amqps?|mssql|sqlserver|smtps?|ldaps?)(?:\+\w+)?:\/\/[^/?#]*$/i;
 /** Would the value at start..end, in an answer, be part of an address that takes it somewhere? In doubt, yes. */
@@ -86,16 +99,23 @@ function inLink(text, start, end) {
   const before = text.slice(a, start), after = text.slice(end, b);
   if (ALONE.test(before) && AFTER_ALONE.test(after)) return false;   // tel:[PHONE_KQT1] holds the number and sends it nowhere
   if (DATABASE.test(before)) return false;                          // a connection string in a settings file; nobody opens it
-  return ADDRESS.test(before) || /^(?:\.[\p{L}\p{N}\-]+)*(?:\.[\p{L}\p{N}\-]{2,}[/?#:]|(?:\.[\p{L}\p{N}\-]+){2})/u.test(after);   // [NAME_KQT1].other.example
+  if (HOST.test(after)) return true;
+  for (const m of before.matchAll(ADDRESS)) {
+    const quote = before[m.index - 1];   // "https://..." ends at its closing quote: what follows is the next field
+    if (!(quote === '"' || quote === "'") || !before.includes(quote, m.index)) return true;
+  }
+  return false;
 }
 
 // ---------------------------------------------------------------- the same value again
-/** Worth hiding wherever it stands? "Mehdi Trabelsi" and "98452117" are; "admin" is not. */
+/** Worth hiding wherever it stands? "Mehdi Trabelsi" and "98452117" are; "admin" is not, nor "iPhone 15" from a column called Phone. */
 function distinctive(type, v) {
   if (v.length < 6 || v.length > 200 || /[\r\n\t]/.test(v)) return false;
-  if (type === "PER") return v.trim().includes(" ");
-  if (type === "SECRET") return v.length >= 8 && /[\d]|[^\p{L}\p{N}_\s.,:;/()\-]/u.test(v);
-  return /\p{Nd}/u.test(v) || type === "EMAIL" || type === "TERM";
+  if (type === "PER") return v.trim().includes(" ") && !/\p{Nd}/u.test(v);
+  if (type === "EMAIL") return v.includes("@");
+  if (type === "SECRET" || type === "ENCODED") return !/\s/.test(v) && (/\p{L}/u.test(v) && /\p{Nd}/u.test(v) || v.length >= 8 && /\p{Nd}|[^\p{L}\p{N}_.,:;/()\-]/u.test(v));
+  if (type === "LOC") return false;
+  return digits(v) >= (type === "NATID" || type === "PASSPORT" || type === "PLATE" ? 5 : 6) && !/\p{L}{3}/u.test(v);
 }
 const WORD_START = /(?<![\p{L}\p{N}])(?=\S)|(?<=[\p{L}\p{N}])(?=[^\p{L}\p{N}\s])/gu, ALNUM = /[\p{L}\p{N}]/u;
 /** An index of values that finds any of them in one pass over a text, however many there are. */
@@ -119,22 +139,43 @@ class Again {
   }
 }
 
+// Two kinds of value the detector leaves out: a PIN of a few digits right after its label, and a mail address after a link in the same JSON.
+const PIN = /(?:(?<![\p{L}\p{N}])(?:pin|passcode|code (?:pin|secret|confidentiel)|otp|cvv2?|cvc)(?: code)?|الرقم السري|رمز (?:الدخول|التحقق|المرور)|الرمز السري)(?:["']?\s*(?:is|est|هو|هي|[:=：])\s*["']?(?=\p{Nd}{3})| (?=\p{Nd}{4}))(\p{Nd}{3,10})(?!\p{Nd}|[.,]\p{Nd})/dgiu;
+// And two ways of writing a password down: with marks or a remark around the label ("**Password:** tournesol", "Password (guest): tournesol"),
+// and a line of plain words after it ("Password: correct horse battery staple").
+const LABELLED = /(?<![\p{L}\p{N}])(?:pass ?(?:word|code|phrase)|passwd|pwd|mdp|mot de passe|contrase[ñn]a|senha|passwort|kennwort|(?:كلمة|كلمه) (?:السر|المرور)|باسو?رد)(?: ?\([^()\n]{1,30}\))?/iu.source;
+const NOTED = new RegExp(LABELLED + String.raw`[ \t]{0,3}[*_\x60]{0,3}[ \t]{0,3}[:=：][ \t]{0,3}[*_\x60]{0,3}[ \t]{0,3}["']?(?![<{\[(]|\$\{)([^\s*\x60"']{4,200})`, "dgiu");
+const PHRASE = new RegExp(LABELLED + String.raw`[*_\x60]{0,3} ?[:：][*_\x60]{0,3}[ \t]{1,3}(\p{L}{2,20}(?:[ \-]\p{L}{2,20}){1,7})[ \t]*$`, "dgimu");
+const DASHED = new RegExp(String.raw`^[ \t]*` + LABELLED + String.raw`[ \t]+[-–—][ \t]+(\S{4,200})[ \t]*$`, "dgimu");
+const SENTENCE = /^(?:the|a|an|my|your|our|his|her|its?|this|that|there|i|you|we|they|to|in|on|at|for|from|of|if|and|or|not?|yes|same|see|use|using|must|should|is|are|be|has|can|will|was|at least|minimum|please|click|enter|type|choose|create|change|check|forgot\w*|required|optional|where|how|what|why|who|when|le|la|les|un|une|des|mon|ma|ton|votre|notre|ce|cette|il|elle|je|vous|nous|doit|pas|non|oui|voir|si|et|ou|en|dans|pour|sur|au|aux|quel\p{L}*|comment|oubli\p{L}*|obligatoire|غير|نفس|يجب|لا|لم|ليست?|في|من|على|إلى|هذه|هذا|هي|هو|التي|كيف|أين|ماذا|هل|ما|لماذا|اضغط|أدخل|يرجى)(?!\p{L})/iu;
+const MAIL = /(?<![\p{L}\p{N}._%+\-:/@])[\p{L}\p{N}._%+\-]{1,64}@(?:[\p{L}\p{N}\-]{1,63}\.){1,8}\p{L}{2,24}(?![\p{L}\p{N}]|:\S)/gu;   // not git@host:path
+const seen = (text, terms) => DM.detect(text, terms).filter((e) => e.end > e.start).map((e) => unlabelled({ type: e.type, start: e.start, end: e.end, value: e.value })).flatMap(apart);
+
 /** Everything found in `text`: [{ type, start, end, value }], in no order; spans may overlap. terms: the user's own words. */
 function findings(text, terms = []) {
-  const out = DM.detect(text, terms).filter((e) => e.end > e.start).flatMap((e) => apart({ type: e.type, start: e.start, end: e.end, value: e.value }));
-  const other = unfold(text);
-  if (other) for (const e of DM.detect(other.text, terms)) {
-    if (e.end <= e.start) continue;
-    for (const { type, start, end } of apart({ type: e.type, start: e.start, end: e.end, value: e.value })) {
-      const s = other.starts[start], t = other.ends[end - 1];
-      if (t - s !== end - start) out.push({ type, start: s, end: t, value: text.slice(s, t), read: other.text.slice(start, end) });   // only what the codes had hidden
-    }
+  const out = seen(text, terms), other = unfold(text);
+  if (other) {
+    const had = new Set(out.map((e) => `${e.start}-${e.end}`));
+    for (const e of back(text, other, seen(other.text, terms))) if (!had.has(`${e.start}-${e.end}`)) out.push(e);
   }
   for (const e of inLinks(text)) out.push(e);
+  for (const m of text.matchAll(PIN)) out.push({ type: "SECRET", start: m.indices[1][0], end: m.indices[1][1], value: m[1], sure: true });
+  for (const [rule, prose] of [[NOTED, false], [PHRASE, true], [DASHED, false]]) for (const m of text.matchAll(rule)) {
+    const value = m[1].replace(/[,;.!?)\]}>]+$/u, "");
+    if (rule === NOTED && !/[*_`(]/.test(m[0].slice(0, m.indices[1][0] - m.index))) continue;   // the detector reads "Password: tournesol" itself
+    if (value.length >= 4 && !(prose && SENTENCE.test(value) && !/phrase/i.test(m[0].slice(0, 12)))) out.push({ type: "SECRET", start: m.indices[1][0], end: m.indices[1][0] + value.length, value });
+  }
+  if (text.includes("@")) for (const m of text.matchAll(MAIL)) out.push({ type: "EMAIL", start: m.index, end: m.index + m[0].length, value: m[0] });
   return out;
 }
+/** Places in the unfolded text, as places in the text itself. */
+const back = (text, other, list) => list.map((e) => { const start = other.starts[e.start], end = other.ends[e.end - 1]; return { ...e, start, end, value: text.slice(start, end), read: other.text.slice(e.start, e.end) }; });
 /** The cells of a table under a title such as "password". found: what findings() saw in the same text. */
-const inTables = (text, found) => DM.tableSpans(text, found.map((e) => [e.type, e.start, e.end])).map(([type, start, end]) => ({ type, start, end, value: text.slice(start, end) }));
+function inTables(text, found) {
+  const cells = (text, found) => DM.tableSpans(text, found.map((e) => [e.type, e.start, e.end]), true).map(([type, start, end]) => ({ type, start, end, value: text.slice(start, end), sure: true }));
+  const out = cells(text, found), other = /\\[nrtu"]/.test(text) ? unfold(text) : null;   // a table written inside a string of JSON
+  return other ? out.concat(back(text, other, cells(other.text, []))) : out;
+}
 
-DM.reading = { findings, inTables, inLinks, Again, unfold, inLink };
+DM.reading = { findings, unlabelled, inTables, inLinks, Again, unfold, inLink };
 })();

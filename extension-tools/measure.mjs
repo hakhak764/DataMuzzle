@@ -15,7 +15,7 @@ for (const f of ["arabic_pii_v1","arabic_pii_v2_heldout","arabic_pii_v3_heldout"
     text+=line.slice(last);
     const got=detect(text);
     if (!gold.length) { r.clean[1]++; if (got.length) r.clean[0]++; continue; }
-    for (const [t,s0,e] of gold) { const s = untitled({ type: t, value: text.slice(s0, e), start: s0 }).start;   // "Mr" may stay visible
+    for (const [t,s0,e] of gold) { const s = DataMuzzle.reading.unlabelled(untitled({ type: t, value: text.slice(s0, e), start: s0 })).start;   // "Mr" and "CIN" may stay visible
       const k=t==="PER"?"name":t==="LOC"?"addr":"struct"; r[k][1]++; let c=0; for (let i=s;i<e;i++) if (got.some(g=>g.start<=i&&i<g.end)) c++; if (c>=(e-s)*0.99) r[k][0]++; }
   }
   console.log(f.padEnd(24), "numbers/emails/secrets", r.struct.join("/"), " names", r.name.join("/"), " places", r.addr.join("/"), " clean flagged", r.clean.join("/"));
