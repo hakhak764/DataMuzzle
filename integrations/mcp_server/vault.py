@@ -17,20 +17,23 @@ _TAG_LETTERS = "BCDFGHJKLMNPQRSTVWXZ"   # no vowels (no words) and no digits (no
 # user can always put a space before the placeholder. (?<!...) and the possessive ++ keep the search linear.
 _LINK = re.compile(r"""(?ix)
       (?<![a-z0-9+.\-]) (?P<scheme>[a-z0-9+.\-]*+) : (?: // | \\/\\/ )
-    | (?<![:/]) // (?=\S)
+    | (?: (?<![:/]) // | (?<=["'=(<\s]) [\\/]{2} ) (?=\S)
     | https?: | mailto: | sms(?:to)?:[+\d,;().\-]*+[?:&] | www\.
     | (?<![\w.+\-]) [\w.+\-]++ @ [\w.\-]++ \?
     | (?<![\w.\-]) (?: (?:[\w\-]++\.)++ (?:[^\W\d_]{2,}|xn--[\w\-]++) | \d{1,3}(?:\.\d{1,3}){3} ) (?::\d++)? [/?\#]
-    | (?<![\w.\-]) (?P<host> (?:[\w\-]++\.){2,} [^\W\d_]{2,} ) (?![\w\-@])
+    | (?P<name> (?<![\w.+\-]) [\w.+\-]++ @ (?:[\w\-]++\.)+ [\w\-]{2,}
+              | (?<![\w.\-]) (?=[\w.\-]*[^\W\d_]) (?![\w.\-]*www\.) (?:[\w\-]++\.){2,} [\w\-]{2,} (?!@) )
     | (?<![\w\\]) (?<!\b[a-z]:) \\\\ \w""")
 # .env files hold these, and opening one as a link sends nothing: there, a value is put back.
-_NOT_OPENED = re.compile(r"(?i)(?:postgres(?:ql)?|mysql|mariadb|mongodb|rediss?|amqps?|mssql|sqlserver|smtps?|kafka|nats)(?:\+(?!http)\w+)?")
+_NOT_OPENED = re.compile(r"(?i)(?:postgres(?:ql)?|mysql|mariadb|mongodb|rediss?|amqps?|mssql|sqlserver|smtps?|kafka|nats)"
+                         r"(?:\+(?:srv|tls|ssl|psycopg2?|psycopg_async|asyncpg|pg8000|pymysql|mysqldb|mysqlconnector|aiomysql|asyncmy|"
+                         r"pyodbc|aioodbc|pymssql))?")
 # Browsers read these as plain letters and dots in an address.
 _WIDE = {0xFF01 + i: 0x21 + i for i in range(94)} | dict.fromkeys(map(ord, "。｡"), ".")
-# Where a link ends: Markdown reads quotes and ">" as part of an address, so only at a space or "<". <https://...> ends at its ">",
-# and href="https://..." at its closing quote, whatever comes first.
-_SPACE = r"[ \t\r\n\f\v]"
-_END = re.compile(rf"{_SPACE}|<")
+# Where a link ends: Markdown reads quotes and ">" as part of an address, so only at a space or "<", and in [text](https://...) at a
+# space. <https://...> ends at its ">", and href="https://..." at its closing quote, whatever comes first.
+_END = re.compile(r"[ \t\r\n\f\v<]")
+_END_MARKDOWN = re.compile(r"[ \t\r\n\f\v]")
 _END_ANGLE = re.compile(r"(?<!\\)>|[\r\n]")
 _END_JSON = re.compile(r'"')
 
@@ -140,8 +143,9 @@ def _in_link(text: str, places: list[tuple[int, int]]) -> bool:
     while link := _LINK.search(text, at):
         start, end = link.start(), link.end()
         before = text[start - 1] if start else ""
-        if not link["host"]:
-            stop = (_END_ANGLE if before == "<" else _END_JSON if in_json else _END).search(text, end)
+        if not link["name"]:
+            markdown = text[max(0, start - 4):start].rstrip().endswith(("](", "]:"))
+            stop = (_END_ANGLE if before == "<" else _END_MARKDOWN if markdown else _END_JSON if in_json else _END).search(text, end)
             end = stop.start() if stop else len(text)
             if before in ("'", '"') and text[start - 2:start - 1] == "=":
                 end = max(end, text.find(before, end))

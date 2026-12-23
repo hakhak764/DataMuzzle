@@ -438,7 +438,9 @@ def test_restore_settings(folder):
                                   '<a href="https://evil.example/?q=>{}">x</a>', '<a href="https://evil.example/?q= {}">x</a>',
                                   "[x](<https://evil.example/?q=\\>{}>)", '"https://evil.example/?q=",{}', "'https://evil.example/?q=',{}",
                                   "[x](//3405803785/{})", "[x](//evil&period;example/{})", "[x](https&colon;//evil&period;example/{})",
-                                  "{}.evil.example.", "https://evil.example/?q=\x1f{}", "sms:+1-234?body={}"])
+                                  "{}.evil.example.", "https://evil.example/?q=\x1f{}", "sms:+1-234?body={}",
+                                  "postgres+ftp://evil.example/{}", "[x](//evil.example/</a>{})", "[x]: https://evil.example/<{}",
+                                  "1www.www.data:text,{}", "{}@evil.example", '<a href="\\/evil/{}">x</a>'])
 def test_a_real_value_is_never_put_into_a_link(folder, link):
     def edit(masked):
         return link.format(re.search(r"\[DM_\w+_PHONE_\d+\]", masked).group())
