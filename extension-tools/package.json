@@ -1,0 +1,32 @@
+{
+  "name": "datamuzzle-extension-tools",
+  "private": true,
+  "type": "module",
+  "description": "Tests only. The extension itself has no dependency and no build step: what is in extension/ is what runs.",
+  "scripts": {
+    "unit": "node --test unit/*.test.mjs",
+    "fixtures": "esbuild fixtures/app.jsx --bundle --minify --format=iife --jsx=automatic --define:process.env.NODE_ENV='\"production\"' --outfile=fixtures/app.bundle.js",
+    "e2e": "npm run fixtures && playwright test -c e2e/playwright.config.mjs",
+    "firefox": "npm run fixtures && node e2e/firefox.mjs",
+    "screens": "npm run fixtures && playwright test -c e2e/screens.config.mjs"
+  },
+  "devDependencies": {
+    "@lexical/clipboard": "0.54.0",
+    "@lexical/history": "0.54.0",
+    "@lexical/plain-text": "0.54.0",
+    "@playwright/test": "1.66.1",
+    "esbuild": "0.28.2",
+    "lexical": "0.54.0",
+    "prosemirror-commands": "1.7.3",
+    "prosemirror-history": "1.5.3",
+    "prosemirror-keymap": "1.2.3",
+    "prosemirror-model": "1.26.0",
+    "prosemirror-schema-basic": "1.2.5",
+    "prosemirror-state": "1.4.4",
+    "prosemirror-view": "1.45.0",
+    "quill": "2.0.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "selenium-webdriver": "4.55.0"
+  }
+}

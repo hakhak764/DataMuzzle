@@ -23,3 +23,9 @@ valeurs*.txt
 termes*.txt
 !demo/client_audit/exemple_*.txt
 !demo/client_audit/exemple_24/*.txt
+
+# extension packages, test builds and screenshots
+dist/
+extension-tools/node_modules/
+extension-tools/out/
+extension-tools/fixtures/app.bundle.js

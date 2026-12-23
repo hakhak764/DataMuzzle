@@ -46,6 +46,22 @@ python demo/playground/redact.py "Appelez Karim Haddad au +216 22 345 678"   # o
 La page de démo n'utilise que la couche de règles, le même détecteur que la passerelle. C'est une page locale sans
 authentification : ne l'exposez pas sur Internet.
 
+## Dans votre navigateur
+
+Écrivez à ChatGPT, Claude, Gemini ou douze autres IA comme d'habitude. À l'envoi, l'extension DataMuzzle remplace noms, téléphones,
+pièces d'identité, comptes et mots de passe par des étiquettes. L'IA répond avec les étiquettes, et vous lisez la réponse avec les
+vraies valeurs, dans une fenêtre que le site ne peut pas lire. Ni compte, ni serveur, ni accès au réseau.
+
+![Un message est écrit puis envoyé ; l'IA reçoit des étiquettes ; la réponse se lit avec les vraies valeurs](docs/assets/extension/demo.gif)
+
+Elle n'est pas encore dans une boutique. Dans Chrome, Edge ou Brave sur ordinateur : téléchargez ce dépôt, ouvrez
+`chrome://extensions`, activez le **Mode développeur**, cliquez sur **Charger l'extension non empaquetée** et choisissez le dossier
+`extension`. Firefox fonctionne aussi.
+
+Nos tests la font tourner dans un vrai navigateur, sur des pages d'essai munies des mêmes types d'éditeur, pas encore sur les vrais
+sites. Comme partout avec les règles, certains noms lui échappent. Les 15 sites, les chiffres, les limites, la conception de sécurité
+et une comparaison avec des extensions semblables (en anglais) : [docs/BROWSER_EXTENSION.md](docs/BROWSER_EXTENSION.md).
+
 ## Dans Claude Code et OpenCode
 
 Votre agent de code lit des fichiers `.env`, des CSV clients et des logs, et les envoie à un fournisseur de modèle. Le
@@ -203,6 +219,8 @@ Construit étape par étape pendant mon apprentissage du DevOps et de la cybers�
 - **Passerelle et moteur de détection :** [GNU AGPL-3.0](LICENSE). Vous pouvez utiliser, modifier et partager le code. Si vous
   proposez une version modifiée comme service en ligne, vous devez en fournir le code source à ses utilisateurs. Une licence
   commerciale est possible sur demande auprès de Private AI Lab, qui développe le projet (ouvrez une issue).
+- **Extension de navigateur** dans [`extension/`](extension/) : AGPL-3.0 dans son ensemble, car elle contient le moteur de détection ; le code
+  qui l'entoure est réutilisable sous MIT ([détails, en anglais](extension/LICENSE.md)).
 - **Packs de règles de détection** dans [`gateway/rules/`](gateway/rules/) (formats d'identifiants et de téléphones, avec leurs
   sommes de contrôle) : [MIT](gateway/rules/LICENSE), réutilisables librement dans tout projet.
 - **Plugins pour agents de code** dans [`integrations/`](integrations/) (hooks Claude Code, plugin OpenCode) : [MIT](integrations/LICENSE).

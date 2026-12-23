@@ -1,0 +1,576 @@
+// SPDX-License-Identifier: MIT
+// The guard on the page: watches the message box, hides private values when the user pastes or sends, and shows its state.
+//
+// Rule of this file: when in doubt, the message does not go. If the text can't be read, checked or changed, sending is stopped
+// and the user is told.
+"use strict";
+(() => {
+const DM = globalThis.DataMuzzle;
+const site = DM.sites.find(location.hostname, location.pathname);
+const samePage = () => !!DM.sites.find(location.hostname, location.pathname);
+if (!site || window.top !== window || DM.running) return;
+DM.running = true;
+
+const { strings: { t }, editor: { boxOf, findBox, wrap } } = DM;
+const vault = new DM.Vault();
+const allowed = new Set();        // values the user chose to show, for this page only
+const handHidden = new Set();     // words the user selected and hid, for this page only
+let settings = DM.settings.clean({});
+let box = null;                   // { el, ed, exact }
+let seen = { items: [], edits: [] };
+let failure = null;               // the last reason the text could not be checked
+let resending = false;            // true only while we fire the site's own send event again, on checked text
+let busy = false;                 // hiding is under way: further presses of Enter or Send wait
+let maskedAt = -1e9, doneUntil = 0, doneCount = 0;
+let panel = null, panelView = "message", pendingFile = null, readReply = null;
+
+const on = () => settings.off[site.hosts[0]] !== true && samePage();
+const vars = () => ({ site: site.name });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const active = () => ({ ...settings, terms: [...settings.terms, ...handHidden] });
+
+// ================================================================ checking the box
+
+/** What the box holds that should be hidden. Throws when the box can't be read. */
+function look(ed, commit = false) { return DM.plan.plan(ed.read(), vault, allowed, active(), commit); }
+
+/**
+ * The page can see whether we stop an event of its own, underline a word or count one more value. So for anything its scripts
+ * can set off, the answer must not depend on what is secret: the values behind the tags and the user's private words. Otherwise
+ * a page could write guesses in a box and watch which ones we react to. This check knows neither.
+ */
+const nobody = new DM.Vault();   // always empty
+function lookAsStranger(ed, words = []) { return DM.plan.plan(ed.read(), nobody, allowed, { ...settings, terms: words }, false); }
+
+let touched = -1e9, lastText = "", own = false;   // own: the text came from the user's hands, so their private words are marked in it
+function survey() {
+  const text = box.ed.read();
+  if (text !== lastText) { own = performance.now() - touched < 800; lastText = text; }
+  const p = lookAsStranger(box.ed, own ? active().terms : []);
+  const known = vault.known(text, true).map((k) => { const v = vault.byTag.get(k.tag); return { tag: k.tag, type: v.type, value: v.value, hidden: true, start: k.start, end: k.end, category: DM.plan.categoryOf(v) }; });
+  return { ...p, items: [...p.items, ...known].sort((a, b) => a.start - b.start) };
+}
+
+function refresh() {
+  if (!overlay) return;
+  if (!on()) { seen = { items: [], edits: [] }; mark([]); overlay.set("off"); overlay.place(box?.el); return report("off"); }
+  if (!box?.el.isConnected || !DM.editor.visible(box.el)) adopt(findBox(site));
+  if (rebuilt) blind = true;
+  if (!box) { seen = { items: [], edits: [] }; mark([]); overlay.set(blind ? "blind" : "none"); overlay.place(null); return report(blind ? "blind" : "none"); }
+  try { seen = survey(); failure = null; } catch (e) { failure = e; }
+  if (failure || rebuilt) { overlay.set("blind"); overlay.place(box.el); return report("blind"); }
+  watchEscape();
+  mark(seen.items);
+  const waiting = seen.items.filter((i) => !i.hidden).length, hidden = seen.items.length - waiting;
+  if (waiting) overlay.set("busy", seen.items.length);
+  else if (hidden) overlay.set("done", hidden);
+  else if (Date.now() < doneUntil) overlay.set("done", doneCount);
+  else overlay.set("on");
+  overlay.place(box.el);
+  report(waiting || hidden ? "busy" : "on", seen.items.length);
+  if (panel && panelView === "message") sendPanel();
+}
+/** The box went empty while it still held visible values: did the site send them some way we don't know? If so, say it. */
+let open = { key: "", values: [], shown: 0 }, letGo = 0;
+function watchEscape() {
+  const values = seen.items.filter((i) => !i.hidden).map((i) => i.value), key = values.join("\n");
+  if (key === open.key) return;
+  const last = open;
+  open = { key, values, shown: values.length ? replies?.count(values) ?? 0 : 0 };
+  if (last.values.length && !values.length && !box.ed.read().trim() && Date.now() > letGo)
+    setTimeout(() => { if ((replies?.count(last.values) ?? 0) > last.shown) overlay.alert("missed", vars(), [["alert.close"]], { bad: true }); }, 900);
+}
+let refreshTimer = null, due = Infinity;
+function soon(ms = 160) {   // an earlier refresh already on its way will do: steady typing must not keep putting it off
+  const at = performance.now() + ms;
+  if (at >= due) return;
+  clearTimeout(refreshTimer);
+  due = at;
+  refreshTimer = setTimeout(() => { due = Infinity; refresh(); }, ms);
+}
+
+function adopt(found) {
+  if (found?.el === box?.el) return;
+  box = found && { ...found, ed: wrap(found.el) };
+  boxWatch.disconnect();
+  if (box) boxWatch.observe(box.el, { childList: true, subtree: true, characterData: true });
+}
+const boxWatch = new MutationObserver(() => soon());   // changes the site's own script makes fire no input event
+
+function mark(items) {   // underline what will be hidden, tint what is
+  if (!globalThis.CSS?.highlights) return;
+  const ranges = box && items.length ? box.ed.ranges(items.filter((i) => !i.hidden)) : [];
+  ranges.length ? CSS.highlights.set("datamuzzle-pending", new Highlight(...ranges)) : CSS.highlights.delete("datamuzzle-pending");
+}
+
+let lastReport = "";
+function report(state, n = 0) {
+  const key = `${state}:${n}`;
+  if (key !== lastReport) { lastReport = key; toWorker({ type: "state", state, n }); }
+}
+
+// ================================================================ hiding
+
+/** Replace one value, the last one, so that everything before it stays where it was. False when there was none left. */
+function hideOne(ed) {
+  const e = look(ed, true).edits.at(-1);
+  if (!e) return false;
+  ed.replace(e.start, e.end, e.from, e.to);
+  maskedAt = touched = performance.now();
+  return true;
+}
+
+const squash = (s) => s.replace(/[\s\ufffc\u200b\ufeff]+/g, "");
+/** Hide everything, let the site's editor settle, and check its text again. Resolves to true only when the box is clean. */
+async function hideAll(ed) {
+  const first = look(ed), before = squash(first.real), caret = ed.caret(), at = caret === null ? null : first.realAt(caret);
+  for (let left = first.edits.length + 4, pass = 0; left >= 0 && pass < 4; ) {
+    if (hideOne(ed)) { left--; await wait(0); continue; }   // Lexical applies a change after our turn: give it one before the next
+    await wait(SETTLE + pass++ * 50);                        // the editor may redraw the box from its own copy: only what survives that counts
+    const now = look(ed);
+    if (now.edits.length) continue;
+    if (first.edits.length) ed.setCaret(at === null ? Infinity : now.boxAt(at));   // where the user left it
+    return squash(now.real) === before;   // same message, nothing lost or doubled
+  }
+  return false;
+}
+
+const SETTLE = 45;
+const settled = () => performance.now() - maskedAt > SETTLE;
+const again = (fn) => { resending = true; try { fn(); } finally { resending = false; } };
+
+/**
+ * resend(el) fires the site's own event again. press: { button, sure } when it was a button; sure = false when it may be any
+ * button beside the box: it always gets its press, and nothing is said about sending.
+ */
+async function hideAndSend(target, resend, press = {}) {
+  if (busy) return;
+  busy = true;
+  try { await hideThenSend(target, resend, press); } catch (e) { failure = e; stopped(target, resend, press); } finally { busy = false; }
+}
+async function hideThenSend(target, resend, press, round = 0) {
+  const { button, sure = true } = press;
+  const ed = wrap(target);
+  let clean = false;
+  const n = (() => { try { return look(ed).items.length; } catch { return 0; } })();
+  try { clean = await hideAll(ed); } catch { clean = false; }
+  soon(0);
+  if (!clean) return stopped(target, resend, press);
+  // the site may have put a new box in the place of this one meanwhile: what goes out is what the new one holds
+  const now = target.isConnected ? target : (button?.isConnected && nearestBox(button)) || findBox(site)?.el;
+  if (now !== target) return now && round < 2 ? hideThenSend(now, resend, press, round + 1) : stopped(now ?? target, resend, press);
+  celebrate(n);
+  if (sure && settings.send === "review") { overlay.alert("review", vars(), [["alert.close"]], { body: false, ms: 6000 }); return; }
+  const before = ed.read(), sent = look(ed).items.filter((i) => i.hidden).map((i) => i.value), shown = replies?.count(sent) ?? 0;
+  again(() => resend(target));
+  busy = false;
+  await wait(1800);
+  // the site did not take our signal: the text is clean, so the user's own key press will do
+  if (sure && target.isConnected && ed.read() === before && before) overlay.alert("ready", vars(), [], { body: false, ms: 6000 });
+  // last check: did a value we hid turn up in the conversation all the same?
+  else if ((replies?.count(sent) ?? 0) > shown) overlay.alert("leak", vars(), [["alert.close"]], { bad: true });
+}
+
+function stopped(target, resend, press) {
+  overlay.alert("stopped", vars(), [
+    ["alert.retry", () => hideAndSend(target, resend, press), true],
+    ["alert.sendAnyway", () => { letGo = Date.now() + 6000; again(() => resend(target)); }],
+    ["alert.close"]], { bad: true });
+}
+
+function celebrate(n) {
+  doneCount = n; doneUntil = Date.now() + 6000;
+  overlay.set("done", n); overlay.snap();
+  setTimeout(() => soon(0), 6100);
+}
+
+// ================================================================ events, caught before the site sees them
+
+const stop = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
+/**
+ * Hiding answers with a tag, and the same value gets the same tag. So it only starts when the person asks for it, on a box they
+ * can see: a page that could start it could try out names and numbers until it meets a tag it knows. A form that is submitted
+ * may be the script's doing even when the event reads as trusted.
+ */
+const byHand = (e) => e.isTrusted && e.type !== "submit";
+let gesture = { at: -1e9, used: true };   // the last real key press or click
+/** Does this box hold something still visible that should be hidden? A box that can't be checked counts as yes. */
+function unsafe(el, e) {
+  try {
+    failure = null;
+    let full = byHand(e);
+    if (!full && !gesture.used && performance.now() - gesture.at < 1000) full = gesture.used = true;   // the site's own way of sending, after a press we did not recognise: one full check, and only to stop it
+    return (full ? look(wrap(el)) : lookAsStranger(wrap(el))).edits.length > 0;
+  } catch (err) { failure = err; return true; }
+}
+function hold(e, el, resend, press) { stop(e); byHand(e) && DM.editor.onScreen(el) ? hideAndSend(el, resend, press) : stopped(el, resend, press); }
+
+function onKey(e) {
+  if (!on() || overlay.owns(e)) return;
+  const el = boxOf(e.composedPath()[0]);
+  if (!el) return noticeBlind(e);
+  const { ctrlKey, metaKey, altKey, shiftKey } = e;
+  if (e.key !== "Enter" || e.isComposing || e.keyCode === 229 || (shiftKey && !ctrlKey && !metaKey && !altKey)) return;   // Shift+Enter is a new line everywhere
+  if (resending) return;
+  if (busy || pressed) { heldEnter = true; return stop(e); }
+  if (!unsafe(el, e) && settled()) return;
+  heldEnter = e.isTrusted;
+  const target = e.composedPath()[0];
+  const resend = (box) => {
+    const to = target.isConnected && box.contains(target) ? target : box;
+    const fire = (type) => to.dispatchEvent(new KeyboardEvent(type, { key: "Enter", code: "Enter", keyCode: 13, which: 13, ctrlKey, metaKey, altKey, shiftKey, bubbles: true, cancelable: true, composed: true }));
+    if (fire("keydown") && !(ctrlKey || metaKey || altKey)) document.execCommand("insertLineBreak");   // nobody took it: here Enter is a new line
+    fire("keypress"); fire("keyup");
+  };
+  hold(e, el, resend);
+}
+
+// A site may send on key up, on mouse down or on touch rather than on click. While a press is being held, it sees none of these.
+let heldEnter = false, heldPointer = false;
+function onKeyUp(e) { if (heldEnter && e.isTrusted && e.key === "Enter") { heldEnter = false; stop(e); } }
+function onHeldPointer(e) { if (heldPointer && e.isTrusted && !overlay.owns(e)) e.stopImmediatePropagation(); }
+
+const SENDISH = /send|submit|envoy|soumettre|إرسال|ارسال|أرسل|ask\b|arrow-?up/i;
+const NOT_SEND = /\b(?:attach\w*|upload\w*|add|files?|mic|microphone|voice|dictat\w*|models?|tools?|search|settings|menu|stop|cancel|joindre|fichiers?)\b|إرفاق|ملف|صوت/i;
+/** The box a button sends, or null when it is not a send button; sure = false when it only may be one. */
+function sendTarget(node) {
+  if (!(node instanceof Element) || boxOf(node)) return null;
+  const named = site.send && node.closest(site.send);
+  let button = named || node.closest("button, [role=button], input[type=submit], input[type=button]") || node.closest("[class*=send i], [data-testid*=send i], [aria-label*=send i]")
+    || (getComputedStyle(node).cursor === "pointer" && !node.closest("a[href], label, [role=menuitem], [role=option]") ? node : null);
+  while (button && !(button instanceof HTMLElement)) button = button.parentElement;   // an icon can't be pressed, what holds it can
+  if (!button) return null;
+  const near = nearestBox(button) ?? (named && box?.el.isConnected ? box.el : null);
+  if (!near) return null;
+  if (named) return { button, el: near, sure: true };
+  const words = [button.getAttribute("aria-label"), button.getAttribute("data-testid"), button.id, button.title, button.innerText?.slice(0, 40)].join(" ");
+  if (NOT_SEND.test(words.replace(/[-_]/g, " ")) && !SENDISH.test(button.getAttribute("aria-label") ?? "")) return null;
+  const sure = (button.type === "submit" && !!button.form?.contains(near)) || SENDISH.test(words);
+  // Any other button that touches the box may be Send, in a language or a form we don't know. Hiding too early does no harm.
+  return sure || beside(button, near) ? { button, el: near, sure } : null;
+}
+function beside(button, el) {
+  const a = button.getBoundingClientRect(), b = el.getBoundingClientRect(), gap = 90;
+  return a.width < 260 && a.left < b.right + gap && a.right > b.left - gap && a.top < b.bottom + gap && a.bottom > b.top - 20;
+}
+/** The box that shares the closest container with this button: the main box, or the one opened to edit an old message. */
+function nearestBox(button) {
+  const above = (n) => n.parentElement ?? n.getRootNode().host;   // out of an open shadow root too
+  for (let p = above(button), up = 0; p && up < 7; p = above(p), up++) {
+    const found = [...p.querySelectorAll("textarea, [contenteditable=true], [contenteditable=''], [contenteditable=plaintext-only]")].map(boxOf).filter((x) => x && DM.editor.visible(x));
+    if (found.length) return found.at(-1);
+  }
+  return null;
+}
+
+function onPress(e) {   // pointer goes down on Send: hide now, so that the click that follows finds clean text
+  if (!on() || overlay.owns(e) || !e.isTrusted || e.button) return;
+  const hit = sendTarget(e.composedPath()[0]);
+  const bad = !!hit && unsafe(hit.el, e);
+  heldPointer = !!hit && (busy || !!pressed || bad);
+  if (heldPointer) e.stopImmediatePropagation();
+  if (bad && !busy && !pressed && settings.send === "auto" && !failure && DM.editor.onScreen(hit.el)) {
+    const ed = wrap(hit.el), n = look(ed).items.length;
+    pressed = hideAll(ed).then((ok) => { if (ok) celebrate(n); return ok; }, () => false).finally(() => { pressed = null; });
+  }
+}
+let pressed = null;   // hiding that began when the pointer went down
+function onClick(e) {
+  if (!on() || overlay.owns(e) || resending) return;
+  const held = heldPointer;
+  heldPointer = false;
+  const hit = sendTarget(e.composedPath()[0]);
+  if (!hit) return;
+  if (busy) return stop(e);
+  if (!pressed && !held && !unsafe(hit.el, e) && settled()) return;   // clean, and the editor has had time to follow
+  const resend = () => (held ? pressAgain(hit.button) : hit.button.click());
+  if (!pressed) return hold(e, hit.el, resend, hit);
+  stop(e);
+  pressed.then(() => hideAndSend(hit.el, resend, hit));
+}
+/** The whole press, for a site that saw none of it: some act on pointer or mouse down, not on click. */
+function pressAgain(button) {
+  const r = button.getBoundingClientRect(), init = { bubbles: true, cancelable: true, composed: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 };
+  for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup"])
+    button.dispatchEvent(new (type[0] === "p" ? PointerEvent : MouseEvent)(type, { ...init, buttons: type.endsWith("down") ? 1 : 0, ...(type[0] === "p" ? { pointerId: 1, pointerType: "mouse", isPrimary: true } : {}) }));
+  button.click();
+}
+function onSubmit(e) {
+  if (!on() || resending) return;
+  const form = e.composedPath()[0];
+  const boxes = form instanceof HTMLFormElement ? [...form.querySelectorAll("textarea, [contenteditable=true]")].map(boxOf).filter(Boolean) : [];
+  if (!boxes.length) return;
+  const el = boxes.find((x) => unsafe(x, e)), resend = () => form.requestSubmit();
+  if (el) return hold(e, el, resend);
+  if (settled()) return;
+  stop(e);
+  if (!busy) setTimeout(() => again(resend), SETTLE);
+}
+
+/** Formatted text taken apart: the words it shows, the web links in it, and what else it carries. DOMParser runs and loads nothing. */
+function takeApart(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html"), links = [], rest = [];
+  for (const n of doc.querySelectorAll("[href], [title], [alt]")) for (const k of ["href", "title", "alt"]) {
+    let v = n.getAttribute(k);
+    if (!v) continue;
+    try { v = decodeURIComponent(v); } catch { /* as it is */ }
+    (/^https?:/i.test(v) ? links : rest).push(v);
+  }
+  for (const n of doc.querySelectorAll("style, script, head")) n.remove();
+  for (const n of doc.querySelectorAll("br, p, div, li, tr, h1, h2, h3, h4, h5, h6")) n.append("\n");
+  return { words: (doc.body?.textContent ?? "").replace(/\n{3,}/g, "\n\n").trim(), links: links.join("\n").slice(0, 50000), rest: rest.join("\n").slice(0, 50000) };
+}
+/** Is there something private behind the visible words? A web address is full of long numbers: there only mail addresses and keys count. */
+function carriesMore({ links, rest }) {
+  const found = (text) => (text ? DM.plan.plan(text, vault, allowed, active(), false).items.filter((i) => !i.hidden) : []);
+  return found(rest).length > 0 || found(links).some((i) => i.type === "EMAIL" || i.type === "SECRET");
+}
+function onPaste(e) {
+  if (!on() || !e.isTrusted) return;
+  const target = e.composedPath()[0], data = e.clipboardData;
+  if (target instanceof HTMLInputElement) return;                 // a search field, a title: not a message
+  const el = boxOf(target) ?? (box?.el.isConnected ? box.el : null);   // chat sites also take a paste made anywhere on the page
+  let text = data?.getData("text/plain") ?? "";
+  const html = data?.getData("text/html") ?? "";
+  if (!text && (!html || data.files.length)) return void files.handle(e);   // a file or a copied picture
+  const parts = html ? takeApart(html) : null;
+  text ||= parts.words;
+  const p = DM.plan.plan(text, vault, allowed, active());
+  if (!p.edits.length && !(parts && carriesMore(parts))) { files.handle(e); return soon(); }
+  // Only the plain text goes in. Copying from Excel or Word also puts a picture of the cells on the clipboard: left out too.
+  stop(e);                                          // the site never sees the real values
+  if (!el) return overlay.alert("stopped", vars(), [["alert.close"]], { bad: true });
+  if (el !== boxOf(target)) { el.focus(); wrap(el).caretToEnd?.(); }
+  wrap(el).insert(DM.plan.apply(text, p.edits));
+  if (p.items.length) celebrate(p.items.length);
+  soon();
+}
+
+// Typing that lands somewhere we can't read (a closed shadow root, another frame, a drawn box): say so, loudly.
+let blind = false, blindKeys = [];
+function noticeBlind(e) {
+  if (!e.isTrusted || e.key?.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return;
+  const el = e.composedPath()[0];
+  if (!(el instanceof HTMLElement) || el === document.body || el === document.documentElement || el.matches("input, button, select, a, [role=menu], [role=listbox], [role=button], [role=menuitem], [role=option]")) return;
+  const custom = el.tagName.includes("-") || el.matches("canvas, iframe, object, embed, [role=textbox]") || !!DM.editor.shadowOf(el);
+  if (!custom) return;
+  const now = Date.now();
+  blindKeys = [...blindKeys.filter((k) => now - k < 4000), now];
+  if (blindKeys.length >= 3) goBlind();
+}
+function goBlind() {
+  if (blind) return;
+  blind = true;
+  overlay.alert("blind", vars(), [["alert.close"]], { bad: true });
+  soon(0);
+}
+/** The site keeps its message box in a frame of its own: keys typed there never pass through this page. */
+function onBlur(e) {
+  if (e.target !== window || !on()) return;
+  setTimeout(() => {
+    const f = document.activeElement, r = f instanceof HTMLIFrameElement && f.getBoundingClientRect();
+    if (r && !box && r.width > 300 && r.height > 60 && r.height < 320 && r.bottom > innerHeight * .6) goBlind();   // it sits where a message box sits
+  }, 0);
+}
+
+// ================================================================ files
+
+const files = new DM.Files({
+  check: (text) => DM.plan.scanLong(text, vault, allowed, active(), () => wait(0)),
+  ask: (file, items) => new Promise((resolve) => {
+    pendingFile?.resolve("cancel");
+    pendingFile = { name: file.name, items, resolve: (c) => { pendingFile = null; resolve(c); } };
+    openPanel("file");
+  }),
+  unread(file) { overlay.alert("unread", { ...vars(), file: file.name }, [["alert.close"]], { ms: 9000 }); },
+});
+const onFile = (e) => { if (on()) files.handle(e); };
+
+// ================================================================ the panel (an extension page in a frame)
+
+function openPanel(view) {
+  panelView = view;
+  if (dead()) return orphaned();
+  ticket = crypto.randomUUID();
+  overlay.openPanel(`${chrome.runtime.getURL("ui/panel.html")}#${ticket}`, view === "reply");
+}
+let ticket = null;   // lets in the one frame we just opened, once: the page could open a frame of its own at that address
+function closePanel() { panel?.disconnect(); panel = null; overlay.closePanel(); if (pendingFile) pendingFile.resolve("cancel"); }
+
+function tellSight() { try { panel?.postMessage({ type: "sight", yes: overlay.inSight === true }); } catch { panel = null; } }
+function sendPanel() {
+  if (!panel) return;
+  const item = (i) => ({ tag: i.tag, category: i.category, value: i.value, hidden: i.hidden });
+  const msg = { type: "view", view: panelView, site: site.name, key: site.hosts[0], on: on(), language: settings.language, dark: overlay.dark };
+  if (panelView === "file" && pendingFile) Object.assign(msg, { file: pendingFile.name, items: pendingFile.items.map(item) });
+  else if (panelView === "reply") msg.reply = replies?.read(readReply ?? undefined) ?? [];
+  else {
+    const p = box && on() ? seen : { items: [] };
+    msg.items = p.items.map(item);
+    msg.allowed = box ? [...allowed].filter((v) => (p.real ?? "").includes(v)) : [];
+    msg.preview = box && p.items.length ? preview(p) : [];
+    msg.reply = replies?.read() ?? [];
+  }
+  try { panel.postMessage(msg); } catch { panel = null; }
+}
+/** The masked message in pieces, tags marked, without giving a tag to a value that is only being typed. */
+function preview(p) {
+  const text = box.ed.read(), out = [];
+  let at = 0;
+  for (const i of p.items) { out.push({ text: text.slice(at, i.start) }, { text: i.tag ?? t(`cat.${i.category}`), tag: true }); at = i.end; }
+  out.push({ text: text.slice(at) });
+  return out.filter((x) => x.text);
+}
+
+function onPanelMessage(m) {
+  if (!m || typeof m !== "object") return;
+  if (m.type === "size") overlay.sizePanel(Number(m.height) || 200);
+  else if (m.type === "close") closePanel();
+  else if (m.type === "look") overlay.look().then((yes) => { try { panel?.postMessage({ type: "looked", yes }); } catch { panel = null; } });
+  else if (m.type === "file" && pendingFile && ["masked", "asIs", "cancel"].includes(m.choice)) { pendingFile.resolve(m.choice); closePanel(); }
+  else if (m.type === "hideNow" && box) hideAll(box.ed).then((ok) => { ok ? celebrate(seen.items.length) : overlay.alert("stopped", vars(), [["alert.close"]], { bad: true }); soon(0); }, () => soon(0));
+  else if (m.type === "show" && typeof m.value === "string") showValue(m.value);
+  else if (m.type === "hide" && typeof m.value === "string") { allowed.delete(m.value); soon(0); }
+}
+/** The user lets the site see one value: put it back in the box and stop flagging it on this page. */
+function showValue(value) {
+  if (!box) return;
+  allowed.add(value); handHidden.delete(value);
+  for (const i of [...look(box.ed).items].reverse()) if (i.hidden && i.value === value) box.ed.replace(i.start, i.end, box.ed.read().slice(i.start, i.end), value);
+  soon(60);
+}
+
+function hideSelection() {
+  const word = box?.ed.selection().trim();
+  if (!word || word.length > 300) return;
+  handHidden.add(word); allowed.delete(word);
+  hideAll(box.ed).then((ok) => { if (ok) celebrate(1); soon(0); }, () => soon(0));
+}
+function onSelection() { overlay.select.hidden = !(on() && box && (box.ed.selection().trim().length > 1)); if (!overlay.select.hidden) overlay.place(box.el); }
+
+// ================================================================ the extension's own worker
+
+const dead = () => { try { return !chrome.runtime?.id; } catch { return true; } };
+function toWorker(msg) {
+  if (dead()) { orphaned(); return Promise.resolve(null); }
+  return chrome.runtime.sendMessage(msg).catch(() => null);
+}
+let toldReload = false;
+function orphaned() {   // the extension was updated under this page: hiding still works, the panel needs a reload
+  if (toldReload || !overlay) return;
+  toldReload = true;
+  overlay.alert("reload", vars(), [["alert.close"]], { ms: 15000 });
+}
+
+// ================================================================ start
+
+let overlay = null, replies = null;
+const GESTURES = new Set(["keydown", "pointerdown", "click", "paste"]);
+const HANDLERS = { keydown: onKey, keyup: onKeyUp, blur: onBlur, pointerdown: onPress, click: onClick, submit: onSubmit, paste: onPaste, drop: onFile, input: onFile, change: onFile };
+for (const type of ["mousedown", "mouseup", "pointerup", "touchstart", "touchend"]) HANDLERS[type] = onHeldPointer;
+function caught(e) {
+  if (e.isTrusted && GESTURES.has(e.type)) {
+    gesture = { at: performance.now(), used: false };
+    if (box && e.type !== "click" && boxOf(e.composedPath()[0]) === box.el) touched = gesture.at;
+  }
+  try { if (!overlay) startOverlay(); HANDLERS[e.type](e); } catch (err) { broken(e, err); }
+}
+/** Listeners go on window, in the capture phase, before any script of the page has run: ours are first in line. */
+let heard = false, rebuilt = false;
+const PING = "datamuzzle-ping", onPing = () => { heard = true; };
+function listen() {
+  for (const type in HANDLERS) window.addEventListener(type, caught, { capture: true, passive: HANDLERS[type] === onHeldPointer });
+  window.addEventListener(PING, onPing, true);
+}
+listen();
+/** document.open() takes every listener away. We come back, but behind the page's own: from then on it may read first, so say so. */
+function stillFirst() {
+  heard = false;
+  window.dispatchEvent(new Event(PING));
+  if (heard) return;
+  listen();
+  rebuilt = true;
+  if (overlay) { goBlind(); soon(0); }
+}
+new MutationObserver(stillFirst).observe(document, { childList: true });
+
+/** A fault of our own must not let a message through: what could send is stopped, and the user is told. */
+function broken(e, err) {
+  failure = err;
+  if (resending || !on()) return;
+  const target = e.composedPath()[0];
+  let sends = e.type === "submit" || (e.type === "keydown" && e.key === "Enter" && !e.isComposing && !!boxOf(target)) || (e.type === "paste" && !(target instanceof HTMLInputElement))
+    || (["drop", "input", "change"].includes(e.type) && !!(target?.files ?? e.dataTransfer?.files)?.length);
+  if (e.type === "click") { try { sends = !!sendTarget(target); } catch { sends = true; } }
+  if (!sends) return;
+  stop(e);
+  overlay?.alert("stopped", vars(), [["alert.close"]], { bad: true });
+}
+
+function startOverlay() {
+  if (overlay) return;
+  overlay = new DM.Overlay({
+    onOpen: () => (overlay.panelOpen ? closePanel() : openPanel("message")),
+    onHideSelection: hideSelection,
+    onRead: () => { readReply = replies.latest; openPanel("reply"); },
+  });
+  overlay.onEvicted = () => report("blind");
+  overlay.onCovered = closePanel;
+  overlay.onSight = tellSight;
+  overlay.onMoved = () => { try { panel?.postMessage({ type: "moved" }); } catch { panel = null; } };
+  overlay.language();
+}
+
+DM.settings.load().then(apply);
+DM.settings.onChange(apply);
+function apply(s) { settings = s; DM.strings.setLanguage(s.language); if (overlay) { overlay.language(); soon(0); } }
+
+let outbox = [];   // a file can bring thousands at once: one message for all of them
+vault.onAdd = (tag, value, type) => { if (outbox.push([tag, value, type]) === 1) queueMicrotask(() => { toWorker({ type: "vault:add", entries: outbox }); outbox = []; }); };
+toWorker({ type: "vault:load" }).then((entries) => { if (Array.isArray(entries)) { vault.merge(entries); replies?.soon(); } });
+
+function ready() {
+  startOverlay();
+  replies = new DM.Replies({ vault, site, isBox: (n) => !!boxOf(n), onChange: (r) => overlay.placeRead(on() ? r : null) });
+  replies.start();
+  overlay.theme();
+  document.addEventListener("input", (e) => { const el = boxOf(e.composedPath()[0]); if (el && el !== box?.el && !el.closest("[role=dialog]")) adopt({ el, exact: false }); soon(); }, true);
+  document.addEventListener("focusin", (e) => { const el = boxOf(e.composedPath()[0]); if (el) { blind = false; blindKeys = []; overlay.hideAlert("blind"); if (!el.closest("[role=dialog]")) adopt({ el, exact: false }); soon(0); } }, true);
+  document.addEventListener("selectionchange", onSelection);
+  document.addEventListener("pointerdown", (e) => { if (panel && !pendingFile && !overlay.owns(e)) closePanel(); }, true);
+  let frame = 0;
+  const follow = () => { frame ||= requestAnimationFrame(() => { frame = 0; overlay.place(box?.el); overlay.placeRead(on() ? replies.latest : null); }); };
+  addEventListener("scroll", follow, { capture: true, passive: true });
+  addEventListener("resize", follow, { passive: true });
+  // chat sites swap the box, the conversation and the theme without loading a page
+  let text = null;
+  setInterval(() => {
+    stillFirst();
+    if (document.hidden) return;
+    overlay.theme();
+    let now = null;
+    try { now = box?.el.isConnected ? box.ed.read() : null; } catch { /* refresh reports it */ }
+    if (now === null || now !== text) { text = now; refresh(); } else follow();
+  }, 1000);
+  refresh();
+}
+
+chrome.runtime.onConnect.addListener((port) => {
+  const toolbar = port.name === "toolbar";   // panel.js says so only when it runs in a window of its own; in a frame it names its ticket
+  if (port.sender?.id !== chrome.runtime.id || !(toolbar || (ticket && port.name === `frame:${ticket}`))) return port.disconnect();
+  if (!toolbar) ticket = null;
+  setTimeout(tellSight, 0);
+  panel?.disconnect();
+  panel = port;
+  port.onMessage.addListener(onPanelMessage);
+  port.onDisconnect.addListener(() => { if (panel === port) panel = null; });
+  if (!overlay?.panelOpen) panelView = "message";   // opened from the toolbar
+  refresh();
+  sendPanel();
+});
+chrome.runtime.onMessage.addListener((m, sender) => {
+  if (sender.id === chrome.runtime.id && m?.type === "forget") { vault.clear(); allowed.clear(); handHidden.clear(); replies?.soon(); soon(0); }
+});
+
+document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", ready, { once: true }) : ready();
+})();

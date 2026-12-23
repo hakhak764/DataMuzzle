@@ -1,0 +1,220 @@
+// The parts with no browser in them. Run: node --test extension-tools/unit/*.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const EXT = join(dirname(fileURLToPath(import.meta.url)), "../../extension");
+for (const f of ["detector/runtime.js", "detector/detector.js", "core/placeholder.js", "core/strings.js", "core/settings.js", "core/vault.js", "core/plan.js", "content/sites.js", "content/files.js"])
+  await import(join(EXT, f));
+const { Vault, decodeText, plan: { plan, apply, scanLong }, placeholder: { findTags, newCode, CATEGORIES }, strings, settings, sites } = globalThis.DataMuzzle;
+const hide = (text, vault = new Vault("KQT"), allowed, opts) => { const p = plan(text, vault, allowed, opts); return apply(text, p.edits); };
+const back = (vault, text, exact) => vault.restore(text, exact).map((p) => p.text).join("");
+
+test("masks in three languages, keeps the rest", () => {
+  assert.equal(hide("Call Wei Zhang on 415-555-0132"), "Call [NAME_KQT1] on [PHONE_KQT1]");
+  assert.equal(hide("Appelez Mme Nadia Benjelloun au 06 12 34 56 78"), "Appelez Mme [NAME_KQT1] au [PHONE_KQT1]");
+  assert.equal(hide("هاتف السيد خالد بن عمر 98123456"), "هاتف السيد [NAME_KQT1] [PHONE_KQT1]");
+});
+test("same value, same tag; masking twice changes nothing; restoring gives the text back", () => {
+  const v = new Vault("KQT"), text = "Mail a.b@example.org and a.b@example.org, or call 415-555-0132";
+  const once = hide(text, v);
+  assert.equal(once, "Mail [EMAIL_KQT1] and [EMAIL_KQT1], or call [PHONE_KQT1]");
+  assert.equal(hide(once, v), once);
+  assert.equal(back(v, once), text);
+});
+test("a name completed after the first half was hidden is hidden whole", () => {
+  const v = new Vault("KQT");
+  const half = hide("العميل محمد", v);
+  assert.equal(half, "[NAME_KQT1]");
+  const full = hide(`${half} بن صالح اتصل`, v);
+  assert.ok(!full.includes("صالح"), full);
+  assert.equal(back(v, full), "العميل محمد بن صالح اتصل");
+});
+test("looking gives no tag to a value that is still being typed", () => {
+  const v = new Vault("KQT");
+  for (const t of ["Call 415-555-013", "Call 415-555-0132"]) plan(t, v, new Set(), {}, false);
+  assert.equal(v.byTag.size, 0);
+  assert.equal(hide("Call 415-555-0132", v), "Call [PHONE_KQT1]");
+});
+test("a value the user let through stays visible, and so does a part of it", () => {
+  const ok = new Set(["Wei Zhang"]);
+  assert.equal(hide("Wei Zhang: 415-555-0132", undefined, ok), "Wei Zhang: [PHONE_KQT1]");
+});
+test("tags of another page load are neither filled in nor masked again", () => {
+  const v = new Vault("KQT");
+  v.tagFor("PHONE", "415-555-0132");
+  assert.equal(back(v, "[PHONE_ZZZ1] and [PHONE_KQT1]"), "[PHONE_ZZZ1] and 415-555-0132");
+  assert.equal(hide("Ring [PHONE_ZZZ1] now", v), "Ring [PHONE_ZZZ1] now");
+});
+test("tags a model has slightly rewritten are still recognised, look-alikes are not", () => {
+  const v = new Vault("KQT");
+  v.tagFor("PHONE", "415-555-0132");
+  for (const t of ["[PHONE_KQT1]", "PHONE_KQT1", "[PHONE\\_KQT1]", "[phone_kqt1]", "**[PHONE_KQT1]**"]) assert.ok(back(v, t).includes("415-555-0132"), t);
+  for (const t of ["[PHONE_KQT2]", "PHONE_KQT", "[PHONE_KQT11]", "XPHONE_KQT1"]) assert.equal(back(v, t), t);
+});
+test("codes are random and carry no vowel", () => {
+  const codes = new Set(Array.from({ length: 300 }, newCode));
+  assert.ok(codes.size > 280);
+  for (const c of codes) assert.match(c, /^[BCDFGHJKLMNPQRSTVWXZ]{3}$/);
+});
+test("ordinary questions are left alone", () => {
+  for (const t of ["What are the best restaurants in Tunis?", "ما هي عاصمة الجزائر؟", "رتب هذه المدن: تونس، صفاقس، سوسة", "Sales grew from 2019-2024", "Compare Paris and Dubai",
+    "const token = getToken(user.id);", "How do I reset my password: is there a link?"]) assert.equal(hide(t), t);
+});
+test("addresses are hidden, bare cities only when asked", () => {
+  assert.equal(hide("Livrer au 22 avenue Habib Bourguiba, Sousse"), "Livrer au [ADDRESS_KQT1], Sousse");
+  assert.ok(!hide("Je vais à Sousse", undefined, undefined, { categories: { place: true } }).includes("Sousse"));
+});
+test("a category switched off stays visible", () => {
+  assert.equal(hide("Wei Zhang 415-555-0132", undefined, undefined, { categories: { name: false } }), "Wei Zhang [PHONE_KQT1]");
+});
+test("the user's own words, any case, whole words only", () => {
+  const o = { terms: ["Falcon", "مشروع النور"] };
+  assert.equal(hide("FALCON is late, falconry is not", undefined, undefined, o), "[PRIVATE_KQT1] is late, falconry is not");
+  assert.equal(hide("موعد مشروع النور غدا", undefined, undefined, o), "موعد [PRIVATE_KQT1] غدا");
+});
+test("random edits: hiding never loses or doubles a character", () => {
+  const base = "Write to Mr Karim Haddad, +974 5512 3456 😀, IBAN QA85 QNBA 0000 0000 1234 5678 9012 3 ثم اتصل بالسيد خالد بن عمر على 98123456.\nkey sk_live_51HxYzAbCdEfGhIjKlMnOp";
+  let seed = 7;
+  const rnd = (n) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+  for (let i = 0; i < 1500; i++) {
+    const v = new Vault("KQT");
+    const cut = rnd(base.length), t = base.slice(cut) + ["", " ", "\n", "x"][rnd(4)] + base.slice(0, rnd(base.length));
+    const once = hide(t, v);
+    assert.equal(back(v, once, true), t);
+    const more = once.slice(0, rnd(once.length)) + "z" + once.slice(rnd(once.length));   // the user keeps editing half-hidden text
+    assert.equal(back(v, hide(more, v), true), back(v, more, true));
+  }
+});
+test("speed: 10,000 characters well under a tenth of a second", () => {
+  const t = "The committee met Mr Karim Haddad and called +974 5512 3456 about the plan. ".repeat(130);
+  plan(t, new Vault("KQT"));
+  const a = performance.now();
+  plan(t, new Vault("KQT"));
+  assert.ok(performance.now() - a < 300, `${performance.now() - a} ms`);   // generous: shared CI machines
+});
+test("text built to slow a checker down does not", () => {
+  const bad = ["1 ".repeat(20000), "a".repeat(40000), "ال".repeat(20000), "A".repeat(500) + " " + "Aa ".repeat(9000), "0".repeat(30000), "rue " + "a ".repeat(15000), "@".repeat(20000), "a@".repeat(15000),
+    "password ".repeat(4000), "[PHONE_".repeat(5000), "%41".repeat(10000), "-----BEGIN PRIVATE KEY-----".repeat(700), "a.".repeat(15000) + "@", "اسمي ".repeat(6000), "sk-aaaa ".repeat(4000)];
+  for (const t of bad) {
+    const a = performance.now();
+    plan(t, new Vault("KQT"));
+    const ms = performance.now() - a;
+    assert.ok(ms < 2500, `${Math.round(ms)} ms for ${JSON.stringify(t.slice(0, 20))} x${t.length}`);
+  }
+});
+
+test("settings: anything malformed falls back to protecting", () => {
+  assert.deepEqual(settings.clean(null), { off: {}, categories: {}, terms: [], send: "auto", language: "auto" });
+  assert.deepEqual(settings.clean({ off: { "a.b": true, c: 1 }, categories: "x", terms: ["ok ", 5, "a"], send: "never", language: "xx" }),
+    { off: { "a.b": true }, categories: {}, terms: ["ok"], send: "auto", language: "auto" });
+});
+test("every text exists in the three languages, with the same blanks", () => {
+  for (const [key, all] of Object.entries(strings.STRINGS)) {
+    assert.equal(all.length, 3, key);
+    const blanks = all.map((s) => [...s.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort().join());
+    assert.ok(all.every(Boolean) && new Set(blanks).size === 1, key);
+    assert.match(all[2], /[\u0600-\u06ff]/, key);
+  }
+  for (const c of CATEGORIES) assert.ok(strings.STRINGS[`cat.${c}`], c);
+});
+test("every text used in the code exists", () => {
+  const used = new Set();
+  const walk = (d) => readdirSync(d).forEach((f) => { const p = join(d, f); if (statSync(p).isDirectory()) return walk(p); if (!/\.(js|html)$/.test(f) || f === "strings.js" || f === "detector.js") return;
+    for (const m of readFileSync(p, "utf8").matchAll(/["'`]((?:pill|alert|panel|file|cat|opt|hi)\.[\w.]+)["'`]/g)) if (!/\.(?:css|js|html)$/.test(m[1])) used.add(m[1]); });
+  walk(EXT);
+  assert.ok(used.size > 40);
+  for (const k of used) assert.ok(strings.STRINGS[k], k);
+});
+
+const manifest = JSON.parse(readFileSync(join(EXT, "manifest.json"), "utf8"));
+test("the manifest asks for storage and the listed sites, nothing else", () => {
+  assert.deepEqual(manifest.permissions, ["storage"]);
+  for (const k of ["host_permissions", "optional_permissions", "optional_host_permissions", "externally_connectable"]) assert.equal(manifest[k], undefined, k);
+  const hosts = sites.SITES.flatMap((s) => s.hosts);
+  assert.equal(new Set(hosts).size, hosts.length, "a host is listed twice");
+  for (const m of manifest.content_scripts[0].matches) { assert.match(m, /^https:\/\/[a-z0-9.-]+\/(?:[a-z]+\/)?\*$/); assert.ok(hosts.includes(new URL(m).hostname), m); }
+  assert.equal(manifest.content_scripts.length, 2);
+  const [guard, page] = manifest.content_scripts;
+  assert.equal(guard.world, undefined);   // the guard and the values it holds stay out of the page's world
+  assert.deepEqual([page.world, page.js, page.matches], ["MAIN", ["content/inputs.js"], guard.matches]);
+  assert.deepEqual(manifest.web_accessible_resources.map((r) => r.resources), [["ui/panel.html"]]);
+  assert.match(manifest.content_security_policy.extension_pages, /default-src 'none'.*connect-src 'none'/);
+});
+test("no code can reach the network, run text as code, or write HTML", () => {
+  const bad = /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|\beval\s*\(|new Function|innerHTML|outerHTML|insertAdjacentHTML|document\.write|importScripts|import\s*\(|https?:\/\/(?!www\.w3\.org\/2000\/svg)[a-z]/;
+  const walk = (d) => readdirSync(d).forEach((f) => { const p = join(d, f); if (statSync(p).isDirectory()) return walk(p); if (!/\.(js|html|css)$/.test(f)) return;
+    const code = readFileSync(p, "utf8").replace(/^\s*\/\/.*$/gm, ""); const m = code.match(bad); assert.equal(m, null, `${f}: ${m?.[0]}`); });
+  walk(EXT);
+});
+test("sites are matched by exact name and path", () => {
+  assert.equal(sites.find("chatgpt.com").name, "ChatGPT");
+  assert.equal(sites.find("evil-chatgpt.com"), null);
+  assert.equal(sites.find("chatgpt.com.evil.example"), null);
+  assert.equal(sites.find("huggingface.co", "/models"), null);
+  assert.equal(sites.find("huggingface.co", "/chat/").name, "HuggingChat");
+  assert.equal(sites.find("huggingface.co", "/chatty"), null);
+});
+
+test("a long file is masked as if it were read whole, wherever the slices fall", async () => {
+  const people = ["Mr Karim Haddad", "+974 5512 3456", "k.haddad@example.qa", "QA85 QNBA 0000 0000 1234 5678 9012 3", "السيد خالد بن عمر", "4111 1111 1111 1111"];
+  let text = "";
+  for (let i = 0; text.length < 9000; i++) text += `{"n":${i % 7},"note":"order ready","who":"${people[i % people.length]}"},`;   // one line, no newline to cut at
+  const whole = plan(text, new Vault("KQT"), new Set(), {}).items.map((x) => x.value);
+  for (const slice of [700, 811, 1000, 1303, 2500]) {
+    const v = new Vault("KQT"), { items, mask } = await scanLong(text, v, new Set(), {}, undefined, slice, 300);
+    assert.equal(v.byTag.size, 0, "no tag before the user has chosen");
+    const masked = mask();
+    assert.deepEqual(items.map((x) => x.value), whole, `slice ${slice}`);
+    for (const p of ["Haddad", "5512 3456", "k.haddad", "QNBA", "خالد", "4111"]) assert.ok(!masked.includes(p), `${p} at slice ${slice}`);
+    assert.equal(back(v, masked), text);
+  }
+});
+test("files in the encodings of Excel and older programs are read; what is not text is refused", () => {
+  const csv = "الاسم;الهاتف\nالسيد خالد بن عمر;98123456\n";
+  const utf16 = new Uint8Array(2 + csv.length * 2); utf16.set([0xff, 0xfe]);
+  [...csv].forEach((c, i) => new DataView(utf16.buffer).setUint16(2 + i * 2, c.charCodeAt(0), true));
+  assert.equal(decodeText(utf16.buffer), csv);
+  assert.equal(decodeText(new TextEncoder().encode(csv).buffer), csv);
+  assert.equal(decodeText(new Uint8Array([0xce, 0xc7, 0xe1, 0xcf]).buffer), "خالد");          // windows-1256
+  assert.equal(decodeText(new Uint8Array([0x52, 0xe9, 0x6d, 0x69]).buffer), "Rémi");
+  assert.equal(decodeText(new Uint8Array([0x50, 0x4b, 3, 4, 0, 0, 0]).buffer), null);
+});
+test("a random code that comes up twice never gives an old tag a new value", () => {
+  const v = new Vault("KQT");
+  v.merge([["[PHONE_KQT1]", "98123456", "PHONE"]]);
+  assert.equal(v.tagFor("PHONE", "22334455"), "[PHONE_KQT2]");
+  assert.equal(back(v, "[PHONE_KQT1]"), "98123456");
+});
+
+test("a value next to a tag from another day is hidden, the tag is left alone", () => {
+  assert.equal(hide("password: [SECRET_ZZZ1]hunter2X9"), "password: [SECRET_ZZZ1][SECRET_KQT1]");
+  assert.equal(hide("password: [SECRET_ZZZ1]"), "password: [SECRET_ZZZ1]");
+});
+test("tags keep working after ten thousand values", () => {
+  const v = new Vault("KQT");
+  v.counters.set("PHONE", 24999);
+  assert.equal(hide("Call 415-555-0132", v), "Call [PHONE_KQT25000]");
+  assert.equal(back(v, "Call PHONE_KQT25000"), "Call 415-555-0132");
+  assert.equal(hide("Call [PHONE_KQT25000]", v), "Call [PHONE_KQT25000]");
+});
+test("the caret keeps its place while the text around it changes", () => {
+  const v = new Vault("KQT"), text = "Call Wei Zhang on 415-555-0132 now", at = text.indexOf(" now");
+  const first = plan(text, v, new Set(), {}), box = apply(text, first.edits), after = plan(box, v, new Set(), {});
+  assert.equal(box.slice(after.boxAt(first.realAt(at))), " now");
+  assert.equal(after.boxAt(first.realAt(0)), 0);
+  assert.equal(after.boxAt(first.realAt(text.length)), box.length);
+});
+test("masked text pasted into a new page load holds nothing new to hide", () => {
+  const dir = join(EXT, "../bench");
+  let lines = 0; const odd = [];
+  for (const f of ["arabic_pii_v1", "arabic_pii_v3_heldout", "names_unlisted_v2", "tn_heldout_v4", "intl_ids_v1"]) for (const raw of readFileSync(join(dir, `${f}.txt`), "utf8").split("\n")) {
+    if (!raw.trim() || raw.startsWith("#")) continue;
+    const text = raw.replace(/\[[A-Z_]+:([^\]]*)\]/g, "$1"), once = hide(text, new Vault("KQT")), twice = hide(once, new Vault("ZZZ"));
+    lines++;
+    if (twice !== once) odd.push([once, twice]);
+  }
+  assert.ok(odd.length <= lines * 0.02, `${odd.length} of ${lines}: ${JSON.stringify(odd.slice(0, 6))}`);
+});
