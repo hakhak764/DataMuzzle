@@ -1,41 +1,55 @@
 """The session's list of real values and their placeholders. In memory only: it is gone when the server stops."""
 from __future__ import annotations
 
+import html
 import json
 import re
 import secrets
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from collections import Counter
 from dataclasses import dataclass
+from itertools import chain
 
 MAX_VALUES = {"file": 200_000, "text": 20_000}   # one full-size file of short values fits
 MAX_RESTORED = 5_000_000
 _TAG_LETTERS = "BCDFGHJKLMNPQRSTVWXZ"   # no vowels (no words) and no digits (nothing the number rules could match)
 
 # Where a link starts that could carry a value away when somebody opens it: any scheme:// (also as :\/\/ in JSON) or //, a mail or
-# text message, a domain or an address with a path, a name with two dots or more, a Windows share. When in doubt it is a link: the
-# user can always put a space before the placeholder. (?<!...) and the possessive ++ keep the search linear.
+# text message, a domain or an address with a path, a Windows share. When in doubt it is a link: the user can always have the value
+# on a line of its own. (?<!...) and the possessive ++ keep the search linear.
 _LINK = re.compile(r"""(?ix)
       (?<![a-z0-9+.\-]) (?P<scheme>[a-z0-9+.\-]*+) : (?: // | \\/\\/ )
     | (?: (?<![:/]) // | (?<=["'=(<\s]) [\\/]{2} ) (?=\S)
     | https?: | mailto: | sms(?:to)?:[+\d,;().\-]*+[?:&] | www\.
     | (?<![\w.+\-]) [\w.+\-]++ @ [\w.\-]++ \?
-    | (?<![\w.\-]) (?: (?:[\w\-]++\.)++ (?:[^\W\d_]{2,}|xn--[\w\-]++) | \d{1,3}(?:\.\d{1,3}){3} ) (?::\d++)? [/?\#]
-    | (?P<name> (?<![\w.+\-]) [\w.+\-]++ @ (?:[\w\-]++\.)+ [\w\-]{2,}
-              | (?<![\w.\-]) (?=[\w.\-]*[^\W\d_]) (?![\w.\-]*www\.) (?:[\w\-]++\.){2,} [\w\-]{2,} (?!@) )
+    | (?<![\w.\-@]) (?: (?:[\w\-]++\.)++ (?:[^\W\d_]{2,}|xn--[\w\-]++) | \d{1,3}(?:\.\d{1,3}){3} ) (?::\d++)? [/?\#]
     | (?<![\w\\]) (?<!\b[a-z]:) \\\\ \w""")
+# A mail address, or a name with two dots or more: looking up 98452117.evil.example is enough to tell its owner the number.
+_NAME = re.compile(r"""(?x)
+      (?<=<) [^\s@<>()\[\],;:"\\]++ @ (?:[\w\-]++\.)+ [\w\-]{2,}
+    | (?<![\w.+\-?!#$%&*{}~`^']) [\w.+\-?!#$%&*{}~`^']++ @ (?:[\w\-]++\.)+ [\w\-]{2,}
+    | (?<![\w.\-]) (?=[\w.\-]*[^\W\d_]) (?![\w.\-]*www\.) (?:[\w\-]++\.){2,} [\w\-]{2,} (?!@)""")
 # .env files hold these, and opening one as a link sends nothing: there, a value is put back.
 _NOT_OPENED = re.compile(r"(?i)(?:postgres(?:ql)?|mysql|mariadb|mongodb|rediss?|amqps?|mssql|sqlserver|smtps?|kafka|nats)"
                          r"(?:\+(?:srv|tls|ssl|psycopg2?|psycopg_async|asyncpg|pg8000|pymysql|mysqldb|mysqlconnector|aiomysql|asyncmy|"
                          r"pyodbc|aioodbc|pymssql))?")
+_OPENED = re.compile(r"(?i)//|\\/|\]\(|https?:|www\.")
 # Browsers read these as plain letters and dots in an address.
 _WIDE = {0xFF01 + i: 0x21 + i for i in range(94)} | dict.fromkeys(map(ord, "。｡"), ".")
-# Where a link ends: Markdown reads quotes and ">" as part of an address, so only at a space or "<", and in [text](https://...) at a
-# space. <https://...> ends at its ">", and href="https://..." at its closing quote, whatever comes first.
-_END = re.compile(r"[ \t\r\n\f\v<]")
-_END_MARKDOWN = re.compile(r"[ \t\r\n\f\v]")
-_END_ANGLE = re.compile(r"(?<!\\)>|[\r\n]")
-_END_JSON = re.compile(r'"')
+# Markdown and web pages also accept a link spelled as &#104;ttps or https\://
+_CODED = re.compile(r"&(?:#\d{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});?|\\u[0-9a-fA-F]{4}|\\[!-/:-@\[-`{-~]")
+# Where a link ends: Markdown reads quotes and ">" as part of an address, so only at a space or "<". <https://...> ends at its ">",
+# and "https://..." or [https://...] at the closing sign, when that comes later. In JSON a quote ends it.
+_END, _END_JSON, _END_ANGLE = re.compile(r"[ \t\r\n\f\v<]"), re.compile(r'[ \t\r\n\f\v<]|(?<!\\)"'), re.compile(r"(?<!\\)>|[\r\n]")
+_CLOSED_BY = {"[": "]", "{": "}", "|": "|]", '"': '"', "'": "'"}
+# In a web page, <a href="https://..."> ends at the quote, and what follows is the text of the page.
+_TAG = re.compile(r"""(?x) (?<!\\) <[a-zA-Z][a-zA-Z0-9\-]*+
+    (?: \s++ [a-zA-Z_:][\w.:\-]*+ (?: \s*+ = \s*+ (?: "[^"]*+" | '[^']*+' | [^\s"'=<>`]++ ) )?+ )*+ \s*+ /?>""")
+_QUOTED = re.compile(r"""=\s*+(["'])""")
+# Inside [text](here), [name]: here and <a href="here"> spaces do not end an address, and it needs no slashes.
+_START = re.compile(r"(?i)(?<![a-z0-9+.\-])(?!tel:)[a-z][a-z0-9+.\-]*+:(?=[^ ])|[\\/][\t\r\n]*+[\\/]")
+_MARKDOWN = re.compile(r"\]\((?:[ \t\r\n]*+<(?:[^<>\\\r\n]|\\.)*+>)?+|\\.|[()]|\n[ \t]*+\r?\n", re.S)
+_DEFINITION = re.compile(r"(?m)^[ \t>]*+(?:(?:[*+\-]|\d{1,9}[.)])[ \t]++)*+\[(?!\^)(?:[^\]\\\r\n]|\\.)++\]:[ \t]*+(?:\r?\n[ \t>]*+)?+([^\r\n]*+)")
 
 
 class VaultFull(Exception):
@@ -136,29 +150,113 @@ def _is_json(text: str) -> bool:
         return False
 
 
+def _decoded(text: str, places: list[tuple[int, int]]) -> tuple[str, list[tuple[int, int]]]:
+    r"""The text with &#58; and \: as ":", and where the values are in it."""
+    def plain(m: re.Match[str]) -> str:
+        coded = m.group()
+        return html.unescape(coded) if coded[0] == "&" else chr(int(coded[2:], 16)) if coded[1] == "u" else coded[1]
+    out, moved, last, size = [], [], 0, 0
+    for s, e in [*places, (len(text), len(text))]:
+        before, value = _CODED.sub(plain, text[last:s]), _CODED.sub(plain, text[s:e])
+        moved.append((size + len(before), size := size + len(before) + len(value)))
+        out += (before, value)
+        last = e
+    return "".join(out), moved[:-1]
+
+
+class _Next:
+    """The next place of a pattern from a position on. Positions only grow, so all calls together read the text once."""
+
+    def __init__(self, pattern: re.Pattern[str], text: str) -> None:
+        self._pattern, self._text, self._at = pattern, text, -1
+
+    def __call__(self, position: int) -> int:
+        if self._at < position:
+            m = self._pattern.search(self._text, position)
+            self._at = m.start() if m else len(self._text)
+        return self._at
+
+
 def _in_link(text: str, places: list[tuple[int, int]]) -> bool:
     """Would one of the values (places: where they start and end) be part of a link? Checked on the finished text."""
-    in_json = _is_json(text)   # there, a quote always ends the address
-    text, ends, at = text.translate(_WIDE), [e for _, e in places], 0
-    while link := _LINK.search(text, at):
-        start, end = link.start(), link.end()
-        before = text[start - 1] if start else ""
-        if not link["name"]:
-            markdown = text[max(0, start - 4):start].rstrip().endswith(("](", "]:"))
-            stop = (_END_ANGLE if before == "<" else _END_MARKDOWN if markdown else _END_JSON if in_json else _END).search(text, end)
-            end = stop.start() if stop else len(text)
-            if before in ("'", '"') and text[start - 2:start - 1] == "=":
-                end = max(end, text.find(before, end))
-        at = end
-        rest = text[link.end():end]
-        if link["scheme"] and _NOT_OPENED.fullmatch(link["scheme"]) and "://" not in rest and "www." not in rest.lower():
-            continue
-        i = bisect_right(ends, start)   # the first value that ends after the start of the link
-        if i == len(places) or places[i][0] >= end:
-            continue
-        s, e = places[i]
-        alone = not text[e:end].strip(".,;:!?)]}*_\\\"'>")   # nothing but the value after the start of the link
-        if alone and (s <= start or (s == start + 2 and link.group() == "//" and not before.strip())):
-            continue   # the value is itself the link (a webhook address, say), or it stands in a comment: //98452117
+    if not places:
+        return False
+    in_json, text = _is_json(text), text.translate(_WIDE)
+    if _linked(text, places, in_json):
         return True
+    return _CODED.search(text) is not None and _linked(*_decoded(text, places), in_json)
+
+
+def _linked(text: str, places: list[tuple[int, int]], in_json: bool) -> bool:
+    starts, ends = [s for s, _ in places], [e for _, e in places]
+
+    def inside(a: int, b: int) -> list[tuple[int, int]]:
+        """The values with at least one character between a and b."""
+        return places[bisect_right(ends, a):bisect_left(starts, b)]
+
+    # [text](here): up to the bracket that closes it, or the end of the paragraph
+    depth = begin = 0
+    for m in chain(_MARKDOWN.finditer(text), [None]):
+        sign = m.group() if m else "\n"
+        if sign.startswith("]("):
+            begin, depth = begin if depth else m.start() + 2, depth + 1
+        elif depth and sign[0] in "()\n":
+            depth = depth + 1 if sign == "(" else depth - 1 if sign == ")" else 0
+            end = m.start() if m else len(text)
+            if not depth and (found := inside(begin, end)):
+                (s, e), only = found[0], len(found) == 1
+                if not (only and text[begin:s].strip() in ("", "tel:") and not text[e:end].strip()):
+                    return True
+
+    # [name]: here
+    for m in _DEFINITION.finditer(text):
+        found = inside(*m.span(1))
+        if found and _START.search(text, m.start(1), found[-1][0] + 1):
+            return True
+
+    # <a href="here">, and any other attribute of a web page
+    ends_of: dict[int, int] = {}   # where the text of an attribute starts and ends
+    if tag := re.search("<[a-zA-Z]", text):
+        quote = {sign: _Next(re.compile(sign), text) for sign in "\"'"}
+        for m in _QUOTED.finditer(text, tag.end()):
+            found = inside(m.end(), quote[m[1]](m.end()))
+            if found and _START.search(text, m.end(), found[-1][0] + 1):
+                return True
+        ends_of = {m.end(): text.find(m[1], m.end()) for t in _TAG.finditer(text) for m in _QUOTED.finditer(text, *t.span())}
+
+    # a link anywhere in the text
+    space, angle = _Next(_END_JSON if in_json else _END, text), _Next(_END_ANGLE, text)
+    line_end = _Next(re.compile(r"[\r\n]"), text)
+    closing = {sign: _Next(re.compile(r'(?<!\\)"' if sign == '"' else re.escape(sign)), text) for sign in "]}|\"'"}
+    harmless, at = [], 0
+    while link := _LINK.search(text, at):
+        start, at = link.span()
+        before = text[start - 1] if start else ""
+        if start in ends_of:
+            end = ends_of[start]
+        elif before == "<":
+            end = angle(at)
+        else:
+            end = space(at)
+            for sign in _CLOSED_BY.get(before, ""):
+                closed = closing[sign](at)
+                end = max(end, closed) if closed < line_end(at) else end
+        if link["scheme"] and _NOT_OPENED.fullmatch(link["scheme"]) and not _OPENED.search(text, at, end):
+            harmless.append((start, end))
+            at = max(at, end)
+            continue
+        found = inside(start, end)
+        if found:
+            s, e = found[0]
+            alone = not text[e:end].strip(".,;:!?)]}*_\\\"'>")   # nothing but the value after the start of the link
+            if not alone or not (s <= start or (not before.strip() and text[start:s] in ("//", "//tel:"))):
+                return True   # else the value is itself the link (a webhook address, say), or it stands in a comment: //98452117
+
+    # an address or a name with the value in it, unless the value is the whole address
+    opened = [a for a, _ in harmless]
+    for m in _NAME.finditer(text):
+        if any(e < m.end() or (s > m.start() and "@" not in text[s:e]) for s, e in inside(*m.span())):
+            i = bisect_right(opened, m.start())
+            if not i or harmless[i - 1][1] <= m.start():
+                return True
     return False

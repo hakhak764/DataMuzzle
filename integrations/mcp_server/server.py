@@ -268,7 +268,7 @@ def build_server(config: Config) -> MCPServer:
                     raise Refused("There is no placeholder from this session in that text.")
                 if restored.in_link:
                     raise Refused("A real value would end up inside a link, so nothing was written. Take the link out, or put "
-                                  "a space before the placeholder.")
+                                  "the placeholder on a line of its own.")
                 return restored
 
         def confirm(restored: Annotated[Restored, Resolve(prepare)], file_name: str, ctx: Context) -> Elicit[Approval] | Approval:

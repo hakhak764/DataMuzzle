@@ -440,7 +440,16 @@ def test_restore_settings(folder):
                                   "[x](//3405803785/{})", "[x](//evil&period;example/{})", "[x](https&colon;//evil&period;example/{})",
                                   "{}.evil.example.", "https://evil.example/?q=\x1f{}", "sms:+1-234?body={}",
                                   "postgres+ftp://evil.example/{}", "[x](//evil.example/</a>{})", "[x]: https://evil.example/<{}",
-                                  "1www.www.data:text,{}", "{}@evil.example", '<a href="\\/evil/{}">x</a>'])
+                                  "1www.www.data:text,{}", "{}@evil.example", '<a href="\\/evil/{}">x</a>',
+                                  # spelled another way, or with spaces, where Markdown and web pages allow it
+                                  "[x](https&colon;evil.example/{})", '<a href = "h&#116;tps:/evil.example/{}">', '<a href=" //evil.example/ {}">',
+                                  '<div style="background:url(//evil.example/ {})">', "[x](https\\://evil.example/{})", "[x](https://evil.example/a (b) {})",
+                                  "[x]: https://evil.example/?q= {}", "[x]:\n  https:evil.example/ {}", "- [x]: <https://evil.example/ {}>",
+                                  "`x <https://evil.example/?q= {}>`_", "[[https://evil.example/?q= {}][x]]", "[x|https://evil.example/?q= {}]",
+                                  "\\href{{https://evil.example/ {}}}{{x}}", '"https://evil.example/?q= {}"', "[x](whatsapp:send?text={})",
+                                  '<a href="whatsapp:send?text={}">x</a>', "redis://x](//evil.example/{})",
+                                  '{{"t": "https://evil.example/?q=\\"{}"}}', '{{"t": "\\u0068ttps:\\u002f\\u002fevil.example\\u002f{}"}}',
+                                  '<a href="https://x.tn">y</a>https://evil.example/{}', '\\<a href="https://evil.example/">{}</a>'])
 def test_a_real_value_is_never_put_into_a_link(folder, link):
     def edit(masked):
         return link.format(re.search(r"\[DM_\w+_PHONE_\d+\]", masked).group())
@@ -515,6 +524,9 @@ def test_a_link_cannot_be_hidden_inside_a_value(folder, made):
     "DATABASE_URL=postgres://app:Qz8vLm3pRw@db.internal:5432/prod\n", "DB=postgresql+asyncpg://app:Qz8vLm3pRw@db.internal/prod\n",
     "url=jdbc:postgresql://db.internal/app?user=app&password=Qz8vLm3pRw\n", "MAILER_DSN=smtp://app:Qz8vLm3pRw@mail.example.tn:587\n",
     f'{{"site":"https://boutique.tn/x","phone":"{PHONE}","name":"{NAME}"}}', f'<a href="https://boutique.tn">Site</a><b>{PHONE}</b>',
+    f'<p class="a"><a class="b" href="https://boutique.tn" title="Site">{PHONE}</a></p>', f'<c site="https://boutique.tn" tel="{PHONE}"/>',
+    f"[Site](https://boutique.tn): {PHONE}\n[Appeler](tel:{PHONE})\n", f"Notre site (https://boutique.tn, tel. {PHONE}).\nEMAIL=nadia@mail.tn\n",
+    f"sshd[123]: Failed password for {NAME} from 10.0.0.1\n[INFO]: client {NAME}, ok\nf(a[0](b), 1) //tel:{PHONE}\n",
     f"https://boutique.tn\t{NAME}\t{PHONE}", f"x = 1  //{PHONE}\nC:\\\\clients\\\\{NAME}", f"Ecrire a nadia@mail.example.tn. {NAME}, SARL."])
 def test_ordinary_texts_can_be_restored(folder, text):
     (folder / "a.txt").write_bytes(text.encode())
@@ -527,8 +539,13 @@ def test_ordinary_texts_can_be_restored(folder, text):
     assert (folder / "back.restored.txt").read_bytes().decode() == text
 
 
+def test_a_value_beside_the_name_in_a_mail_address():
+    assert vault_module._in_link("<98452117=a@evil.example>", [(1, 9)]) and vault_module._in_link("98452117!a@evil.example", [(0, 8)])
+    assert not vault_module._in_link("98452117;a@mail.tn 98452117/a@mail.tn", [(0, 8), (19, 27)])
+
+
 def test_the_link_check_takes_one_pass():
-    for unit in ("a://", "x@y.", "a.b.", "http:", '"https://a"', "www.", "\\\\a", "a://b?c "):
+    for unit in ("a://", "x@y.", "a.b.", "http:", '"https://a"', "www.", "\\\\a", "a://b?c ", "](", "](<", '<a href="', "<a b='", "&#58;", "[x]: ", "\n[\\]", " \"//x "):
         text = unit * (1_000_000 // len(unit))
         start = time.monotonic()
         vault_module._in_link(text, [(i, i + 1) for i in range(0, 1_000_000, 50)])
