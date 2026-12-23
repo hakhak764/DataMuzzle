@@ -1,0 +1,22 @@
+{
+  "description": "DataMuzzle: mask secrets and personal data before Claude sees them, restore them in what Claude writes",
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "python3", "args": ["-I", "${CLAUDE_PLUGIN_ROOT}/integrations/claude-code/hook.py"], "timeout": 30 } ] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "python3", "args": ["-I", "${CLAUDE_PLUGIN_ROOT}/integrations/claude-code/hook.py"], "timeout": 30, "onFailure": "block" } ] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell",
+        "hooks": [ { "type": "command", "command": "python3", "args": ["-I", "${CLAUDE_PLUGIN_ROOT}/integrations/claude-code/hook.py"], "timeout": 30 } ] }
+    ],
+    "PostToolUse": [
+      { "matcher": "*",
+        "hooks": [ { "type": "command", "command": "python3", "args": ["-I", "${CLAUDE_PLUGIN_ROOT}/integrations/claude-code/hook.py"], "timeout": 120 } ] }
+    ],
+    "SessionEnd": [
+      { "hooks": [ { "type": "command", "command": "python3", "args": ["-I", "${CLAUDE_PLUGIN_ROOT}/integrations/claude-code/hook.py"], "timeout": 30 } ] }
+    ]
+  }
+}

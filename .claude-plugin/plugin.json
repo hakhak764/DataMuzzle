@@ -1,0 +1,25 @@
+{
+  "name": "datamuzzle",
+  "displayName": "DataMuzzle",
+  "description": "Masks API keys, passwords and personal data (Arabic, French and English; IDs, phones and IBANs from the Maghreb, Egypt, the Levant and the Gulf) before Claude sees them, and puts the real values back in the files Claude writes. Local, no model download, plain Python.",
+  "author": {
+    "name": "Hakim Balghouthi",
+    "url": "https://github.com/hakhak764"
+  },
+  "icon": "./docs/assets/logo/datamuzzle-icon.png",
+  "homepage": "https://github.com/hakhak764/DataMuzzle/blob/main/docs/CODING_AGENTS.md",
+  "repository": "https://github.com/hakhak764/DataMuzzle",
+  "license": "AGPL-3.0-only AND MIT",
+  "keywords": [
+    "privacy",
+    "pii",
+    "secrets",
+    "redaction",
+    "arabic",
+    "security"
+  ],
+  "hooks": "./integrations/claude-code/hooks.json",
+  "network": {
+    "hosts": []
+  }
+}
