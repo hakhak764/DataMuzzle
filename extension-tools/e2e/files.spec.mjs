@@ -114,8 +114,8 @@ test("several files: each is checked, and every one that wasn't is named", async
   const page = await ready(open);
   await upload(page, ["paie-fr.xlsx", load("paie-fr.xlsx")], ["a.png", "x"], ["scan.pdf", load("scan.pdf")], ["b.mp3", "x"]);
   await choose(page, await question(page), "Upload a masked copy");
+  await expect.poll(async () => (await panel(page)).locator("#title").textContent().catch(() => "")).toBe("scan.pdf could not be checked");
   const second = await panel(page);
-  await expect(second.locator("#title")).toHaveText("scan.pdf could not be checked");
   expect(await files(page)).toEqual([]);
   await choose(page, await armed(second), "Don't upload");
   expect((await received(page, 3)).map((f) => f.name)).toEqual(["paie-fr.xlsx", "a.png", "b.mp3"]);
@@ -133,28 +133,29 @@ test("a file dropped on the page", async ({ open }) => {
   expect(await inside(f)).not.toContain("Trabelsi");
 });
 
-// ---------------------------------------------------------------- a page that gets at the frame the file is read in
-test("a page that answers for the reader, or sends its frame elsewhere, gets nothing", async ({ open }) => {
-  test.setTimeout(100_000);
+// ---------------------------------------------------------------- a page that tries to get at the file while it is read
+test("the page can't see the frame a file is read in, and hears nothing of it", async ({ open }) => {
   const page = await ready(open, "ChatGPT", "?frames=1");
   await page.evaluate(() => {
-    window.__heard = [];
-    addEventListener("message", (e) => window.__heard.push(String(e.origin)));
-    const seen = new WeakSet();
+    window.__heard = []; window.__most = 0;
+    addEventListener("message", (e) => window.__heard.push([e.origin, JSON.stringify(e.data)]));
     const tick = () => {
-      for (let i = 0; i < window.length; i++) if (!seen.has(window[i])) {
-        seen.add(window[i]);
-        const { port1, port2 } = new MessageChannel();
-        port1.onmessage = (e) => window.__heard.push(JSON.stringify(e.data));
-        window[i].postMessage({ type: "read", bytes: new ArrayBuffer(4) }, "*", [port2]);
-        try { window[i].location = "/fixture.css"; } catch {}
-      }
+      window.__most = Math.max(window.__most, window.length, document.querySelectorAll("iframe").length);
+      for (let i = 0; i < window.length; i++) { const { port1, port2 } = new MessageChannel(); port1.onmessage = (e) => window.__heard.push(["port", JSON.stringify(e.data)]); window[i].postMessage({ type: "read", bytes: new ArrayBuffer(4) }, "*", [port2]); }
     };
     new MutationObserver(tick).observe(document, { childList: true, subtree: true });
     setInterval(tick, 0);
   });
   await upload(page, ["paie-fr.xlsx", load("paie-fr.xlsx")]);
-  await page.waitForTimeout(45_000);   // the frame is gone, so the reading ends when its time is up
+  await choose(page, await question(page), "Upload a masked copy");
+  await received(page);
+  expect(await page.evaluate(() => ({ heard: window.__heard, most: window.__most }))).toEqual({ heard: [], most: 0 });
+});
+test("a page that tears out the frame while the file is read: the file stays here", async ({ open }) => {
+  test.setTimeout(100_000);
+  const page = await ready(open);
+  await page.evaluate(() => { const end = performance.now() + 3000; const tick = () => { document.querySelector("datamuzzle-overlay")?.remove(); if (performance.now() < end) setTimeout(tick, 20); }; tick(); });
+  await upload(page, ["paie-fr.xlsx", load("paie-fr.xlsx")]);
+  await page.waitForTimeout(46_000);   // longer than a file may take to read
   expect(await files(page)).toEqual([]);
-  expect(JSON.stringify(await page.evaluate(() => window.__heard))).not.toMatch(/Trabelsi|cells/);
 });

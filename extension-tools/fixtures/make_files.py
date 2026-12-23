@@ -2,6 +2,8 @@
 
     python make_files.py      # needs openpyxl, python-docx, reportlab and soffice; the results are committed
 
+serre-ar.pdf is ajour-ar.xlsx printed by LibreOffice before its columns were widened: the texts run into each other.
+
 Nobody in these files exists. Every name, number and address is made up.
 """
 import datetime as dt

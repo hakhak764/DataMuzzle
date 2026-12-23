@@ -39,7 +39,8 @@ It is not in a store yet. To try it from this repository:
 **Load Temporary Add-on** and choose `dist/datamuzzle-firefox-0.1.0.zip`. Firefox removes it when it closes; a permanent
 install needs a copy signed by Mozilla.
 
-There is no build step and no dependency: the files in `extension/` are the files that run.
+There is no build step: the files in `extension/` are the files that run. One library comes with them, unmodified: Mozilla's
+[PDF.js](https://mozilla.github.io/pdf.js/) 6.5.438, which reads PDF files.
 
 ## Where it works
 
@@ -87,8 +88,7 @@ Known limits:
   endings while you type.
 - **Cities and countries stay visible** unless you turn that on: "restaurants in Tunis" has to stay a useful question. Street
   addresses are hidden.
-- **Files:** text files (CSV, TXT, JSON, code and similar, up to 1 MB) are checked and a masked copy is offered. Pictures, PDFs,
-  Office files, RTF and saved mails with coded text are not read; a note says so. Upload buttons that use the newer file-picker API can't be watched.
+- **Files** have limits of their own, [below](#files). Upload buttons that use the newer file-picker API can't be watched.
 - **Voice and live screen sharing** are not covered.
 - **A site that attacks its own users** can put guesses into its message box and learn, when you press Enter there or press its Send
   button, whether one of them equals a value you hid earlier. While you type, it can learn the same about your private words, from what
@@ -100,6 +100,35 @@ Known limits:
 
 If a site changes its page so that the message box can't be found, the pill says "No message box here". If you type somewhere
 DataMuzzle can't read, such as a frame of the site, a red warning says you are not protected.
+
+## Files
+
+Choose a file, drop it or paste it, and it is held until it has been read, on your device. If it holds private values, a window lists
+them and you decide: a masked copy, the file as it is, or no upload. Your own file is never changed.
+
+| file | what the site gets if you choose the copy |
+|---|---|
+| Excel (`.xlsx`, `.xlsm`) | a new Excel file: the cells you can see, with the results of formulas |
+| Word (`.docx`, `.docm`) | a new Word file: the text and the tables, without the layout |
+| PDF | a text file with its words; columns are split by tabs |
+| CSV, TXT, JSON, code and similar, up to 1 MB | the same text, masked |
+| Scans, PDFs without readable letters, files with a password, damaged or very large files, `.xls`, `.doc`, `.xlsb`, OpenDocument, PowerPoint, RTF, mails with coded text | nothing, until you say so: the window says that the file could not be checked, and why |
+| Pictures, sound, video, archives | the file as it is, at once. A note says that it was not checked |
+
+The copy is written from the checked text alone, so what was not checked is not in it: hidden sheets, rows and columns, values under
+merged cells, comments, headers and footers, deleted text that Word still keeps, macros, pictures and charts, data behind pivot tables,
+the author. The window names what it found of these, because the file as it is would give them to the site.
+
+What to know before you trust it:
+
+- **It misses names here too**, as in messages: in a sentence, in a column without a title, or under a title the rules don't know.
+- **Two tables that touch**, with no empty row or column between them, can confuse it. On 2,400 random sheets made for this test, nothing
+  under a known title was left in ordinary tables; where a table turned on its side touched another one, up to 7 in 100 passwords were.
+- **Too much is hidden at times:** any bare number of eight digits, about 1 title in 10, and the label below "Mot de passe" on a form.
+- **It reads what the file says, not what you see.** Letters in white or under a black box are read and checked like the rest. Text in
+  a picture is not read; the window says that there are pictures. A PDF can also be made so that it shows one letter and stores another.
+- **The copy is plain.** Colours, fonts, column widths, charts and formulas are gone.
+- **Limits:** 25 MB, 1.5 million characters, 250,000 cells, 500 PDF pages, 40 seconds.
 
 ## How it was tested
 
@@ -113,6 +142,10 @@ DataMuzzle can't read, such as a frame of the site, a red warning says you are n
 - **Not tested on the live sites.** The stand-in pages copy each site's kind of editor and button names, not the site itself.
   A real site can behave differently, and changes without notice. Please [report](https://github.com/hakhak764/DataMuzzle/issues) what
   you see.
+- **Excel, Word and PDF files.** French and Arabic payroll and accounting files with invented people, written by openpyxl, python-docx,
+  reportlab and LibreOffice, not by Excel or Word themselves. They are read, masked, written and read again on every pull request, and
+  chosen on the stand-in pages in Chromium and Firefox. Also tried: zip bombs, damaged files, XML that defines entities, cells that
+  contradict each other, and a page that attacks the frame the file is read in.
 - **A hostile page.** Tests play a website that turns against the extension: made-up clicks, a sheet over the panel, a panel that
   slides under the pointer, a panel frame of its own, searching the page for hidden values, removing the overlay.
 
@@ -126,6 +159,8 @@ What it defends: real values must not reach the site unless you choose it, even 
 | The site covers or moves the panel to trick you into clicking "Let the site see it" | The panel sits in the browser's top layer, above anything a page can stack. Its buttons work only once it has been in plain view, unmoved, for a third of a second, and after each click the browser is asked again whether anything covers it (IntersectionObserver v2). Clicks made by scripts are ignored. Firefox has no such check, so there only the top layer protects |
 | The site tests guesses against your hidden values or private words | Hiding starts only from a real key press or click, in a box you can see. How the guard reacts to the page's own events, and what it underlines or counts, never depends on hidden values, and on private words only right after your own key press |
 | The site takes a file while you are still choosing | The file is taken out of the upload field at once and given back only after your choice. Upload fields the site never put on the page are covered too |
+| The site gets at a file while it is being read | Excel, Word and PDF files are taken apart in a hidden page of the extension, one per file, thrown away afterwards. The site can't see that page, and the file is handed over so that only a page of the extension can take it. If the site tears it out, reading stops and the file stays held |
+| A file made to attack the reader | It is opened with what the browser has built in (zip, XML) and PDF.js, without scripts, network or `eval`. Sizes are counted while unpacking. What doesn't add up is refused, not guessed |
 | The site rewrites its page to get ahead of the guard | The guard comes back, and a red alert says you are not protected there |
 | The site opens the panel's page in a frame or tab of its own | Each frame the extension opens carries a one-time ticket. A frame without one is told nothing |
 | The site's editor puts the original text back | After hiding, the text is read again once the editor has settled. If anything is still there, the message is stopped |
@@ -134,7 +169,7 @@ What it defends: real values must not reach the site unless you choose it, even 
 | A fault in the extension itself | A key press or form that would send is stopped, and you are told |
 | An old chat gets today's values | Placeholders carry a random code per page load, so `[PHONE_KQT1]` from last week matches nothing |
 | Values left on disk | They live in memory only, and are gone when the browser closes |
-| The extension itself leaks | One permission (`storage`), exact addresses, no network (`connect-src 'none'`), no remote code, no `innerHTML`, no dependency |
+| The extension itself leaks | One permission (`storage`), exact addresses, no network (`connect-src 'none'`), no remote code, no `innerHTML`. One library, PDF.js, bundled and unmodified |
 
 One small script, [`content/inputs.js`](../extension/content/inputs.js), runs among the page's own scripts so that every upload
 field can be watched. It holds no value.
@@ -175,7 +210,7 @@ for, not how well it works.
 | Hides on send, not only on paste | yes | yes | yes | paste only | not stated | yes |
 | Names without a word list | no | no | no | optional model, about 1 GB of memory | model, in a local proxy | no |
 | IP addresses, domains, crypto wallets | no | yes | not stated | IP addresses | IP addresses | no |
-| Text files | checked, masked copy offered | not inspected | not stated | not stated | not stated | text and Office files on claude.ai |
+| Files | text, Excel, Word and PDF: checked, masked copy offered | not inspected | not stated | not stated | not stated | text and Office files on claude.ai |
 | Licence | AGPL-3.0 | Apache-2.0 | source visible, not open source | Apache-2.0 | Apache-2.0 | MIT |
 
 Pick another one if you need names caught by a language model (Privacy Guardrail, PasteGuard), server logs with IP addresses
@@ -187,7 +222,8 @@ and domains masked, or your own list of sites (Prompt Privacy Shield).
 python extension-tools/py2js.py          # after any change to the detector's rules
 python extension-tools/build.py          # after any change to the site list; --pack writes dist/*.zip
 node --test extension-tools/unit/*.test.mjs
-cd extension-tools && npm ci --ignore-scripts && npx playwright install chromium && npm run e2e
+cd extension-tools && npm ci --ignore-scripts && npm run files   # Excel, Word and PDF, without a browser
+npx playwright install chromium && npm run e2e
 ```
 
 Licence: the extension as a whole is AGPL-3.0, because it contains the detector; the code around the detector may be reused under
