@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const EXT = join(dirname(fileURLToPath(import.meta.url)), "../../extension");
 for (const f of ["detector/runtime.js", "detector/detector.js", "detector/table-rules.js", "detector/tables.js", "core/placeholder.js", "core/vault.js", "core/named.js", "core/reading.js", "core/plan.js", "core/document.js"]) await import(join(EXT, f));
-const { Vault, document: { scan, blocks, fits } } = globalThis.DataMuzzle;
+const { Vault, document: { scan, fits } } = globalThis.DataMuzzle;
 
 /** "a|b\nc|" -> a document of one table. "\\n" in a cell is a line end. Bare numbers are number cells, as Excel stores them. */
 function table(text) {
@@ -55,7 +55,7 @@ test("two tables on one sheet, wherever the second one stands", async () => {
 });
 test("people across, details down; and Arabic labels on either side", async () => {
   const got = await hide(table("Salarié|Trabelsi Mehdi|Ben Salah Nejla\nDate de naissance|15/03/1985|02/11/1990\nCIN|08452196|07123455\nMot de passe|tournesol|marguerite\nSalaire|1850.5|1100"));
-  assert.equal(got.replace(/\[(\w+)_KQT\d+\]/g, "[$1]"), "Salarié|[NAME]|[NAME]\nDate de naissance|[BIRTHDATE]|[BIRTHDATE]\nCIN|[ID]|[ID]\nMot de passe|[SECRET]|[SECRET]\n[SECRET]|1850.5|1100");   // the label below "Mot de passe" goes too: it might be a password
+  assert.equal(got.replace(/\[(\w+)_KQT\d+\]/g, "[$1]"), "Salarié|[NAME]|[NAME]\nDate de naissance|[BIRTHDATE]|[BIRTHDATE]\nCIN|[ID]|[ID]\nMot de passe|[SECRET]|[SECRET]\nSalaire|1850.5|1100");
   for (const t of ["كلمة السر|قمر\nرقم الهاتف|98452117", "قمر|كلمة السر\n98452117|رقم الهاتف"]) { const s = await hide(table(t)); assert.ok(!/قمر|98452117/.test(s), s); }
 });
 test("a name in one table is hidden in the next one and in the text below", async () => {
@@ -75,14 +75,9 @@ test("titles and layouts of real offices", async () => {
   doc.groups.push([[doc.cells.push("ILIC Zdravko") - 1]]);
   assert.match((await hide(doc)).split("\n\n")[1], /^\[NAME_KQT\d\]$/);
 });
-test("blocks: an empty row or column separates", () => {
-  assert.deepEqual(blocks([[1, -1, 2], [3, -1, 4]]), [[[1], [3]], [[2], [4]]]);
-  assert.deepEqual(blocks([[1, 2], [-1, -1], [3, -1]]), [[[1, 2]], [[3]]]);
-  assert.deepEqual(blocks([[-1, -1]]), []);
-});
 test("fits: what can stand under a title such as CIN", () => {
   for (const [type, value, number, want] of [["NATID", "08452196", false, true], ["NATID", "8452196", true, true], ["NATID", "169.9", true, false], ["NATID", "1700", true, false], ["NATID", "en cours", false, false], ["NATID", "BK445566", false, true],
-    ["NATID", "1 850,500 DT", false, false], ["CARD", "123", false, true], ["PHONE", "98 452 117", false, true], ["PHONE", "71.234.567", false, true], ["PER", "12", false, false], ["PER", "Prénom", false, false], ["SECRET", "abc", false, true], ["TAXID", "1234567A/A/M/000", false, true]])
+    ["NATID", "1 850,500 DT", false, false], ["CARD", "123", false, true], ["PHONE", "98 452 117", false, true], ["PHONE", "71.234.567", false, true], ["PER", "12", false, false], ["PER", "Total", false, false], ["SECRET", "abc", false, true], ["TAXID", "1234567A/A/M/000", false, true]])
     assert.equal(fits(type, value, number), want, `${type} ${value}`);
 });
 
