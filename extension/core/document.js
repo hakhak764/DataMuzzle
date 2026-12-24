@@ -363,10 +363,10 @@ const MARK = /[:=：→…\n\t]|\.{3}|_{3}| [-–—] /, SIGN = /[:=：→\t]|\.
 const BY = /(?<!\p{L})(?:[Rr]epr[ée]sent[ée]e?s?|[ÉEée]tablie?|[Vv][ée]rifi[ée]e?|[Vv]alid[ée]e?|[Ss]ign[ée]e?|[Pp]r[ée]par[ée]e?|[Aa]pprouv[ée]e?|[Ss]uivie?|[Rr]e[çc]ue?)\s+par\s+(?:(?:M\.|Mr|Mme|Mlle|Monsieur|Madame|Mademoiselle)\s+)?(\p{Lu}[\p{L}'’-]+(?:\s\p{Lu}[\p{L}'’-]+){1,3})/gdu;   // "représentée par ZORVAN Milka"
 const LOGGED = /(?<!\p{L})(?:login|identifiant|utilisateur|user(?:name)?|المستخدم)(?!\p{L})/iu;
 /** A label and its number in a sentence: "affiliée à la CNSS sous le n° 162383-94", "sa date de naissance est le 01/06/1976". Yields [type, start, value]. */
-const FIGURES = /(?<![\p{L}\p{Nd}.,\/@-])(?:\p{Nd}{1,2}[\/.-]\p{Nd}{1,2}[\/.-](?:19|20)\p{Nd}{2}|\p{Nd}{2,}(?:[ .-]\p{Nd}{2,}){0,6}(?: ?[A-Z])?)(?![\p{L}\p{Nd}\/@]|(?:[ .]\p{Nd}{3})*[.,]\p{Nd})/gu;   // and no amount: "la cotisation CNSS est 52 560,125"
+const FIGURES = /(?<![\p{L}\p{Nd}.,\/@-])(?:\p{Nd}{1,2}[\/.-]\p{Nd}{1,2}[\/.-](?:19|20)\p{Nd}{2}|\p{Nd}{2,}(?:[ .-]\p{Nd}{2,}){0,6}(?: ?[A-Z])?)(?![\p{L}\p{Nd}\/@]|(?:[ .]\p{Nd}{3}){0,6}[.,]\p{Nd})/gu;   // and no amount: "la cotisation CNSS est 52 560,125"
 const JOINS = new Set(["n°", "n", "no", "nº", "numéro", "numero", "est", "le", "sous", "au", "porte", "portant", "suivant", ":"]);
 /** "أن السيد ألفة البدراوي المولود في 07/01/1961": the detector gives the name up where a date of birth follows it. */
-const BORN = /(?<!\p{L})(?:ال)?(?:سيده?|سيدة|آنسة|انسة|مدعوة?|أجيرة?|عاملة?|موظفة?)[ \u00a0]+((?:\p{Script=Arabic}+[ \u00a0]+){1,5}?)(?=(?:ال)?(?:مولودة?|حاملة?)(?!\p{L})|صاحبة?[ \u00a0]+(?:ال)?بطاقة)/gdu;
+const BORN = /(?<!\p{L})[وفبل]?(?:ال|ل)?(?:سيده?|سيدة|آنسة|انسة|مدعوة?|أجيرة?|عاملة?|موظفة?)[ \u00a0]+((?:\p{Script=Arabic}+[ \u00a0]+){1,5}?)(?=(?:ال)?(?:مولودة?|حاملة?)(?!\p{L})|صاحبة?[ \u00a0]+(?:ال)?بطاقة)/gdu;
 function* spoken(text, tick) {
   for (const m of text.matchAll(BORN)) { const name = m[1].trim(); if (name.split(/\s+/).length > 1) yield ["PER", m.indices[1][0], name]; }
   for (const m of text.matchAll(FIGURES)) {
@@ -543,7 +543,8 @@ async function scan(doc, vault, allowed, settings, pause, meter = null) {
   let n = 0, c = 0;
   for (const e of found.items) {
     while (c + 1 < order.length && at[order[c + 1]] <= e.start) c++;
-    if (!mistaken(e, doc.cells[order[c]], numbers.has(order[c]), amounts.has(order[c]))) found.items[n++] = e;
+    const cell = doc.cells[order[c]], goes = NUMBERED.has(e.type) && digits(e.value) < 8 && /^[.,]\p{Nd}{2,3}(?!\p{Nd})/u.test(cell.slice(e.end - at[order[c]]));   // "CNSS est de 80 352",662
+    if (!goes && !mistaken(e, cell, numbers.has(order[c]), amounts.has(order[c]))) found.items[n++] = e;
   }
   found.items.length = n;
   const cells = () => {

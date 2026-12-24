@@ -234,15 +234,21 @@ test("a label and its number in a sentence", async () => {
     const got = await hide({ cells: [line], numbers: [], groups: [[[0]]], kind: "word" });
     assert.match(got.replace(line.split(value)[0], "…").replace(line.split(value)[1] || "¤", "…"), /^…\[\w+\]…?$/, got);
   }
-  for (const line of ["La CNSS est de 9,18% soit 12500 dinars", "facture n° 2026-0142 du 20/12/2026", "loi n° 2016-1234 du 12/03/2016", "le compte 641100 est le 2026000", "la CNSS est à payer le 28/01/2027", "La cotisation CNSS est 52 560,125 dinars"]) assert.equal(await hide({ cells: [line], numbers: [], groups: [[[0]]], kind: "word" }), line);
+  for (const line of ["La CNSS est de 9,18% soit 12500 dinars", "facture n° 2026-0142 du 20/12/2026", "loi n° 2016-1234 du 12/03/2016", "le compte 641100 est le 2026000", "la CNSS est à payer le 28/01/2027", "La cotisation CNSS est 52 560,125 dinars", "La cotisation CNSS du trimestre est de 80 352,662 dinars"]) assert.equal(await hide({ cells: [line], numbers: [], groups: [[[0]]], kind: "word" }), line);
 });
 test("a letter in capitals, and the name in an Arabic certificate", async () => {
   const letter = await hide({ cells: ["ATTESTATION DE TRAVAIL", "LE PAIEMENT EST À FAIRE SUR L'IBAN FR76 7339 1967", "1953 1055 4431 223 AVANT LA FIN DU MOIS."], numbers: [], groups: [[[0], [1], [2]]], kind: "pdf" });
   assert.ok(!letter.includes("7339") && !letter.includes("4431") && letter.includes("DU MOIS."), letter);
-  for (const line of ["نشهد أن السيد ألفة البدراوي المولود في 07/01/1961 يعمل لدينا", "نشهد أن السيدة سندة الضيفلاني صاحبة بطاقة التعريف عدد 13329000 تعمل لدينا"]) {
+  for (const line of ["نشهد أن السيد ألفة البدراوي المولود في 07/01/1961 يعمل لدينا", "نشهد أن السيد والسيدة سندة الضيفلاني صاحبة بطاقة التعريف عدد 13329000 يعملان لدينا"]) {
     const got = await hide({ cells: [line], numbers: [], groups: [[[0]]], kind: "word" });
     assert.ok(!/البدراوي|الضيفلاني|1961|13329000/.test(got) && got.startsWith("نشهد أن السيد"), got);
   }
+});
+test("a title that its column cuts off, and a long text of figures in no time", async () => {
+  await marked("Nom et préno|Date de naissanc|Mot de pas|Date de fin\n~Zorvan Milka|~22/05/1963|~tournesol|31/12/2026\n~Feltane Ahmed|~25/03/1998|~olivier|31/12/2027");
+  const start = performance.now();
+  await scan({ cells: ["111.111 ".repeat(30_000)], numbers: [], groups: [[[0]]], kind: "word" }, new Vault("KQT"), new Set(), {}, async () => {});
+  assert.ok(performance.now() - start < 5000);
 });
 test("forms with two labels in a row", async () => {
   await gone("Mot de passe :|tournesol|Service :|Paie", "tournesol");

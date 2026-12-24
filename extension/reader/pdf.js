@@ -129,10 +129,10 @@ const plain = (s) => s.normalize("NFKC").replace(/[\s\p{Cf}]/gu, ""), sorted = (
  * What lies between two signs beside each other. room: more than between two letters; cell: the pen was moved here and no space leads up to it
  * (Word draws one after each cell, too). A program that starts a piece of text for each cell may leave no room at all.
  */
-const CLOSES = /^[,.;:!?)»’']/u, OPENS = /[(«’']$/u;   // no cell starts or ends there: "son <b>12/04/1987</b>, à Sfax"
+const CLOSES = /^[,.;:!?)»’']/u, ONE = /^(?:\p{L}{2}|\p{Nd}[\p{Nd}\p{L}]|[^\p{L}\p{Nd}:].|.[^\p{L}\p{Nd}])$/su, OPENS = /[(«’']$/u;   // no cell starts or ends there: "son <b>12/04/1987</b>, à Sfax"
 const between = (last, g, space) => {
   if (space) return { room: true, cell: !!g.moved && g.x0 - space.x1 > (g.moved === 2 ? 0.12 : 0.3) * g.h };
-  const gap = g.x0 - last.x1, own = g.moved === 2 && !ARABIC.test(g.s) && !CLOSES.test(g.s) && !OPENS.test(last.s) && Math.abs(gap) > (g.font === last.font ? 0.012 : 0.07) * g.h, room = own || gap > 0.1 * g.h;
+  const gap = g.x0 - last.x1, own = g.moved === 2 && !ARABIC.test(g.s) && !CLOSES.test(g.s) && !OPENS.test(last.s) && Math.abs(gap) > (g.font === last.font || !ONE.test(last.s.at(-1) + g.s[0]) ? 0.012 : 0.07) * g.h, room = own || gap > 0.1 * g.h;
   return { room, cell: room && !!(g.moved || (last.moved && ARABIC.test(g.s))) };
 };
 /**
@@ -477,14 +477,16 @@ function goesOn(doc, columns) {
 /** The first rows of the last few tables, the latest first: the table as it goes on, and this part of it, which may be the titles of a new one. */
 function remember(doc, columns, all, from) {
   const some = (r) => r.some((i) => i >= 0), rows = all.filter(some);
-  // Several tables below each other can be one here. The last, below an empty line, is the one that goes on over the page; it may have fewer columns.
-  const last = all.slice(all.findLastIndex((r) => !some(r)) + 1), width = columns.filter((_, c) => last.some((r) => r[c] >= 0)).length;
-  const own = { columns, rows: rows.length > 8 ? [...rows.slice(0, 8), ...last.slice(0, 8).filter((r) => !rows.slice(0, 8).includes(r))] : rows, used: width > 1 ? width : columns.length };
+  /** Is this a row of titles? Several tables below each other can be one here, and the last one goes on over the page: its titles count, and it may have fewer columns. */
+  const heads = (r) => { const own = r.filter((i) => i >= 0).map((i) => doc.cells[i]); return own.length > 1 && own.length < 80 && own.filter(DM.titles.words).length * 2 > own.length; };
+  const first = (list, n) => { const late = new Set(list.slice(n).filter(heads).slice(-4)); return list.filter((r, i) => i < n || late.has(r)); };   // the first n, and what titles come later
+  const last = all.slice(Math.max(all.findLastIndex((r) => !some(r)) + 1, all.findLastIndex(heads))), width = columns.filter((_, c) => last.some((r) => r[c] >= 0)).length;
+  const own = { columns, rows: [...new Set([...first(rows, 8), ...last.filter(some).slice(0, 8)])], used: width > 1 ? width : columns.length };
   if (from) {
     const { table, at } = from;
-    own.rows = [...table.rows.map((r) => at.map((ks) => ks.map((k) => r[k] ?? -1).find((i) => i >= 0) ?? -1)).filter((r) => r.some((i) => i >= 0)).slice(0, 12), ...own.rows];
+    own.rows = [...first(table.rows, 12).map((r) => at.map((ks) => ks.map((k) => r[k] ?? -1).find((i) => i >= 0) ?? -1)).filter(some), ...own.rows];
     for (const r of rows.slice(0, 3)) { const row = Array(table.columns.length).fill(-1); at.forEach((ks, c) => { if (r[c] >= 0) for (const k of ks) row[k] = r[c]; }); table.rows.push(row); }
-    if (table.rows.length > 40) table.rows.splice(8, 3);
+    if (table.rows.length > 40) table.rows = first(table.rows, 30);
   }
   doc.tables = [own, ...(from ? [from.table] : []), ...doc.tables.filter((t) => t !== from?.table)].slice(0, 8);
 }

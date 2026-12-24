@@ -7,6 +7,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { deflateRawSync } from "node:zlib";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createContext, runInContext } from "node:vm";
 import { DOMParser } from "@xmldom/xmldom";
 
 const here = dirname(fileURLToPath(import.meta.url)), EXT = join(here, "../../extension"), FILES = join(here, "../fixtures/files");
@@ -331,6 +332,20 @@ test("a PDF: a word that turns bold halfway, and the last of several tables goes
   const wide = [["T\\351l\\351phone", "Matricule CNSS", "Emploi", "Lieu", "Agent"], ...Array(9).fill(["56191477", "29890100-42", "Coupeur", "Sfax", "Exemple"])].map((r) => r.map((v, n) => [55 + 100 * n, v]));
   const two = await mask(pdf([lines([...wide, [], [[55, "Avances du mois"]], [[55, "B\\351n\\351ficiaire"], [155, "N\\351\\(e\\) le"]], ...staff(0, 2)], put), lines(staff(2, 3), put)]));
   assert.ok(!/Zorvan|Feltane|Kchaou|1973/.test(two.raw) && two.raw.includes("Coupeur"), two.raw);
+});
+test("a PDF: a table right below another, that goes on over two pages, and a bold label against its value", async () => {
+  const team = Array.from({ length: 12 }, (_, k) => [[50, "Exemple"], [170, "Vente"], [290, "Coupeur"], right(440, `${k + 1} 850,250`)]), long = Array.from({ length: 12 }, (_, k) => [[50, "Exemple"], [170, "Vente"], [290, "Agent"], right(440, `9${k + 10},500`)]);
+  const users = (from, n) => Array.from({ length: n }, (_, k) => [[50, "Exemple"], [170, `tourne${from + k}sol`], [290, `${10 + ((from + k) % 18)}/09/1973`]]), titles = [[50, "Employ\\351"], [170, "Mot de passe"], [290, "N\\351\\(e\\) le"]];
+  const { raw } = await mask(pdf([lines([[[50, "Salari\\351"], [170, "Service"], [290, "Emploi"], [400, "Brut"]], ...team], put), lines([...long, titles, ...users(10, 6)], put), lines(users(20, 20), put), lines(users(40, 20), put)]));
+  assert.ok(!/tourne\d|1973/.test(raw) && raw.includes("Coupeur") && raw.includes("1 850,250") && raw.includes("911,500"), raw);
+  const tight = text(await read(pdf(put(50, 830, "Bulletin de paie du mois de novembre") + ["Brut", "Net"].map((s, n) => put(50, 800 - 14 * n, s).replace("/F", "/B") + put((50 + { Brut: 20.55, Net: 16.11 }[s] + 0.4).toFixed(2), 800 - 14 * n, "1850,250")).join(""))));
+  assert.ok(tight.includes("Brut|1850,250") && tight.includes("Net|1850,250"), tight);
+});
+test("the page that takes files apart loads all that its scripts use, though it has no detector", async () => {
+  const folder = join(EXT, "reader"), scripts = [...readFileSync(join(folder, "reader.html"), "utf8").matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
+  const page = createContext({ TextDecoder, TextEncoder, DOMParser: globalThis.DOMParser, addEventListener() {}, parent: {}, location: { search: "", href: "" }, chrome: {} });
+  for (const f of scripts.filter((f) => f !== "reader.js")) runInContext(readFileSync(join(folder, f), "utf8"), page);
+  assert.deepEqual(["Mot de passe", "Tournesol", "Date de naissanc"].map((s) => runInContext(`DataMuzzle.titles.words(${JSON.stringify(s)})`, page)), [true, false, true]);
 });
 test("a PDF payroll book: the same titles above each department", async () => {
   const head = [[50, "MLE"], [80, "NOM"], [140, "DT NAISS"], [200, "N\\260 CIN"], [260, "NET"]], one = (n, name, born, cin) => [[50, n], [80, name], [140, born], [200, cin], [260, "1210.332"]];

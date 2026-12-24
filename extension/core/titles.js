@@ -62,6 +62,9 @@ mle sit fam enf sal chef cheffe resp coll السيد السيده سيد سيد�
 ال الاسم اسم لقب اللقب واللقب والاسم والاسم و الكامل الشخصي العايلي رقم الرقم عدد العدد ع ر بطاقه البطاقه التعريف تعريف الوطنيه الوطني وطني الهويه هويه تاريخ التاريخ الولاده ولاده الميلاد ومكان مكان محل الازدياد العنوان عنوان الهاتف هاتف الجوال المحمول الفاكس البريد الالكتروني الحساب حساب البنكي بنكي البنك بنك الجاري البريدي المعرف معرف الجبايي الاجتماعي الضمان الصندوق بالصندوق الانخراط انخراط التسجيل كلمه السر العبور المرور الرمز رمز السري الدخول
 الوظيفه الصفه الخطه الرتبه الدرجه الصنف القسم المصلحه الاداره الموسسه الشركه المدينه الجهه الولايه الجنس الجنسيه الحاله المدنيه العايليه الابناء الشهر السنه اليوم الفتره المده البدايه النهايه الانتداب المباشره العقد نوع النوع المبلغ مبلغ المدين الداين الرصيد المجموع الجمله الراتب الاجر الاجور الخام الصافي الاساسي اساسي منحه المنح المنحه الخصم الخصوم الاقتطاع الاقتطاعات المساهمه الاداءات الاداء الضريبه الساعات ساعات ايام الايام العمل الغياب البيان الملاحظات ملاحظات الملاحظه الامضاء التوقيع التحويل الخلاص الدفع طريقه السعر الكميه الوحده القيمه النسبه المرجع الفاتوره القار السكن السكني الاقامه المقر الوحيد بتو ربتو صوضا حجب رتب مولود المنتج الخدمه الموقع الماده الدخل الخاضع`).split(/\s+/));
 const known = (t) => t.split(" ").every((w) => w === "/" || WORDS.has(w) || /^\p{Nd}{1,4}$|^\p{Nd}{1,2}(?:e|er|ere|eme)$|^h$/u.test(w) || (w.length > 3 && (WORDS.has(w.replace(/e?s$|x$/, "")) || WORDS.has(w.replace(/^(?:و|ب|ل|ال|وال|بال|لل)/, "")))) || PERSON.test(w));
+/** A column too narrow for its title prints "Date de naissanc". Up to the bar it could be another title. */
+const LONG = ["date de na|issance", "date na|issance", "mot de p|asse", "nom et p|renom", "nom p|renom", "telep|hone", "n de tel|ephone", "carte d id|entite", "compte banc|aire", "benefic|iaire", "matricule cn|ss", "matricule fisc|ale"].map((x) => [x.split("|")[0], x.replace("|", "")]);
+const uncut = (t) => (t.length < 18 ? LONG.find(([least, all]) => t.length >= least.length && all.startsWith(t))?.[1] ?? t : t);
 const PERSON = new RegExp(`^(?:${WHO})s?$|^(?:و|ب|ل)?(?:${WHO_AR})$`, "u");
 
 const INSIDE = /(?:^| )(?:mots? de passe|mdps?|passwords?|passwd|pswd|pwd|codes? (?:secrets?|confidentiels?|d acces)|cle[fs]? d acces|كلمه (?:ال)?(?:سر|مرور|عبور))(?: |$)/u;
@@ -77,7 +80,7 @@ const title = memo((s) => {
   const last = /^([^:=]{2,60})[:=]\s*([^:=]{2,40})$/u.exec(s);
   if (last && headOf(norm(last[2])) === "SECRET" && known(norm(last[2])) && headOf(norm(last[1])) !== "SECRET") return { kind: "SECRET", sure: true, head: true };   // "Portail TEJ : mot de passe"
   if (s.length > 160 || !/\p{L}/u.test(s) || /^\s*\p{Nd}{1,2}[\s./-]+\p{L}+[\s./-]+\p{Nd}{2,4}\s*$/u.test(s) || /\p{Nd}{5}|[:=]\s*\S.*[:=]/u.test(s)) return null;
-  const t = norm(s.replace(/[\s:.*…]+$/u, "")), words = t.split(" ").length;
+  const t = uncut(norm(s.replace(/[\s:.*…]+$/u, ""))), words = t.split(" ").length;
   if (!t || /[:=]\s*[^\s:=]/u.test(s.replace(/\([^()]*\)/g, "")) || words > 16 || (t.match(/\p{Nd}/gu)?.length ?? 0) > 4) return null;
   let kind = headOf(t);
   if (kind === null && /[a-z]/.test(t) && /[ء-ي]/u.test(t) && known(t)) { const own = headOf(t.replace(/[ء-ي]+ ?/gu, "").trim()); if (own && own === headOf(t.replace(/[a-z]+ ?/g, "").trim())) kind = own; }   // the same title in two languages: "المنتفع Bénéficiaire"
@@ -95,5 +98,7 @@ const title = memo((s) => {
 });
 /** The last words of a title that no title is made of: "tournesol" in "MDP tournesol". */
 const tail = (s) => { const words = s.trim().split(/\s+/); let n = words.length; while (n > 0 && !known(norm(words[n - 1]) || "a")) n--; return words.slice(n).join(" "); };
-DM.titles = { title, norm, tail, WHO, WHO_AR };
+/** Is every word of this one that titles are made of? Needs nothing but this file: the page that reads files has no detector. */
+const words = (s) => s.length < 80 && /\p{L}{2}/u.test(s) && !/\p{Nd}{3}/u.test(s) && known(uncut(norm(s)));
+DM.titles = { title, words, norm, tail, WHO, WHO_AR };
 })();
