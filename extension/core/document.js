@@ -21,15 +21,15 @@ const FORMS = [
   ["DOB", /^(?:date (?:et lieu )?(?:de )?|lieu et date (?:de )?)?naiss(?:ance)?$|^n[ée]e? (?:le|en)(?!\p{L}).{0,12}$|^(?:date of )?birth(?: ?da(?:te|y))?$|^(?:تاريخ(?: و ?مكان)? )?(?:ال)?(?:ولادة|ميلاد)$|^(?:ال)?مولودة? (?:في|بتاريخ)$/iu],
   ["PER", new RegExp(`^(?:nom (?:et pr[ée]noms? )?)?(?:(?:du |de la |de l['’ ]|le |la |l['’ ])?(?:${WHO})(?: du compte)?)$|^nom (?:et pr[ée]noms? )?(?:de naissance|de jeune fille|d['’ ]usage|d['’ ][ée]pouse|marital|patronymique|de famille)$|^(?:repr[ée]sent[ée]e?|[ée]tablie?|v[ée]rifi[ée]e?|valid[ée]e?|sign[ée]e?|pr[ée]par[ée]e?|approuv[ée]e?|re[çc]ue?|visa|suivie?) par$|^signature (?:du|de la|de l['’ ]).{2,20}$|^(?:personne|contact)s? (?:[àa] (?:contacter|pr[ée]venir)|en cas d['’ ]urgence).{0,20}$|^(?:اسم )?(?:ال)?(?:أجير|موظف|عامل|حريف|عميل|مستفيد|ممضي|مسؤول)ة?$`, "iu")],
   ["SECRET", /^(?:codes?|cl[ée]s?|mots?) (?:d['’ ])?acc[èe]s(?!\p{L})|^r[ée]ponses?(?: secr[èe]tes?| [àa] la question.*)?$|^رمز (?:ال)?(?:عبور|دخول|ولوج)/iu],
-  ["NATID", /^(?:n[°o]?|num[ée]ro|matricule) ?(?:de |d['’ ])?(?:assur[ée]|affiliation|immatriculation|matricule cnss|s[ée]cu(?!\p{L})|s[ée]curit[ée] sociale|ss$|inscription au r[ée]pertoire|cnss|cnrps|cnam)|^immatriculation$|^(?:عدد|رقم) (?:ال)?(?:انخراط|تسجيل|مضمون)/iu],
+  ["NATID", /^(?:n[°o]?|num[ée]ro|matricule) ?(?:de |d['’ ])?(?:assur[ée]|affiliation|immatriculation|matricule cnss|s[ée]cu(?:rit[ée])?(?: soc(?:iale|\.)?)?$|ss$|inscription au r[ée]pertoire|cnss|cnrps|cnam)|^immatriculation$|^(?:عدد|رقم) (?:ال)?(?:انخراط|تسجيل|مضمون)/iu],
   ["ACCOUNT", /^(?:compte|ccp|n[°o]? ?compte) ?(?:ccp|postal|bancaire)|^الحساب (?:الجاري|البريدي|البنكي)/iu],
   ["LOC", /^(?:demeurant|domicile|domicili[ée]e?|r[ée]sidence|si[èe]ge(?: social)?)(?: [àa])?$|libell[ée] de la voie$/iu],
 ];
 // Titles that say nothing private. After "Nom et prénom" they are the next title, not a name.
-const ORDINARY = new RegExp(`^(?:${["noms?|pr[ée]noms?|name|الاسم|اللقب|fonctions?|qualification|poste|emploi|grade|[ée]chelon|cat[ée]gorie|service|d[ée]partement|sexe|genre|matricule|situation|contrat|type|nature|statut|site|ville|localit[ée]|commune|pays|code postal|cp|agence|banque|bic|swift|montant|d[ée]bit|cr[ée]dit|solde|total|base|taux|quantit[ée]|qt[ée]|prix|salaire|brut|net(?: [àa] payer)?|jours?|heures?|p[ée]riode|mois|ann[ée]e|date|libell[ée]|d[ée]signation|rubriques?|observations?|remarques?|signature|n[°o]|r[ée]f(?:[ée]rence)?|position|job(?: title)?|department|gender|sex|city|amount|salary|status|notes?|clients?|adresse",
+const ORDINARY = new RegExp(`^(?:${["noms?|pr[ée]noms?|name|الاسم|اللقب|fonctions?|qualification|poste|emploi|grade|[ée]chelon|cat[ée]gorie|service|d[ée]partement|sexe|genre|matricule|situation|contrat|type|nature|statut|site|ville|localit[ée]|commune|pays|code postal|cp|agence|banque|bic|swift|montant|d[ée]bit|cr[ée]dit|solde|total|base|taux|quantit[ée]|qt[ée]|prix|salaire|brut|net(?: [àa] payer)?|jours?|heures?|p[ée]riode|mois|ann[ée]e|date|libell[ée]|d[ée]signation|rubriques?|observations?|remarques?|signature|n[°o](?: ?d['’ ]ordre)?|rang|r[ée]f(?:[ée]rence)?|position|job(?: title)?|department|gender|sex|city|amount|salary|status|notes?|clients?|adresse",
   "question(?: secr[èe]te)?|raison sociale|d[ée]nomination(?: sociale)?|soci[ée]t[ée]|entreprise|employeur|[ée]tablissement|lieu de naissance|nationalit[ée]|anciennet[ée]|entr[ée]e|embauche|sortie|convention(?: collective)?|coefficient|paiement(?: le)?|pay[ée] le|identifiant|login|utilisateur|portail|application|url|lien",
   "(?:(?:salaire|montant|total|solde|mois de) )?(?:janv|f[ée]vr?|mars|avr|mai|juin|juil|ao[ûu]t|sept?|oct|nov|d[ée]c)(?:ier|r|il|let|embre|obre)?(?: \\d{2,4})?",
-  "(?:sous-?total|total|totaux|salaire|montant|solde|prix|taux|nombre|nbre|nb|dates?|codes?|type|nature|cumuls?|part|base|retenues?|cotisations?|indemnit[ée]s?|primes?|heures|jours|situation) [^\\d:]{2,40}",
+  "(?:sous-?total|total|totaux|net|brut|revenus?|r[ée]mun[ée]ration|versement|charges?|emploi|salaire|montant|solde|prix|taux|nombre|nbre|nb|dates?|codes?|type|nature|cumuls?|part|base|retenues?|cotisations?|indemnit[ée]s?|primes?|heures|jours|situation) [^\\d:]{2,40}",
   "الوظيفة|الصفة|الجنس|الرتبة|القسم|المصلحة|المدينة|البنك|المبلغ|المدين|الدائن|الرصيد|المجموع|الراتب|الأجر|الأجر الخام|الأجر الصافي|الصافي|التاريخ|الشهر|السنة|البيان|الملاحظات|ملاحظات|الإمضاء|التوقيع|العدد|الرقم|ع\\/ر"].join("|")})$`, "iu");
 const memo = (fn) => { const seen = new Map(); return (s) => { let v = seen.get(s); if (v === undefined) { if (seen.size > 5000) seen.clear(); seen.set(s, v = fn(s)); } return v; }; };
 /** A cell read as a title: { kind, sure }, or null. kind: a type, "?" for "Nom", which can be the name of a product, "" for one that says nothing private. sure: a title from its first word to its last; "Omar Rib" is not. */
@@ -86,29 +86,34 @@ function titled(cells, rows, isNumber, isName) {
   const wordy = (r) => !!full[r]?.length && full[r].every((c) => !/\p{Nd}/u.test(cells[rows[r][c]]) && cells[rows[r][c]].length <= 30);
   const personal = rows.some((row) => row.some((i) => T(i)?.kind.length > 1));
 
-  /** The titles of a row by column. One that goes on in the row below is read whole: "N° Sécurité", "sociale". */
+  /** The titles of a row by column. One that is written over two or three lines is read whole: "N° Sécurité", "sociale". */
   function titlesIn(r) {
-    const below = wordy(r + 1) && full[r + 1].length < Math.max(2, full[r].length) ? rows[r + 1] : [];
+    const part = (k) => (wordy(k) && full[k].length < Math.max(2, full[r].length) ? rows[k] : []);
+    const below = part(r + 1), above = part(r - 1).some((i, c) => i >= 0 && rows[r][c] >= 0) ? [] : part(r - 1);
     let two = false;
-    const list = rows[r].map((i, c) => {
-      const own = T(i), both = i >= 0 && below[c] >= 0 && !(own?.kind.length > 1) ? title(`${cells[i]} ${cells[below[c]]}`) : null;
-      return both?.sure && both.kind ? (two = true, both) : own;
+    const list = Array.from({ length: width }, (_, c) => {
+      const i = rows[r][c] ?? -1, own = T(i), lines = [above[c], i, below[c]].filter((x) => x >= 0);
+      const all = lines.length > 1 && !(own?.kind.length > 1) ? title(lines.map((x) => cells[x]).join(" ")) : null;
+      if (all?.sure && all.kind) { if (below[c] >= 0) two = true; return all; }
+      return own ?? (i < 0 ? T(above[c] ?? -1) : null);
     });
     return [list, two];
   }
   function isTop(r, list, at) {
     const row = rows[r], own = at.filter((c) => list[c]), rest = at.filter((c) => !list[c]);
-    if (!own.length || own.length * 2 < at.length || rest.some((c) => digits(cells[row[c]]) > 2 || isNumber(row[c]))) return false;
+    const like = rest.filter((c) => { const i = rows[r + 1]?.[c] ?? -1; return i >= 0 && (isNumber(i) || digits(cells[i]) > 2); });   // words above a number: "Revenu imposable"
+    if (!own.length || (own.length + (own.length > 1 ? like.length : 0)) * 2 < at.length || rest.some((c) => digits(cells[row[c]]) > 2 || isNumber(row[c]))) return false;
     if (rest.some((c) => { const u = under[c]; return u?.strong && u.kind.length > 1 && fits(u.kind, cells[row[c]]); })) return false;   // "CNSS ; RIB ; tournesol" below "Service ; Compte ; Mot de passe"
     const labelled = (n) => full[n]?.length && T(rows[n][own[0]]), beside = (c) => { const next = at[at.indexOf(c) + 1]; return next !== undefined && !list[next]; };
-    if (own.every(beside) || (own.some(beside) && (labelled(r - 1) || labelled(r + 1)))) return false;   // "Nom ; Trabelsi ; Prénom ; Mehdi": labels beside their values
+    if (own.every(beside) || (own.filter(beside).length * 2 >= own.length && (labelled(r - 1) || labelled(r + 1)))) return false;   // "Nom ; Trabelsi ; Prénom ; Mehdi": labels beside their values
     return own.length > 1 || own.some((c) => row.lastIndexOf(row[c]) > c);
   }
   /** The columns whose titles stand in this row: all of them, or those of a table that begins here beside another one. */
   function topsOf(r, list) {
     if (isTop(r, list, full[r])) return Array.from({ length: width }, (_, c) => c);
     const parts = [];
-    for (const c of full[r]) { if (parts.length && parts.at(-1).at(-1) === c - 1) parts.at(-1).push(c); else parts.push([c]); }
+    const above = (c) => (rows[r - 1]?.[c] ?? -1) >= 0;
+    for (const c of full[r]) { if (parts.length && parts.at(-1).at(-1) === c - 1 && above(c) === above(c - 1)) parts.at(-1).push(c); else parts.push([c]); }
     return parts.length > 1 ? parts.filter((p) => p.length > 1 && isTop(r, list, p)).flat() : [];
   }
   /** "Nom": of a person, when the other titles are about people or the detector sees names below it. */
@@ -127,8 +132,8 @@ function titled(cells, rows, isNumber, isName) {
     if (tops.length) {
       const second = top === r - 1, people = tops.some((c) => list[c]?.kind.length > 1);
       for (const c of tops) {
-        const i = row[c] ?? -1, t = list[c], up = under[c], wide = row.indexOf(i) !== row.lastIndexOf(i);
-        if (i < 0) { if (!second && c && row[c - 1] >= 0 && under[c - 1]?.kind.length > 1) under[c] = { ...under[c - 1], wide: true }; continue; }   // a title written over two columns without joining them
+        const i = row[c] ?? -1, t = list[c], up = under[c], wide = i >= 0 && row.indexOf(i) !== row.lastIndexOf(i);
+        if (i < 0 && !t) { if (!second && c && row[c - 1] >= 0 && under[c - 1]?.kind.length > 1) under[c] = { ...under[c - 1], wide: true }; continue; }   // a title written over two columns without joining them
         if (second && up?.kind === "SECRET" && up.wide && !(t?.sure && !t.kind)) continue;   // "Mots de passe" over "CNSS", "Impôts"
         under[c] = t ? { kind: t.kind === "?" ? (people || person(r, c) ? "PER" : "") : t.kind, strong: true, wide } : second && up ? up : { kind: "", strong: true };
       }
@@ -145,7 +150,7 @@ function titled(cells, rows, isNumber, isName) {
     let label = null, count = 0;
     at.forEach((c, n) => {
       const i = row[c], value = cells[i], u = under[c], t = T(i), next = at[n + 1], follows = next !== undefined && !T(row[next]);
-      const kind = u?.strong && !aside && u.kind.length > 1 ? u.kind : null;
+      const kind = u?.strong && u.kind.length > 1 && (!aside || NUMBERED.has(u.kind)) ? u.kind : null;
       if (t && (!kind || (t.sure && t.kind.length > 1 && follows && fits(t.kind, cells[row[next]], isNumber(row[next]))))) {
         const own = t.kind === "?" ? (personal || (follows && isName(row[next])) ? "PER" : "") : t.kind;
         label = own ? { kind: own, many: [r - 1, r + 1].some((k) => rows[k] && T(rows[k][c])) } : null; count = 0;
@@ -226,13 +231,14 @@ function* inGroups(doc, at, found) {
 /** "TRABELSI Mehdi" on one sheet and "Mehdi Trabelsi" on the next are one person, also in the middle of a line. */
 function* sameNames(doc, at, found) {
   const plain = memo((w) => w.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()), key = (words) => words.map(plain).sort().join(" "), NAME = /\p{L}[\p{L}\p{M}'’]*/gu;
-  const names = new Set(), sizes = new Set();
+  const names = new Set(), sizes = new Set(), alone = new Set();   // alone: "TRABELSI", when it is all that a cell or the tab of a sheet holds
   for (const e of found) if (e.type === "PER") {
     const words = e.value.replace(/^\s*(?:(?:m|mr|mme|mlle|dr|me)\.?\s+|السيدة?\s+)/iu, "").match(NAME) ?? [];
-    if (words.length > 1 && words.length < 5 && words.every((w) => w.length > 1)) { names.add(key(words)); sizes.add(words.length); }
+    if (words.length > 1 && words.length < 5 && words.every((w) => w.length > 1)) { names.add(key(words)); sizes.add(words.length); for (const w of words) if (w.length > 3) alone.add(plain(w)); }
   }
   if (names.size) for (const [i, cell] of doc.cells.entries()) if (at[i] >= 0) {
     const words = [...cell.matchAll(NAME)];
+    if (words.length === 1 && words[0][0] === cell.trim() && alone.has(plain(words[0][0])) && !title(cell)) yield { type: "PER", start: at[i], end: at[i] + cell.length, value: cell, sure: true };
     for (const n of sizes) for (let a = 0; a + n <= words.length; a++) {
       const part = words.slice(a, a + n), start = part[0].index, end = part[n - 1].index + part[n - 1][0].length, value = cell.slice(start, end);
       if (value.length < 80 && names.has(key(part.map((w) => w[0]))) && !/[^\p{L}\p{M}'’\s\-,.]/u.test(value)) yield { type: "PER", start: at[i] + start, end: at[i] + end, value, sure: true };
