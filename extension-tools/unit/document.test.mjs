@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 
 const EXT = join(dirname(fileURLToPath(import.meta.url)), "../../extension");
 for (const f of ["detector/runtime.js", "detector/detector.js", "detector/table-rules.js", "detector/tables.js", "core/placeholder.js", "core/vault.js", "core/named.js", "core/people.js", "core/reading.js", "core/plan.js", "core/titles.js", "core/document.js"]) await import(join(EXT, f));
@@ -170,4 +171,9 @@ test("300 random sheets: nothing under a title is left, and nearly all amounts s
     for (const a of plain) if (a) { amounts++; if (!cells.includes(a)) lost++; }
   }
   assert.ok(lost < amounts * 0.08, `${lost} of ${amounts} amounts were hidden`);
+});
+test("a page of ours that reads text loads every part of the reading", () => {
+  const needed = JSON.parse(readFileSync(join(EXT, "manifest.json"), "utf8")).content_scripts[0].js, upTo = needed.slice(0, needed.indexOf("core/plan.js") + 1);
+  const page = readFileSync(join(EXT, "ui/welcome.html"), "utf8");
+  for (const f of upTo) assert.ok(page.includes(`src="../${f}"`), `welcome.html doesn't load ${f}`);
 });
