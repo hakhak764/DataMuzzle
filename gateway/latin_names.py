@@ -140,8 +140,8 @@ maire receveur procureur prefet gouverneur inspecteur inspectrice commissaire ju
 sergent omda wali caid cadi cure imam conservateur tresorier tresoriere payeur ordonnateur liquidateur syndic mandataire administrateur administratrice rapporteur batonnier depute senateur chancelier intendant travaille scheduling
 accountant buyer driver cleaner nurse teacher engineer technician secretary receptionist guard waiter cashier supervisor foreman welder electrician plumber mechanic storekeeper salesman salesperson analyst auditor operator officer chief executive
 director cariste depot nuit admis admise ajourne regles greffiere proviseure hospitalise boursier beneficie nageur sauveteur ferie separation conferences chien ceremonie deglet recycle storage trash waste dust garbage linux fresh folder tea
-apres quotidien sourate surah verset mosque esplanade district faculte campus phenomene role diplome commentaire extension missing blank champ voir expedition mur dallage dalle calcaire marbre granit reconstituee carrelage parement moellon enduit teinte couleur coloris satinee mate brillante peinture chene hetre pin noyer jante alu pouces jupe plissee plisse bootcut stretch denim
-delave ourlet manche manches chemise pantalon robe pull veste ceinture chaussure chaussures semelle sans avec enfant enfants celibataire divorce divorcee veuf veuve pacse familiale familial matrimoniale matrimonial conjugale conjugal deux trois quatre cinq six huit neuf dix pose depose fourniture pierres apprentissage decede decedee wheel vivant
+apres quotidien sourate surah verset mosque esplanade district faculte campus phenomene role diplome commentaire extension missing voir expedition mur dallage dalle calcaire marbre granit reconstituee carrelage parement moellon enduit teinte couleur coloris satinee mate brillante peinture jante alu pouces jupe plissee plisse bootcut stretch denim
+delave ourlet manche manches chemise pantalon robe pull veste ceinture chaussure chaussures semelle cachet tampon signature approuve yyyy aaaa sans avec enfant enfants celibataire divorce divorcee veuf veuve pacse familiale familial matrimoniale matrimonial conjugale conjugal deux trois quatre cinq six huit neuf dix pose depose fourniture pierres apprentissage decede decedee wheel vivant
 army terminal retries retry timeout length width height limits rate biology science studies orders server host port version branch build release staging production
 tunis ariana manouba sfax sousse nabeul hammamet bizerte gabes gafsa kairouan kasserine kebili medenine monastir mahdia siliana tataouine tozeur zaghouan beja jendouba djerba tunisie
 alger oran constantine annaba blida setif batna tlemcen bejaia algerie casablanca rabat fes marrakech tanger agadir meknes oujda kenitra tetouan maroc tripoli benghazi misrata libye nouakchott nouadhibou mauritanie
@@ -160,18 +160,19 @@ want war warning was watch water way we web website weekend welcome well west wh
 """.split())
 # Before a street, a school or a saint the given name is a place: "RUE PIERRE CURIE", "SAINT DENIS".
 PLACE_BEFORE = set("rue avenue av boulevard bd bvd place square allee impasse route quai cite cité residence immeuble lycee ecole college stade hopital mosquee gare eid aid laylat "
-                   "hassi saint sainte st san santa port ile lac institut universite université aeroport oued djebel jebel hay dar bab ras army souk souq jabal mount wadi umm ain sidi masjid burj port rabi dhu dhul jumada selon via canal chaine radio".split())
+                   "hassi saint sainte st san santa port ile lac institut universite université aeroport oued djebel jebel hay dar bab ras army souk souq jabal mount wadi umm ain sidi masjid burj port rabi dhu dhul jumada".split())
 # "HOTEL YASMINE", but "FRAIS HOTEL ROUSSEL SOPHIE"
 SHOP_BEFORE = set("deglet ste sté societe société ets etablissement etablissements établissements entreprise eau clinique boutique hotel cafe salle pharmacie restaurant patisserie complexe centre "
                   "fondation theatre cinema maison banque plage".split())
 PARTICLES = set("abd abdel abdul mint ben bin ibn abou abu aboul bou bel el al ait ould oum abi beni da de del della des di dos du la le van von der mc mac o d l san bint bent haj hadj hajj sidi cheikh dar".split())
 SHORT = set("ba sy ly ka aw".split())   # family names of two letters: "BA MAMADOU"
 NOT_IN_CAPITALS = {"max", "liban", "basel", "nancy"}   # maximum, Lebanon, two towns
+BEFORE_AL = {"selon", "via", "canal", "chaine", "radio"}   # "Selon Al-Jazeera"; "VIREMENT VIA KARIM ZOUARBI" has a name
 NOT_ALONE = {"said", "slim", "mabrouk", "mouloud", "ramadan", "islam"}   # a word, a cut of trousers, a feast
 LITTLE = set("de da del della des di dos du la le van von der d l si".split())
 _ACCENTS = dict(zip("àáâãäåçèéêëìíîïñòóôõöùúûüýÿ", "aaaaaaceeeeiiiinooooouuuuyy")) | {"œ": "oe"}
 # "CHERNOUFI.pdf" ends a name, "MZOUGHI.nadia@" does not
-_END = r"(?![\w@]|['’]\w|\.(?!(?:pdf|docx?|xlsx?|csv|txt|jpe?g|png|PDF|DOCX?|XLSX?|CSV|TXT|JPE?G|PNG)(?!\w))\w)"
+_END = r"(?![\w@]|['’]\w|\.(?!(?:pdf|docx?|odt|xlsx?|ods|csv|txt|jpe?g|png|zip|PDF|DOCX?|ODT|XLSX?|ODS|CSV|TXT|JPE?G|PNG|ZIP)(?!\w))\w)"
 _UP = r"[A-ZÀ-ÖØ-ÞŒŸ](?:['’\-]?[A-ZÀ-ÖØ-ÞŒŸ])*" + _END
 _TITLE = r"(?:[A-ZÀ-ÖØ-ÞŒŸ][a-zà-ÿœ]+|[A-Z]['’][A-ZÀ-Ý]?[a-zà-ÿœ]{2,})(?:['’\-][A-ZÀ-ÖØ-ÞŒŸ]?[a-zà-ÿœ]{2,}|-[A-ZÀ-ÖØ-ÞŒŸ]?[a-zà-ÿœ])*" + _END
 _CELL = rf"(?:{_UP}|{_TITLE})(?: (?:{_UP}|{_TITLE})){{0,2}}"
@@ -195,13 +196,13 @@ _SELF = r"(?:(?:du|de la|de l.) ?(?:candidate?|agent|demandeur|d[ée]clarante?|a
 _IS = r"[\"']?[ \u00a0\t]{0,30}[:=][ \u00a0\t]{0,12}(?:\n[ \u00a0\t]{0,12})?[\"']?"
 # "Mme ", "M. ", "née ": a name follows, a single word too. "M" and "DR" without a full stop are a size and a debit: "TUBE 20 MM ACIER"
 _TITLED = re.compile(
-    r"(?<!\w)(?:(?:(?:M|MM|MR|MME|MLLE|DR|ME|PR|Mr|Mme|Mlle|Dr)\.(?=[^\W\d_][^\W\d_])|(?:M\.|MM\.|DR\.|ME\.|PR\.|(?:Mr|Mrs|Ms|Mme|Mlle|Melle|Dr|Pr|MME|MLLE|MELLE|MR|MRS|Mmes|MMES)\.?|(?:VIR(?:EMENT)?|INST|RECU|PAR|DE|CHEZ|ORDRE|LOYER|SALAIRE) M)[ \u00a0]{1,2}(?:[A-Z]\.[ \-]?){0,2})|"
-    r"(?:(?i:n[ée]e|[ée]pouse|[ée]p\.)|EP|Ep)[ \u00a0]{1,2}|(?:salari[ée]e?|employ[ée]e?)[ \u00a0]|S21\.G00\.30\.00[1-4],')")
+    r"(?<!\w)(?:(?:(?<!\.)(?:M|MM|MR|MME|MLLE|DR|ME|PR|Mr|Mme|Mlle|Dr)\.(?=[^\W\d_][^\W\d_])|(?:M\.|MM\.|DR\.|ME\.|PR\.|(?:Mr|Mrs|Ms|Mme|Mlle|Melle|Dr|Pr|MME|MLLE|MELLE|MR|MRS|Mmes|MMES)\.?|(?:VIR(?:EMENT)?|INST|RECU|PAR|DE|CHEZ|ORDRE|LOYER|SALAIRE) M)[ \u00a0]{1,2}(?:[A-Z]\.[ \-]?){0,2})|"
+    r"(?:(?i:n[ée]e|[ée]pouse|[ée]p\.|veuve|vve)|EP|Ep)[ \u00a0]{1,2}|(?:salari[ée]e?|employ[ée]e?)[ \u00a0]|S21\.G00\.30\.00[1-4],')")
 _LAWYER = re.compile(r"(?<!\w)Me\.?[ \u00a0]")
-_LABEL_NEXT = re.compile(r"[ \u00a0]{0,3}[:=]")
+_LINE_END = re.compile(r"[ \u00a0\t]{0,30}(?:\n|$)")
 _AND = re.compile(rf"[ \u00a0]?(?:,|et|ET|&)[ \u00a0]({_UP}|{_TITLE})")
 _MAIDEN = re.compile(rf"(?<![\w&'’@./#\-])({_UP})[ \u00a0](?:(?i:[ée]p\.|[ée]pouse|n[ée]e|veuve|vve)|EP)[ \u00a0]{{1,2}}(?={_UP}|{_TITLE})")
-_FILE = re.compile(r"(?<![\w.@/\-])(?=[^_\-]{1,40}[_\-])([^\W_][\w\-]{3,100})(?=\.(?:pdf|docx?|xlsx?|csv|txt|jpe?g|png|PDF|DOCX?|XLSX?|CSV|TXT|JPE?G|PNG)(?!\w))")   # "Contrat_MARZELLE_Julie.docx"
+_FILE = re.compile(r"(?<![\w.@\-])(?=[^_\-]{1,40}[_\-])([^\W_][\w\-]{3,100})(?=\.(?:pdf|docx?|odt|xlsx?|ods|csv|txt|jpe?g|png|zip|PDF|DOCX?|ODT|XLSX?|ODS|CSV|TXT|JPE?G|PNG|ZIP)(?!\w))")   # "Contrat_MARZELLE_Julie.docx"
 _LONG_TITLE = re.compile(r"(?<!\w)(?i:madame|monsieur|mademoiselle|docteur|ma[iî]tre)[ \u00a0]{1,2}")
 # "Nom : ", "Prénom      : ", "nom": "
 _NAMED = re.compile(r"(?<!\w)(?i:(?:noms?(?:\(s\))?(?:[ ,]{1,2}(?:et )?pr[ée]noms?(?:\(s\))?| de famille| de jeune fille| de naissance| marital| patronymique| d'usage| d'[ée]pouse| complet)?|pr[ée]noms?(?:\(s\))?(?:[ ,]{1,2}(?:et )?noms?)?)(?: " + _SELF + r")?|"
@@ -306,7 +307,8 @@ def find_latin_names(text: str) -> list[tuple[int, int, bool]]:
             w = _fold(words[i][2])
             if i <= done or not _given_at(words, i) or w in WORDS or (w in NOT_IN_CAPITALS and words[i][2].isupper()):
                 continue
-            if w == "jean" and i + 1 < len(words) and _fold(words[i + 1][2]) == "slim":   # trousers
+            after = _fold(words[i + 1][2]) if i + 1 < len(words) else ""
+            if (w == "jean" and after == "slim") or (w == "slim" and (after == "fit" or i > 0 and _fold(words[i - 1][2]) in ("chemise", "pantalon", "coupe"))):   # clothes
                 done = i + 1
                 continue
             first, last = _beside(words, i)
@@ -346,7 +348,7 @@ def find_latin_names(text: str) -> list[tuple[int, int, bool]]:
     for rx in (_SON_OF, _AL_NAME):
         for m in rx.finditer(text):
             before = [_fold(w) for w in (m.group(1) + m.group(2)).split()]
-            if all(w not in WORDS and w not in PLACE_BEFORE and w not in SHOP_BEFORE and (rx is _SON_OF or w not in PARTICLES) and w[:3] != "al-" and w[:4] != "ash-" for w in before):
+            if all(w not in WORDS and w not in PLACE_BEFORE and w not in SHOP_BEFORE and (rx is _SON_OF or w not in PARTICLES and w not in BEFORE_AL) and w[:3] != "al-" and w[:4] != "ash-" for w in before):
                 out.append((m.start(), m.end(), True))
     for m in _COLUMNS.finditer(text):   # "MZOUGHI;NADIA;1200", "MZOUGHI, Nadia", "NADIA","MZOUGHI"
         one, two = m.group(1).split(), [w for w in m.group(2).split() if _fold(w) not in ("mr", "mrs", "ms", "miss", "mme", "mlle")]   # "TAZI/LOUBNA MRS"
@@ -362,11 +364,15 @@ def find_latin_names(text: str) -> list[tuple[int, int, bool]]:
         for m in cue.finditer(text):
             run = _AFTER_CUE.match(text[m.end():m.end() + 120])
             end = _name_end(text, m.end(), m.end() + run.end(), least, capitals) if run else 0
-            if end and "\n" in m.group() and _LABEL_NEXT.match(text[end:end + 5]):   # an empty form: "Nom :\nFonction :"
+            if end and "\n" in m.group() and not _LINE_END.match(text[end:end + 40]):   # an empty form: "Nom :\nFonction :", "Nom :\nCachet et signature"
                 end = 0
             if end:
                 out.append((m.end(), end, True))
-            second = _AND.match(text[end:end + 60]) if end and (m.group()[:3] in ("MM.", "MM ") or m.group()[:4].lower() == "mmes") else None   # "MM. KOWALSKI et NOWAK"
-            if second:
-                out.append((end + second.start(1), end + second.end(1), True))
+            several = end > 0 and (m.group()[:3] in ("MM.", "MM ") or m.group()[:4].lower() == "mmes")
+            while several:   # "MM. KOWALSKI, NOWAK et PERRIN"
+                more = _AND.match(text[end:end + 60])
+                several = more is not None and _free(more.group(1))
+                if several:
+                    out.append((end + more.start(1), end + more.end(1), True))
+                    end += more.end(1)
     return out

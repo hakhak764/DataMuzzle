@@ -60,6 +60,11 @@ def names(text):
     ("EL OUAFI SALAH EDDINE", "EL OUAFI SALAH EDDINE"),
     ("MED ALI BEN ROMDHANE", "MED ALI BEN ROMDHANE"),
     ("KAROUI SLIM", "KAROUI SLIM"),
+    ("VIREMENT VIA KARIM ZOUARBI 250,000", "KARIM ZOUARBI"),
+    ("JULIE NOYER 1250,00", "JULIE NOYER"),
+    ("M. NOYER", "NOYER"),
+    ("docs/CV_ZOUARBI_KARIM.pdf", "ZOUARBI_KARIM"),
+    ("Mme DUVERNAC veuve MARZELLE", "MARZELLE"),
     ("CV Rim CHERNOUFI.pdf", "Rim CHERNOUFI"),
     ("Contrat_MARZELLE_Julie.docx", "MARZELLE_Julie"),
     ("ATTESTATION-TLILANI-HEDI.pdf", "TLILANI-HEDI"),
@@ -102,6 +107,7 @@ def test_the_whole_name_is_hidden(text, name):
     ("MZOUGHI, Nadia", "MZOUGHI", "Nadia"),
     ("MM. DUVERNAC ET MARZELLE SONT CONVOQUES", "DUVERNAC", "MARZELLE"),
     ("Mmes Trabzi et Jebnouni", "Trabzi", "Jebnouni"),
+    ("MM. DUVERNAC, KOWALCZYK ET MARZELLE", "DUVERNAC", "MARZELLE"),
     ("BELKADHIRA ép. HAMZOUI Nassima", "BELKADHIRA", "HAMZOUI Nassima"),
     ("0001MZOUGHI   HOUDA     1200", "MZOUGHI", "HOUDA"),
     ("PASSENGER NAME: TAZI/LOUBNA MRS", "TAZI", "LOUBNA"),
@@ -132,7 +138,7 @@ def test_both_parts_are_hidden(text, first, second):
     "EXPORT TO PDF", "SELECT NAME FROM USERS", "API KEY", "JSON SCHEMA", "name = MAX_SIZE", "NAME=PATH", "SAINT DENIS CEDEX", "CLINIQUE LES OLIVIERS", "HOTEL YASMINE HAMMAMET",
     "TUBE INOX 20 MM ACIER GALVANISE", "TAILLE M NOIR", "DR INVENTORY 5,000", "CADEAUX NOEL", "BLEU MARINE", "CPAM NANCY", "HASSI MESSAOUD", "BEYROUTH LIBAN",
     "SALARIE DETACHE", "Max Retries: 5", "DB_NAME=ORDERS", "Project name: ATLAS", "Nom : Banque Zitouna", "Nom\tVille\tAge", "NOM   PRENOM   SALAIRE", "SFAX;TUNIS;SOUSSE",
-    "JEAN SLIM HOMME 40", "POLO MARINE XL", "Eid Al-Fitr", "Basel III", "Claude Desktop", "Max Tokens", "MAX ALLOWED PACKET", "REGLEMENT STE EL AMEL", "FOIRE DE SIDI THABET", "Masjid Al Haram", "Nom :\nFonction :\nService :", "SITUATION FAMILIALE MARIE DEUX ENFANTS", "Situation : MARIE SANS ENFANT", "CONGE MOULOUD", "Rabi Al-Awwal", "Dhu Al-Hijjah", "POSE PIERRE NATURELLE", "MUR PIERRE CALCAIRE FACADE SUD", "JEAN BOOTCUT BRUT T40", "PEINTURE COULEUR CLAIRE SATINEE 15L", "JANTE ALU RIM 16 POUCES", "src/adam_optimizer_v2.txt", "Bilan_Societe_2026.xlsx", "SALARIEE NEE LE", "MAITRE DE CONFERENCES EN GESTION", "Nom\tRôle", "Recycle Bin Folder", "Linux Mint Cinnamon", "DEGLET NOUR", "MABROUK A TOUTE L'EQUIPE",
+    "JEAN SLIM HOMME 40", "POLO MARINE XL", "Eid Al-Fitr", "Basel III", "Claude Desktop", "Max Tokens", "MAX ALLOWED PACKET", "REGLEMENT STE EL AMEL", "FOIRE DE SIDI THABET", "Masjid Al Haram", "Nom :\nFonction :\nService :", "SITUATION FAMILIALE MARIE DEUX ENFANTS", "Situation : MARIE SANS ENFANT", "CONGE MOULOUD", "Rabi Al-Awwal", "Dhu Al-Hijjah", "POSE PIERRE NATURELLE", "DD.MM.YYYY", "JJ.MM.AAAA", "MM.AAAA", "Nom :\nCachet et signature", "Nom :\nFait à Tunis", "CHEMISE SLIM FIT 41", "MUR PIERRE CALCAIRE FACADE SUD", "JEAN BOOTCUT BRUT T40", "PEINTURE COULEUR CLAIRE SATINEE 15L", "JANTE ALU RIM 16 POUCES", "src/adam_optimizer_v2.txt", "Bilan_Societe_2026.xlsx", "SALARIEE NEE LE", "MAITRE DE CONFERENCES EN GESTION", "Nom\tRôle", "Recycle Bin Folder", "Linux Mint Cinnamon", "DEGLET NOUR", "MABROUK A TOUTE L'EQUIPE",
     "MAITRE D'APPRENTISSAGE", "Selon Al-Jazeera", "Époux : DECEDE", "S.A.R.L. M.B.C.", "MONSIEUR LE RECEVEUR DES FINANCES", "MONSIEUR LE MAIRE", "M. LE PROCUREUR", "JORDAN KUWAIT BANK", "NAME=GATEWAY", "MAITRE D'OUVRAGE DELEGUE", "Full Name: Required", "Prénom : Facultatif", "madame la présidente", "Madame, Monsieur,", "Christian et Chrétien", "Al-Qaeda", "Merci, Bonjour", "Salut !", "numéro de compte bancaire", "adresse de livraison client",
 ])
 def test_ordinary_words_stay(text):
