@@ -81,9 +81,11 @@ def _number_spans(numtext: str, taken: list[bool], older: bool = False) -> list[
         for i in range(s, e):
             taken[i] = True
         spans.append((etype, s, e))
-    if not older:   # what is found is blanked, or a pattern that begins inside it runs over the next number: "SIREN 552 100 349 - 98 123 456"
-        numtext = "".join("\ue000" if taken[i] else c for i, c in enumerate(numtext))
+    done = 0
     for etype, rx in PATTERNS:
+        if done < len(spans):   # what is found is blanked, or a pattern that begins inside it runs over the next number: "SIREN 552 100 349 - 98 123 456"
+            numtext = "".join("\ue000" if taken[i] else c for i, c in enumerate(numtext))
+            done = len(spans)
         for m in rx.finditer(numtext):
             s, e = m.span("v") if "v" in rx.groupindex else m.span()
             if any(taken[s:e]):

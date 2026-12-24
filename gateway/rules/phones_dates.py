@@ -48,18 +48,23 @@ _MOBILE = {"20": _n(rf"1{_S}[0-25]", 8), "212": _n("[67]", 8), "213": _n("[5-7]"
            "249": _n("9", 8), "253": _n("77", 6), "961": _n("7", 7), "962": _n("7", 8), "963": _n("9", 8), "964": _n("7", 9), "965": _n("[569]", 7),
            "966": _n("5", 8), "967": _n("7", 8), "968": _n("[79]", 7), "970": _n("5", 8), "972": _n("5", 8), "971": _n("5", 8), "973": _n("3", 7),
            "974": _n("[3567]", 7)}
-_PLUS = rf"(?:\(\s?(?:\+|00\s?)(?:{{cc}})\s?\)|(?:\+\s?|00[ \-]?)(?:{{cc}})){_S}(?:\(0\)\s?|0(?=[ .\-]?[1-9]))?"
+_PLUS = rf"(?:\(\s?(?:\+|00\s?)(?:{{cc}})\s?\)|(?:\+\s?|(?<!\d[ .\-])00[ \-]?)(?:{{cc}})){_S}(?:\(0\)\s?|0(?=[ .\-]?[1-9]))?"
 _WITH_CODE = "|".join(_PLUS.format(cc=cc) + rf"(?:{national})(?!\d)" for cc, national in _NATIONAL.items())
 _NO_PLUS = "|".join(rf"{cc}{_S}(?:{mobile})(?!\d)" for cc, mobile in _MOBILE.items())
-# 0 and 7 to 10 more digits, in the groups people write: 04 289 5253, 041 74 14 36, 078-701804, 079 422 441
+# 0 and 7 to 10 more digits, in the groups people write: 04 289 5253, 041 74 14 36, 078-701804, 079 422 441, 03 123 456
 _G = r"[ .\-]"
-_LOCAL = (rf"0[1-9]{_G}\d{{3}}{_G}?\d{{4}}|0[1-9]\d?{_G}\d\d{_G}\d\d{_G}\d\d(?:{_G}\d\d)?|0[1-9]\d?{_G}\d{{6}}|0[1-9]\d{_G}\d{{3}}{_G}\d{{3,4}}|"
-          rf"0[1-9]\d{_G}\d{{3}}{_G}\d\d{_G}\d\d|0[1-9]\d\d{_G}\d{{3}}{_G}\d{{3,4}}|0[1-9]\d\d{_G}\d\d{_G}\d\d{_G}\d\d")
-_COIN = r"\s?(?:[€$]|(?i:dt|tnd|da|dzd|dhs?|mad|eur|euros?|dinars?|dirhams?)(?![^\W\d_])|دينار|درهم|د\.\s?[تجم])"
+_LOCAL = (rf"0[1-9]{_G}(?!20\d\d)\d{{3,4}}{_G}?\d{{4}}|0[1-9]{_G}\d\d{_G}\d\d{_G}\d\d{_G}\d\d|0[1-9][ \-]\d\d[ \-]\d\d[ \-]\d\d|0[1-9]\d{_G}\d\d{_G}\d\d{_G}\d\d(?:{_G}\d\d)?|"
+          rf"0[1-9]\d?{_G}(?!20\d\d)\d{{6}}|0[1-9][ \-]\d{{3}}[ \-]\d{{3}}|0[1-9]\d{_G}\d{{3}}{_G}\d{{3,4}}|0[1-9]\d{_G}\d{{3}}{_G}\d\d{_G}\d\d|"
+          rf"0[1-9]\d\d{_G}\d{{3}}{_G}\d{{3,4}}|0[1-9]\d\d{_G}\d\d{_G}\d\d{_G}\d\d")
+_COIN = (r"\s?(?:[€$£]|(?:DA|da)(?![^\W\d_])|(?i:dt|tnd|dzd|dhs?|mad|eur|euros?|usd|sar|aed|egp|qar|kwd|bhd|omr|lyd|iqd|jod|lbp|ll|f?cfa|dollars?|dinars?|dirhams?|riyals?|pounds?)(?![^\W\d_])|"
+         r"دينار|درهم|ريال|جنيه|ليرة|دولار|[دلجر]\.\s?[تجملس](?![^\W_]))")
+_ROUND = r"(?!\d[\d .]{0,12}0(?: ?0){4}(?!\d))"   # "1 500 000 abonnés"
 MONEY = rf"(?!{_COIN})"   # "21 655 529 DT" is an amount
-_SUM = rf"(?: {{1,3}}\d{{1,3}}(?: ?\d{{3}}){{0,2}}(?:,\d|{_COIN})| {{1,3}}\d{{1,2}}[/.\-]\d{{1,2}}[/.\-]\d\d)"                               # " 1 250,000 DT", " 01/03/2026" beside a phone
-_DATE = r"(?!\d{1,2}[ ./\-]\d{1,2}[ ./\-](?:19|20)\d\d(?!\d))"
-_PHONE_WORD = (r"(?:(?<![^\W_])(?i:t[ée]l(?:[ée]phone|s)?|phones?|mobiles?|cell|landline|gsm|portables?|fixe|whats\s?app|fax|joindre|appel(?:ez|er|le)|call|reach|"
+# " 1 250,000 DT", " 01/03/2026" beside a phone
+_SUM = rf"(?: {{1,3}}\d{{1,3}}(?: ?\d{{3}}){{0,2}}(?:,\d|{_COIN})| {{1,3}}\d{{1,2}}[/.\-]\d{{1,2}}[/.\-]\d\d)"
+_DATE = (r"(?!\d{1,2}[ ./\-]\d{1,2}[ ./\-](?:19|20)\d\d(?!\d))(?!(?:19|20)\d\d[ ./\-]\d\d[ ./\-]\d\d(?!\d))"
+         r"(?!(?:0?[1-9]|[12]\d|3[01])[./\-](?:0?[1-9]|1[0-2])[./\-]\d\d(?![./\-]?\d))(?!\d\d[.:h]\d\d\s?[\-à])")   # nor "05-01-26 14:30", "08.30-12.30"
+_PHONE_WORD = (r"(?:(?<![^\W_])(?i:t[ée]l(?:[ée]phone|s)?|phones?|mobiles?|cell|landline|gsm|portables?|(?<!salaire )fixe|whats\s?app|fax|joindre|appel(?:ez|er|le)|call|reach|"
                r"nouveau\s+num(?:[ée]ro)?|new\s+number)(?![^\W\d_])|هاتف|جوال|موبايل|محمول|خليوي|واتساب|واتس|فاكس|تلفون|تليفون|اتصل|للاتصال|للتواصل)")
 
 # "22 كانون الثاني 1952", "28 mars 1965", "May 25, 1988", "8 ربيع الأول 1372 هـ"
@@ -69,10 +74,13 @@ _MONTH = (r"(?:(?i:janv(?:ier)?|f[ée]v(?:rier)?|mars|avr(?:il)?|mai|juin|juil(?
           r"أغسطس|اغسطس|غشت|كانون\s+(?:ال)?(?:ثاني|أول|اول)|شباط|آذار|اذار|نيسان|أيار|ايار|حزيران|تموز|آب|أيلول|ايلول|تشرين\s+(?:ال)?(?:ثاني|أول|اول)|"
           r"محرم|صفر|ربيع\s+(?:ال)?(?:ثاني|أول|اول|آخر|اخر)|جماد[ىي]\s+(?:ال)?(?:أولى|اولى|ثانية|آخرة|اخرة)|رجب|شعبان|رمضان|شوال|ذو\s+(?:القعدة|الحجة)|ذي\s+(?:القعدة|الحجة))")
 _YEAR = r"(?:1[34]|19|20)\d\d"   # Hijri years too
-_BIRTH_DATE = (rf"(?:\d{{1,2}}(?:er|st|nd|rd|th)?\s+(?:من\s+)?{_MONTH}\s*,?\s*(?:سنة\s+|عام\s+)?{_YEAR}|{_MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?,?\s+{_YEAR}|"
-               rf"\d{{1,2}}\s?[/.\-]\s?\d{{1,2}}\s?[/.\-]\s?(?:{_YEAR}|\d\d)|{_YEAR}[/.\-]\d{{1,2}}[/.\-]\d{{1,2}}|\d\d\s\d\d\s{_YEAR}|{_YEAR})(?!\d)(?:\s?(?:هـ|هجري|ه(?!\w)|م(?!\w)))?")
-_BORN = (r"(?:(?<![^\W_])(?i:n[ée]e?(?:\(e\))?(?:\s+[àa]\s+\w+)?,?\s+(?:le|en)|(?:date\s+(?:de\s+)?)?naissance|ddn|date\s+of\s+birth|birth\s?date|d\.?o\.?b\.?|born(?:\s+(?:on|in))?)(?![^\W_])|"
-         r"(?:تاريخ|ت\.)\s*(?:ال)?(?:ميلاد|ولادة)(?:ي|ك|ه|ها|نا)?|ت\.\s?م\.?|(?:ال)?مولودة?|مواليد|ولدت?|خلقان|زايدة?)")
+_ERA = r"(?:\s?(?:هـ|هجري|[هم](?!\w)))?"
+_BIRTH_DATE = (rf"(?:\d{{1,2}}(?:er|st|nd|rd|th)?\s{{1,3}}(?:من\s)?{_MONTH}\s{{0,2}},?\s{{0,2}}(?:(?:سنة|عام)\s)?{_YEAR}|{_MONTH}\s{{1,3}}\d{{1,2}}(?:st|nd|rd|th)?,?\s{{1,3}}{_YEAR}|"
+               rf"\d{{1,2}}\s?[/.\-]\s?\d{{1,2}}\s?[/.\-]\s?(?:{_YEAR}|\d\d)|{_YEAR}[/.\-]\d{{1,2}}[/.\-]\d{{1,2}}|\d\d\s\d\d\s{_YEAR})(?!\d){_ERA}")
+_BORN = (r"(?:(?<![^\W_])(?i:n[ée]e?s?(?:\(e\))?(?=[\s:(|;,*])|(?<!prime de )(?<!cong[ée] )(?<!cong[ée] de )naiss(?:ance|\.)?|ddn|date[\s_]?of[\s_]?birth|birth(?:[\s_]?da(?:te|y))?|anniversaire|mawlouda?|d\.?o\.?b\.?|born)(?![^\W_])|"
+         r"(?:ال)?(?:ميلاد|ولادة|ازدياد)(?:ي|ك|ه|ها|نا)?(?!\w)|ت\.\s?م\.?|(?:ال)?(?:مولود|مزداد)ة?(?!\w)|مواليد|(?<!\w)ولدت?(?!\w)|خلقان|خلقت|زايدة?)")
+# what else has a date in the same line: "né à Tunis, embauché le 01/02/2020"
+_LATER = r"(?!(?i:embauch|recrut|entr[ée]e|d[ée]livr|expir|issued|hired|joined|sign|contrat|depuis|jusqu)|توظيف|انتداب|تعيين|صدر|إصدار|انتهاء|عقد)"
 
 
 def _any(_value: str) -> bool:
@@ -80,14 +88,15 @@ def _any(_value: str) -> bool:
 
 
 WITH_CODE = [
-    ("PHONE", re.compile(rf"(?<![\w+])(?P<v>{_WITH_CODE})"), _any),
-    ("DOB", re.compile(rf"{_BORN}(?:\s*\([^()\n\d]{{1,8}}\))?\s*[:=\-]?\s*(?:n°\s*)?(?:(?:هو|في|بتاريخ|يوم|سنة|عام|بـ|ب|le|the|is|on|in)\s+|(?:بالهجري|بالميلادي)\s+(?:هو\s+)?){{0,2}}(?P<v>{_BIRTH_DATE})"), _any),
+    ("PHONE", re.compile(rf"(?<![\w+])(?P<v>(?:{_WITH_CODE})(?:\s?/\s?\d{{2,3}}(?![\d.,/ \-]))?)"), _any),
+    ("DOB", re.compile(rf"{_BORN}(?:{_LATER}[^\d\n]){{0,45}}?(?:\n[^\d\n]{{0,3}}?)?(?<![\d.,/\-])(?P<v>{_BIRTH_DATE})"), _any),
+    ("DOB", re.compile(rf"(?:(?<![^\W_])(?i:(?<!entreprise )(?<!société )n[ée]e?\s(?:en|in)|born\s(?:in|on)|ann[ée]e\s+de\s+naissance)|مواليد|مولودة?|ولدت?|زايدة?)\s?[:=]?\s?(?:(?:في|سنة|عام)\s){{0,2}}(?P<v>{_YEAR})(?![\d/.\-]){_ERA}"), _any),
 ]
 AFTER_A_WORD = [
-    ("PHONE", re.compile(rf"{_PHONE_WORD}[^\d\n+]{{0,25}}?(?<![\d.,]){_DATE}(?!(?:19|20)\d\d[ ./\-]\d\d[ ./\-]\d\d(?!\d))(?P<v>\(\d{{2,4}}\)(?:(?!{_SUM})[ .\-]{{0,2}}\d){{5,9}}|\d(?:(?!{_SUM})[ .\-]{{0,2}}\d){{6,10}})(?![\d%]|[.,]\d)"), _any),
+    ("PHONE", re.compile(rf"{_PHONE_WORD}(?:(?!(?i:version|r[ée]f))[^\d\n+\ue000]){{0,25}}?(?<![\d.,]){_DATE}{_ROUND}(?!\d \d{{3}} \d{{3}}(?!\d))(?P<v>\(\d{{2,4}}\)(?:(?!{_SUM})[ .\-]{{0,2}}\d){{5,9}}|\d(?:(?!{_SUM})[ .\-]{{0,2}}\d){{6,10}})(?![\d%]|[.,]\d){MONEY}"), _any),
 ]
 LOCAL_PHONES = [
-    ("PHONE", re.compile(rf"(?<![\w+.,\-])(?<!\d/)(?P<v>{_NO_PLUS})"), _any),
-    ("PHONE", re.compile(rf"(?<![\w+.,/\-]){_DATE}(?P<v>{_LOCAL})(?![ .\-]?\d)"), _any),
+    ("PHONE", re.compile(rf"(?<![\w+.,\-])(?<!\d/){_ROUND}(?!20\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{{4}})(?P<v>{_NO_PLUS}){MONEY}"), _any),
+    ("PHONE", re.compile(rf"(?<![\w+.,/\-])(?<!\d:){_DATE}(?P<v>{_LOCAL})(?![ .\-]?\d)"), _any),
     ("PHONE", re.compile(r"(?<![\w+.,/\-])(?P<v>0[19]\d{8})(?![\w.,\-/]?\d)"), _any),                       # Sudan, Syria, Somalia: 0997662228
 ]

@@ -42,9 +42,55 @@ def test_every_country_however_it_is_written(country):
     ("مولود في 11 مارس سنة 1997، والسلام", "مولود في [DOB_1]، والسلام"), ("خلقان بـ ٨ حزيران ١٩٨٧،", "خلقان بـ [DOB_1]،"),
     ("تاريخ ميلادي ١٩٨٣/١٢/٢٧ وليس", "تاريخ ميلادي [DOB_1] وليس"), ("ت.م 12/09/1953", "ت.م [DOB_1]"), ("DOB - 22/03/2004", "DOB - [DOB_1]"),
     ("أنا مولود في 22 جمادى الآخرة 1372 ولا", "أنا مولود في [DOB_1] ولا"), ("inscription?naissance=1985-02-10&etape=2", "inscription?naissance=[DOB_1]&etape=2"),
+    # found by the independent review
+    ("Date de naissance (JJ/MM/AAAA) : 25/03/1985", "Date de naissance (JJ/MM/AAAA) : [DOB_1]"),
+    ("Né à Sidi Bouzid le 25/03/1985", "Né à [LOC_1] le [DOB_1]"),
+    ("Date de naissance du salarié : 25/03/1985", "Date de naissance du salarié : [DOB_1]"),
+    ("Date naiss : 25/03/1985", "Date naiss : [DOB_1]"),
+    ("Date de naissance | 25/03/1985", "Date de naissance | [DOB_1]"),
+    ("**Date de naissance** : 25/03/1985", "**Date de naissance** : [DOB_1]"),
+    ("{\"dob\":\"25/03/1985\"}", "{\"dob\":\"[DOB_1]\"}"),
+    ("Birthday: 25/03/1985", "Birthday: [DOB_1]"),
+    ("تاريخ ومكان الولادة: 25/03/1985", "تاريخ ومكان الولادة: [DOB_1]"),
+    ("تاريخ الازدياد: 25/03/1985", "تاريخ الازدياد: [DOB_1]"),
+    ("مزداد بتاريخ 25/03/1985", "مزداد بتاريخ [DOB_1]"),
+    ("ولد في صفاقس يوم 25/03/1985", "ولد في [LOC_1] يوم [DOB_1]"),
+    ("Né à Tunis le 12/03/1987, embauché le 25/02/2020", "Né à [LOC_1] le [DOB_1], embauché le 25/02/2020"),
+    ("98 765 432 د. محمد", "[PHONE_1] د. [PER_1]"),
+    ("25/03/2026 98 76 54 32", "25/03/2026 [PHONE_1]"),
+    ("2026-4512 | 3741 3626", "2026-4512 | [PHONE_1]"),
+    ("25/03/2026 | 8 831 759 EUR", "25/03/2026 | 8 831 759 EUR"),
+    ("Salaire fixe : 1250.000 DT", "Salaire fixe : 1250.000 DT"),
+    ("Téléphone : 1250.500 DT", "Téléphone : 1250.500 DT"),
+    ("Tel: +966551234567 amount 1250000 SAR", "Tel: [PHONE_1] amount 1250000 SAR"),
+    ("05-01-26 14:30", "05-01-26 14:30"),
+    ("02.01.26 45,50 €", "02.01.26 45,50 €"),
+    ("Facture n° 01-2026045", "Facture n° 01-2026045"),
+    ("Version 02.14.03.05", "Version 02.14.03.05"),
+    ("Appeler entre 08.30-12.30", "Appeler entre 08.30-12.30"),
+    ("Prime de naissance 2026", "Prime de naissance 2026"),
+    ("213 500 000 000 DA", "213 500 000 000 DA"),
+    ("+216 71 234 567 / 568", "[PHONE_1]"),
+    ("4111 0020 2345 6787", "[CARD_1]"),
+    ("RIB 08 006 0020234567891 23", "RIB [RIB_1]"),
+    ("N° de compte (solde inclus) : 12345678901", "N° de compte (solde inclus) : [ACCOUNT_1]"),
+    ("Le compte courant présente un solde de 12 450 000", "Le compte courant présente un solde de 12 450 000"),
+    ("Tél 03 123 456", "Tél [PHONE_1]"),
+    ("Tél 71 234 567/98 765 432", "Tél [PHONE_1]/[PHONE_2]"),
+    ("née en 1987", "née en [DOB_1]"),
+    ("مواليد 1990", "مواليد [DOB_1]"),
+    ("né en 2 semaines", "né en 2 semaines"),
+    ("{\"birth_date\": \"25/03/1985\"}", "{\"birth_date\": \"[DOB_1]\"}"),
+    ("{\"dateOfBirth\": \"25-03-1985\"}", "{\"dateOfBirth\": \"[DOB_1]\"}"),
+    ("Mon anniversaire est le 25/03/1985", "Mon anniversaire est le [DOB_1]"),
+    ("98 765 432 Da Silva", "[PHONE_1] [PER_1]"),
+    ("Tél 02-8043-2166", "Tél [PHONE_1]"),
+    ("077.794.020 - 27.844.662", "[PHONE_1] - [PHONE_2]"),
+    ("Mobile: 1500000 visits", "Mobile: 1500000 visits"),
+    ("72 318 037,44 ريال", "72 318 037,44 ريال"),
 ])
 def test_other_forms(text, masked):
-    assert redact(text)[0].replace("[LOC_1]", "Tanger").replace("[PER_1]", "Tanger") == masked
+    assert redact(text)[0].replace("à [PER_1]", "à Tanger").replace("à [LOC_1]", "à Tanger") == masked.replace("à [LOC_1]", "à Tanger")
 
 
 @pytest.mark.parametrize("text", [
@@ -57,7 +103,7 @@ def test_dates_and_counts_stay(text):
 
 def test_rules_stay_fast():
     for kind, rx, _check in [*WITH_CODE, *AFTER_A_WORD, *LOCAL_PHONES]:
-        for text in ("+216 " * 5000, "tél " * 6000, "né le " * 5000, "0 1 " * 6000, "00212" * 5000, "1 " * 10000, "05 22 " * 4000, "تاريخ " * 5000, "phone" + " " * 20000):
+        for text in ("+216 " * 5000, "tél " * 6000, "né le " * 5000, "0 1 " * 6000, "00212" * 5000, "1 " * 10000, "05 22 " * 4000, "تاريخ " * 5000, "phone" + " " * 20000, "né le" + " " * 20000, "0 1 0 1 " * 3000):
             start = time.perf_counter()
             assert all(m.start("v") >= 0 for m in rx.finditer(text))
             assert time.perf_counter() - start < 1, (kind, text[:12])
