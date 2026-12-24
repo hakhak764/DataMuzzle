@@ -78,6 +78,6 @@ globalThis.addEventListener?.("message", async (e) => {
   const answer = async (work) => { try { port.postMessage(await work()); } catch (err) { port.postMessage({ refused: err instanceof Refused ? err.reason : "damaged" }); } };
   let doc = null;
   port.onmessage = ({ data }) => { if (doc && data?.type === "write") answer(async () => write(doc, data.changes)); };
-  await answer(async () => { doc = await read(new Uint8Array(e.data.bytes)); const { kind, cells, numbers, amounts, groups, views, heads, labels, notes } = doc; return { kind, cells, numbers, amounts, groups, views, heads, labels, notes: [...notes.values()] }; });
+  await answer(async () => { doc = await read(new Uint8Array(e.data.bytes)); const { kind, cells, numbers, amounts, groups, views, heads, labels, notes } = doc; return { json: JSON.stringify({ kind, cells, numbers, amounts, groups, views, heads, labels, notes: [...notes.values()] }) }; });   // as text: in Firefox the lists would belong to the page, and the guard may not add to them
 });
 })();

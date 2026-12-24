@@ -24,34 +24,38 @@ const BESIDE = /^\s*(?:identifiants?|login|utilisateur|user(?:name)?|service|sit
 const JOB = /^\s*(?:poste|emploi|fonction|qualification|grade|cat[ée]gorie|position|job|type|qualit[ée]|statut|الوظيفة|الصفة|الرتبة)(?!\p{L})/iu;   // below it, "Agent" and "Gérant" are no labels
 /** Titles that need their neighbours: "Code" beside "Identifiant" is a password, "Compte" beside "Débit" is no bank account, "Nom" beside "Prix" is a product. */
 const CODE = /^(?:codes?|cles?|acces)$/u, LOGIN = /^(?:identifiants?|login|utilisateur|user|username|portail|site|url|compte utilisateur|المستخدم|اسم المستخدم)(?!\p{L})/u, NAMED = /^(?:noms?|names?|الاسم|اسم|اللقب)$/u;
-const LEDGER = /^(?:debit|credit|solde|intitule|journal|libelle|n ecriture|المدين|الداين|الرصيد)(?!\p{L})/u, GOODS = /^(?:prix|quantite|qte|article|produit|stock|unite|reference|fichier|taille|version|modele|marque|designation|السعر|الكميه|المنتج)(?!\p{L})/u;
+const LEDGER = /^(?:debit|credit|solde|intitule|journal|libelle|n ecriture|المدين|الداين|الرصيد)(?!\p{L})/u, GOODS = /^(?:prix|quantite|qte|article|produit|stock|fichier|version|modele|marque|designation|السعر|الكميه|المنتج)(?!\p{L})/u;
+const CODE_OF = /^codes? (?!(?:postal|postale|clients?|fournisseurs?|articles?|produits?|services?|banques?|agences?|guichet|barres?|analytique|journal|comptes?|tva|naf|ape|pays|villes?|societe|dossier|salaries?|employes?|emploi|risque|devise|section|taxe|rubrique|operation|nature|type|motif|activite|exploitation)(?!\p{L}))\p{L}+(?: \p{L}+)?$/u;   // "Code CNSS" beside "Login CNSS"
+const USER = /^(?:login|identifiants?|id|utilisateur|user(?:name)?|اسم المستخدم|المستخدم)(?!\p{L})/u, BOOKS = /^(?:debit|credit|journal|n ecriture|المدين|الداين)(?!\p{L})/u, PAID = /^(?:noms?|salaries?|employes?|banques?|(?:nom (?:du |des )?)?(?:benefic\p{L}*|titulaire)|الاسم|البنك)(?!\p{L})/u;
 function inContext(t, text, others) {
+  const name = t || text.length < 40 ? norm(text) : "", beside = (rx) => others.some((o) => rx.test(norm(o)));
+  if (CODE_OF.test(name) && t?.kind !== "SECRET" && beside(USER)) return { kind: "SECRET", sure: true, head: true };
+  if (/^n(?:umero)? (?:de )?(?:la )?piece$/.test(name) && beside(/^(?:nature|type) (?:de )?(?:la )?piece/u)) return { kind: "NATID", sure: true, head: true };
   if (!t) return t;
-  const name = norm(text), beside = (rx) => others.some((o) => rx.test(norm(o)));
   if (!t.kind && CODE.test(name) && beside(LOGIN)) return { ...t, kind: "SECRET" };
-  if (t.kind === "ACCOUNT" && /compte|cpte/.test(name) && !/banc|ccp|courant|postal|paiement/.test(name) && beside(LEDGER)) return { ...t, kind: "" };
+  if (t.kind === "ACCOUNT" && /compte|cpte/.test(name) && !/banc|ccp|courant|postal|paiement/.test(name) && !/benefic|titulaire|fournisseur|client|salarie/.test(name) && beside(LEDGER) && (beside(BOOKS) || !beside(PAID))) return { ...t, kind: "" };
   if (t.kind === "?" && NAMED.test(name) && !beside(GOODS)) return { ...t, kind: "PER" };
   return t;
 }
 
 // ---------------------------------------------------------------- what can stand under a title
 /** A line above a table that says what is in all of it: "Mots de passe". */
-const isHeading = (s) => s.length < 60 && !/\p{Nd}{3}|:\s*\S/u.test(s) && /^\s*(?:\S{1,8}\s+)?(?:mots de passe|mdps?|codes? (?:secrets|confidentiels|d['’ ]acc[èe]s)|cl[ée]s|acc[èe]s|identifiants|logins?|passwords|credentials|كلمات (?:ال)?(?:سر|مرور|عبور))(?!\p{L})/iu.test(s);
+const isHeading = (s) => s.length < 60 && !/\p{Nd}{3}|:\s*\S/u.test(s.replace(/(?:19|20)\d\d\s*$/, "")) && /^\s*(?:(?:\S{1,8}|tableau|r[ée]capitulatif)\s+){0,3}(?:mots de passe|mdps?|codes?(?:\s+(?:19|20)\d\d)?\s*$|codes? (?:secrets|confidentiels|d['’ ]acc[èe]s)|cl[ée]s|acc[èe]s|identifiants|logins?|passwords|credentials|كلمات (?:ال)?(?:سر|مرور|عبور))(?!\p{L})/iu.test(s);
 const DAY = /^\s*(?:0?[1-9]|[12]\d|3[01])[/.\-](?:0?[1-9]|1[0-2])[/.\-](?:(?:19|20)\d\d|\d\d)(?:\s+\d{1,2}(?::\d\d){0,2})?\s*$/;
-const SUM = /^(?:sous-?\s?)?tota(?:l|ux)(?!\p{L})|^reports?(?!\p{L})|^(?:ال)?مجموع|^[\s\-–_./…]*$|^n(?:\/a|[ée]ant)$/iu;
+const SUM = /^(?:sous-?\s?)?tota(?:l|ux)(?![\p{L}\p{Nd}])|^reports?(?!\p{L})|^(?:ال)?مجموع|^[\s\-–_./…]*$|^n(?:\/a|[ée]ant)$/iu;
 /**
  * The title of a column, or the label beside a cell, says what the cell is: "CNSS". On a payslip "CNSS" also stands beside an
  * amount and above other labels. An amount and a word without digits are no identity number, and accounts are of no use without them.
  */
 function fits(type, value, number = false) {
-  value = value.trim();
+  value = value.trim().slice(0, 400);   // a longer one is judged by its beginning
   if (SUM.test(value)) return false;
   if (/^\p{L}(?: \p{L}){2,}$/u.test(value)) value = value.replace(/ /g, "");                                      // Z O R V A N, in the boxes of a form
   if (type === "SECRET") return !/^(?:oui|non|yes|no|ok|vrai|faux|x|نعم|لا)$/i.test(value);
   if (type === "PER") return /\p{L}{2}/u.test(value) && (value.match(/\p{L}/gu).length > digits(value)) && value.split(/\s+/).length < 12;
   if (type === "LOC") return !number && /\p{L}/u.test(value) && (/\p{Nd}/u.test(value) || value.split(/\s+/).length > 1);
   if (type === "EMAIL") return /@|^\S{5,}$/.test(value);
-  if (type === "DOB") return number ? /^\p{Nd}{4,5}$/u.test(value) : digits(value) > 1;   // 31121: a day as Excel counts them, in a cell without a format
+  if (type === "DOB") return number ? /^(?:\p{Nd}{4,5}|(?:0?[1-9]|[12]\d|3[01])(?:0[1-9]|1[0-2])(?:19|20)\d\d)$/u.test(value) : digits(value) > 1;   // 31121: a day as Excel counts them, in a cell without a format; 3011981: a date typed without signs
   if (!NUMBERED.has(type)) return true;
   if (DAY.test(value)) return false;
   if (type === "CARD") return digits(value) >= 3;                       // the three digits on the back
@@ -70,6 +74,9 @@ function goesOn(type, value) {
 }
 
 // ---------------------------------------------------------------- titles and the cells they speak of
+/** A title with a number in it, "Heures sup 125%", "Brut 641100", or a day or a year over a column: it says nothing for or against a row of titles. */
+const NEUTRAL = (s) => /^\s*(?:(?:19|20)\d\d|\d{1,3}\s?%)\s*$/.test(s) || DAY.test(s) || (s.length < 40 && digits(s) < 9 && /^\s*(?:\d{1,2}\s?(?:er|e|[èe]me)\s+)?\p{L}{2}[\p{L}\s.'’°-]*\s\d[\d\s.,%/]*$/u.test(s));
+const SECTION = /^(?:sous )?(?:total )?(?:total|report|service|departement|direction|categorie|mois|banque|site|agence|equipe|periode|secteur|section|unite|depot|magasin|region|etablissement|division|pole|chantier|semaine|jour|date|annee|exercice)s?(?!\p{L})/u;
 const widest = (rows) => rows.reduce((n, r) => Math.max(n, r.length), 0);
 /**
  * Reads a table from the top: Map of cell -> type. A row of titles speaks for the columns below it, until the next one; an empty row
@@ -78,11 +85,11 @@ const widest = (rows) => rows.reduce((n, r) => Math.max(n, r.length), 0);
  * isName(cell): did the detector see a name there? heading: does a line above the table say that it holds passwords?
  * Returns { found, titles, lonely }: titles are the rows that hold them, lonely the labels with nothing beside them.
  */
-function titled(cells, rows, isNumber, isName, heading = false) {
+function titled(cells, rows, isNumber, isName, heading = false, tick = () => {}) {
   const out = new Map(), titles = [], lonely = new Set(), across = [], width = widest(rows), under = Array(width).fill(null);   // under[column]: { kind, strong, wide, used, row }
   const boxed = new Set(rows.flatMap((row) => { const one = row.filter((i) => i >= 0 && /^\s*[\p{L}\p{Nd}]\s*$/u.test(cells[i])); return one.length > 4 ? one : []; }));   // one letter to a box: "N" is no title there
   const T = (i) => (i >= 0 && !boxed.has(i) ? title(cells[i]) : null);
-  const full = rows.map((row) => row.flatMap((i, c) => (i >= 0 && row.indexOf(i) === c ? [c] : [])));   // the columns that hold something; a merged cell counts once
+  const full = rows.map((row) => { const met = new Set(); return row.flatMap((i, c) => (i >= 0 && !met.has(i) && met.add(i) ? [c] : [])); });   // the columns that hold something; a merged cell counts once
   const wordy = (r) => !!full[r]?.length && full[r].every((c) => !/\p{Nd}/u.test(cells[rows[r][c]]) && cells[rows[r][c]].length <= 30);
   const personal = rows.some((row) => row.some((i) => T(i)?.kind.length > 1));
 
@@ -94,19 +101,49 @@ function titled(cells, rows, isNumber, isName, heading = false) {
     const list = Array.from({ length: width }, (_, c) => {
       const i = rows[r][c] ?? -1, own = T(i), lines = [above[c], i, below[c]].filter((x) => x >= 0);
       const all = lines.length > 1 && !(own?.kind.length > 1) ? title(lines.map((x) => cells[x]).join(" ")) : null;
-      if (all?.sure && all.kind) { if (below[c] >= 0) two = true; return all; }
+      if (all?.sure && all.kind && !all.late) { if (below[c] >= 0) two = true; return all; }
       return own ?? (i < 0 ? T(above[c] ?? -1) : null);
     });
     const words = full[r].map((c) => cells[rows[r][c]]);
     return [list.map((t, c) => (rows[r][c] >= 0 ? inContext(t, cells[rows[r][c]], words) : t)), two];
   }
+  /**
+   * Does a title speak for the cells below it, where its row as a whole is no clear row of titles? "Nom et prénom" beside words that
+   * nobody knows does; on a form there are other labels below it. One that does speaks for both, the cell beside it too.
+   */
+  function speaks(r, c, kind) {
+    let n = 0, labels = 0, yes = false;
+    for (let k = r + 1; k < rows.length && n < 8; k++) {
+      const i = rows[k][c] ?? -1;
+      if (i < 0) { if (n && !full[k].length) break; continue; }
+      n++;
+      const own = T(i);
+      if (own && (own.sure || own.head) && !SUM.test(cells[i])) labels++;
+      else if (n - labels === 1) yes = !!pick(kind, cells[i], isNumber(i));
+    }
+    return { any: n > 0, yes: yes && labels * 3 <= n };
+  }
+  const isPrivate = (t) => t?.kind.length > 1 || t?.kind === "?";
+  const canBeValue = (t, s) => !isPrivate(t) || WHOM.test(s) || /^\s*\p{Ll}\S*\s*$/u.test(s);   // "Page", "Parent", "contact": also names and passwords
+  /** "Service ; Comptabilité" or "Sous-total" in the middle of a table: words that title it no more than the names around them do. */
+  function isSection(r, list) {
+    const at = full[r], held = under.filter((u) => u?.strong && !u.spread).length;
+    if (gap || at.length >= held || (top === r - 1 && at.some((c) => under[c]?.wide)) || !at.some((c) => list[c]) || at.some((c) => isPrivate(list[c]))) return false;
+    return SECTION.test(norm(cells[rows[r][at[0]]])) || (full[r + 1]?.length ?? 0) > at.length;
+  }
   function isTop(r, list, at) {
     const row = rows[r], jobs = JOB.test(cells[row[at[0]]] ?? "") && !at.some((c, n) => n && list[c] && !WHOM.test(cells[row[c]]));   // "Fonction ; Agent ; Chauffeur": people across
-    const own = at.filter((c, n) => list[c] && !(jobs && n) && !(under[c]?.job && WHOM.test(cells[row[c]]))), rest = at.filter((c) => !own.includes(c));
-    const twice = own.filter((c, n) => list[c].kind.length < 2 && row[c] !== row[c - 1] && own.findIndex((k) => cells[row[k]] === cells[row[c]]) < n), sure = own.length - twice.length;   // "Site ; Banque ; Sage ; Banque"
+    const own = at.filter((c, n) => list[c] && !(jobs && n) && !(under[c]?.job && WHOM.test(cells[row[c]]))), mine = new Set(own), rest = at.filter((c) => !mine.has(c));
+    const met = new Set(), twice = own.filter((c) => { const again = met.has(cells[row[c]]); met.add(cells[row[c]]); return again && list[c].kind.length < 2 && row[c] !== row[c - 1]; }), sure = own.length - twice.length;   // "Site ; Banque ; Sage ; Banque"
     if (top === r - 1 && at.filter((c) => under[c]?.wide).length > 1 && at.every((c) => under[c]?.wide || list[c] || row[c] === rows[r - 1][c]) && full[r - 1].some((c) => !under[c]?.wide && (row[c] === rows[r - 1][c] || (!(row[c] >= 0) && rows[r + 1]?.[c] >= 0))) && wordy(r)) return true;   // "CNSS", "Impôts" below "Mots de passe"
+    const said = rest.filter((c) => NEUTRAL(cells[row[c]])), size = at.length - said.length;   // "Heures sup 125%", "2026": neither for nor against
+    if (at.length % 2 === 0 && at.every((c, n) => (n % 2 ? canBeValue(list[c], cells[row[c]]) : isPrivate(list[c])))) {   // "Nom ; Page", "Prénom ; Parent": a form whose values are words of titles
+      const below = at.filter((c, n) => !(n % 2)).map((c) => speaks(r, c, list[c].kind === "?" ? "PER" : list[c].kind));
+      if ((below.some((b) => b.any) || T(rows[r - 1]?.[at[0]] ?? -1)) && !below.some((b) => b.yes)) return false;
+    }
+    if (!gap && at.some((c) => under[c]?.strong && under[c].kind === "SECRET" && /^\s*\p{Ll}/u.test(cells[row[c]]) && list[c]?.kind !== "SECRET")) return false;   // "Banque ; Direction ; contact" below "Site ; Service ; Mot de passe"
     const like = rest.filter((c) => { const i = rows[r + 1]?.[c] ?? -1; return i >= 0 && (isNumber(i) || digits(cells[i]) > 2); });   // words above a number: "Revenu imposable"
-    if (!sure || (sure + (sure > 1 ? like.length : 0)) * 2 < at.length || rest.some((c) => digits(cells[row[c]]) > 2 || isNumber(row[c]))) return false;
+    if (!sure || (sure + (sure > 1 ? like.length : 0)) * 2 < size || rest.some((c) => !said.includes(c) && (digits(cells[row[c]]) > 2 || isNumber(row[c])))) return false;
     if (sure < at.length * 0.75 && own.some((c) => under[c]?.strong && /SECRET|PER/.test(under[c].kind))) return false;
     if (rest.some((c) => { const u = under[c]; return u?.strong && u.kind.length > 1 && pick(u.kind, cells[row[c]]); })) return false;   // "CNSS ; RIB ; tournesol" below "Service ; Compte ; Mot de passe"
     const labelled = (n) => full[n]?.length && T(rows[n][own[0]]), beside = (c) => { const next = at[at.indexOf(c) + 1]; return next !== undefined && !list[next]; };
@@ -116,7 +153,7 @@ function titled(cells, rows, isNumber, isName, heading = false) {
   }
   /** The columns whose titles stand in this row: all of them, or those of a table that begins here beside another one. */
   function topsOf(r, list) {
-    const beside = (own) => own.length && full[r].some((c, n) => { const next = full[r][n + 1]; return !own.includes(c) && list[c] && next !== undefined && !own.includes(next) && !list[next]; });   // beside a table with its titles on the left
+    const beside = (own) => { const has = new Set(own); return own.length && full[r].some((c, n) => { const next = full[r][n + 1]; return !has.has(c) && list[c] && next !== undefined && !has.has(next) && !list[next]; }); };   // beside a table with its titles on the left
     const split = (above) => {
       const parts = [];
       for (const c of full[r]) { if (parts.length && parts.at(-1).at(-1) === c - 1 && above(c) === above(c - 1)) parts.at(-1).push(c); else parts.push([c]); }
@@ -138,8 +175,9 @@ function titled(cells, rows, isNumber, isName, heading = false) {
   for (let r = 0; r < rows.length; r++) {
     const row = rows[r];
     if (!full[r].length) { gap = true; before = null; under.forEach((u, c) => { if (u && !u.strong) under[c] = null; }); continue; }
-    const [list, two] = titlesIn(r);
-    const tops = topsOf(r, list), at = full[r].filter((c) => !tops.includes(c));
+    tick();
+    const [list, two] = titlesIn(r), section = isSection(r, list);
+    const tops = section ? [] : topsOf(r, list), above = new Set(tops), at = full[r].filter((c) => !above.has(c));
     if (tops.length) {
       const told = tops.some((c) => list[c]?.kind === "SECRET");
       if (told) heading = false;
@@ -165,11 +203,13 @@ function titled(cells, rows, isNumber, isName, heading = false) {
     let label = null, count = 0, boxes = 0, open = -1;   // open: a label such as "MDP tournesol", as long as nothing beside it looks like a password
     at.forEach((c, n) => {
       const i = row[c], value = cells[i], next = at[n + 1], follows = next !== undefined && !T(row[next]);
-      const t = under[c]?.strong && (under[c].job || n) && WHOM.test(value) ? null : inContext(T(i), value, [-2, -1, 1, 2].map((k) => rows[r + k]?.[c] ?? -1).filter((x) => x >= 0).map((x) => cells[x]));
+      const t = ((under[c]?.strong && (under[c].job || n)) || (n && JOB.test(cells[row[at[0]]]))) && WHOM.test(value) ? null : inContext(T(i), value, [-2, -1, 1, 2].map((k) => rows[r + k]?.[c] ?? -1).filter((x) => x >= 0).map((x) => cells[x]));
       const says = (v) => (v?.strong && v.kind.length > 1 && (!aside || numbered(v.kind) || (v.kind === "SECRET" && c && /^\S+$/.test(value))) ? v.kind : null);
       let u = under[c];
       for (let k = c + 1; row[k] === i && !(says(u) && pick(says(u), value, isNumber(i))); k++) if (says(under[k])) u = under[k];   // a cell over two columns
       const kind = says(u);
+      if (section && list[c]) return;
+      if (t && canBeValue(t, value) && label && !count && (next === undefined || isPrivate(T(row[next]))) && pick(label.kind, value, isNumber(i))) { count++; kinds.set(c, pick(label.kind, value, isNumber(i))); out.set(i, kinds.get(c)); return; }   // "Prénom ; Page": the word beside a label is its value
       if (t && (!kind || (t.sure && t.kind.length > 1 && follows && pick(t.kind, cells[row[next]], isNumber(row[next]))))) {
         if (!t.kind && label && !count && follows && (label.kind === "SECRET" || numbered(label.kind))) return;   // "Mot de passe ; nouveau ; tournesol"
         if (open >= 0) lonely.add(open);
@@ -177,7 +217,8 @@ function titled(cells, rows, isNumber, isName, heading = false) {
         const own = t.kind === "?" ? (personal || (follows && isName(row[next])) ? "PER" : "") : t.kind;
         label = own ? { kind: own, many: [r - 1, r + 1].some((k) => rows[k] && T(rows[k][c])) } : null; count = 0; boxes = 0;
         if (label) { let k = n + 1; while (k < at.length && /^[\p{L}\p{Nd}]{1,2}$/u.test(cells[row[at[k]]].trim())) k++; if (k - n > 4) boxes = k - n - 1; }   // one letter or figure to a box
-        if (!u?.strong) under[c] = own ? { kind: own, strong: false, used: follows, row: r } : null;
+        if (own && (t.sure || t.head) && speaks(r, c, own).yes) under[c] = { kind: own, strong: true, row: r };
+        else if (!u?.strong) under[c] = own ? { kind: own, strong: false, used: follows, row: r } : null;
         return;
       }
       let got = null;
@@ -234,8 +275,12 @@ const inOrder = (at) => [...at.keys()].filter((i) => at[i] >= 0).sort((a, b) => 
 
 const MARK = /[:=：→…\n\t]|\.{3}|_{3}| [-–—] /, SIGN = /[:=：→\t]|\.{3,}|…+|_{3,}|(?<=\s)[-–—](?=\s)/gu;
 /** Labels and their values in one cell: "Nom : Zorvan - Prénom : Milka", "Mot de passe" with the value on the next line. Yields [type, start, value]. */
-function* inside(cell) {
+const BY = /(?<!\p{L})(?:[Rr]epr[ée]sent[ée]e?s?|[ÉEée]tablie?|[Vv][ée]rifi[ée]e?|[Vv]alid[ée]e?|[Ss]ign[ée]e?|[Pp]r[ée]par[ée]e?|[Aa]pprouv[ée]e?|[Ss]uivie?|[Rr]e[çc]ue?)\s+par\s+(?:(?:M\.|Mr|Mme|Mlle|Monsieur|Madame|Mademoiselle)\s+)?(\p{Lu}[\p{L}'’-]+(?:\s\p{Lu}[\p{L}'’-]+){1,3})/gdu;   // "représentée par ZORVAN Milka"
+const LOGGED = /(?<!\p{L})(?:login|identifiant|utilisateur|user(?:name)?|المستخدم)(?!\p{L})/iu;
+/** before: the cell or paragraph above, where "Login" may stand when this one says "Code". */
+function* inside(cell, before = "") {
   if (title(cell)?.sure) return;
+  for (const m of cell.matchAll(BY)) yield ["PER", m.indices[1][0], m[1]];
   let from = 0, above = null;   // above: what the line before says about this one
   for (const line of cell.split("\n")) {
     const own = title(line), kind = own?.kind === "?" && /^(?:noms?|الاسم|اللقب)$/u.test(norm(line)) ? "PER" : own?.kind, value = line.trim();
@@ -247,7 +292,9 @@ function* inside(cell) {
     for (const m of line.matchAll(SIGN)) {
       const left = line.slice(last, m.index), words = [...left.matchAll(/\S+/g)];
       for (const w of words.slice(-14)) {
-        const t = title(left.slice(w.index)), hard = /[:=：→\t]/.test(m[0]);
+        let t = title(left.slice(w.index));
+        const hard = /[:=：→\t]/.test(m[0]), name = norm(left.slice(w.index));
+        if ((CODE.test(name) || CODE_OF.test(name)) && t?.kind !== "SECRET" && (LOGGED.test(cell.slice(0, from + last + w.index)) || LOGGED.test(before))) t = { kind: "SECRET", head: true };
         if (!t?.head || (!hard && !/SECRET/.test(t.kind) && !numbered(t.kind))) continue;
         marks.push({ kind: t.kind === "?" ? (/^(?:noms?|الاسم|اللقب)$/u.test(norm(left.slice(w.index))) ? "PER" : "") : t.kind, label: last + w.index, value: m.index + m[0].length });
         break;
@@ -273,26 +320,26 @@ function* inside(cell) {
 /** The name of a field in a PDF form: "nom_salarie", "txtMotDePasse". */
 const fieldName = (s) => s.replace(/(?<=\p{Ll})(?=\p{Lu})|[_.\-[\]]+/gu, " ").replace(/^(?:txt|text|champ|field|topmostSubform|Page\p{Nd}*)\s+/giu, "").replace(/\s*\p{Nd}+$/u, "").trim();
 /** What stands under the title of a column or beside a label: titled. found: what the detector saw. */
-function* inGroups(doc, at, found) {
+function* inGroups(doc, at, found, tick) {
   const numbers = new Set(doc.numbers), order = inOrder(at), names = new Set();
   let n = 0;
   for (const e of found.filter((x) => x.type === "PER").sort((a, b) => a.start - b.start)) { while (n + 1 < order.length && at[order[n + 1]] <= e.start) n++; if (order.length) names.add(order[n]); }
   const whole = (type, i) => ({ type, start: at[i], end: at[i] + doc.cells[i].length, value: doc.cells[i], sure: true, titled: true });
   for (const [label, i] of doc.labels ?? []) { const kind = title(fieldName(label))?.kind, type = at[i] >= 0 && kind?.length > 1 && pick(kind, doc.cells[i]); if (type) yield whole(type, i); }
   const lonely = new Set();
-  for (const [i, cell] of doc.cells.entries()) if (at[i] >= 0 && cell.length < 4000 && MARK.test(cell)) for (const [type, start, value] of inside(cell)) yield { type, start: at[i] + start, end: at[i] + start + value.length, value, sure: true, titled: true };
+  for (const [i, cell] of doc.cells.entries()) if (at[i] >= 0 && cell.length < 4000 && (MARK.test(cell) || /\spar\s/.test(cell))) for (const [type, start, value] of inside(cell, i && doc.cells[i - 1].length < 200 ? doc.cells[i - 1] : "")) yield { type, start: at[i] + start, end: at[i] + start + value.length, value, sure: true, titled: true };
   let last = null, heading = false;   // last: the table before this one, and its titles
   for (const [g, given] of doc.groups.entries()) {
     const group = [...(doc.heads?.[g] ?? []), ...(doc.views?.[g] ?? given)];
     if (group.some((r) => r.length > 1)) {
       const isNumber = (i) => numbers.has(i), isName = (i) => names.has(i), width = widest(group);
-      let rows = group, read = titled(doc.cells, rows, isNumber, isName, heading);
+      let rows = group, read = titled(doc.cells, rows, isNumber, isName, heading, tick);
       if (read.titles.length) last = { width, titles: read.titles };
-      else if (last?.width === width && !doc.heads?.[g]) read = titled(doc.cells, rows = [...last.titles, ...group], isNumber, isName, heading);   // Word: a table that was cut in two, with its titles on the first part
+      else if (last?.width === width && !doc.heads?.[g]) read = titled(doc.cells, rows = [...last.titles, ...group], isNumber, isName, heading, tick);   // Word: a table that was cut in two, with its titles on the first part
       for (const i of read.lonely) lonely.add(i);
       read = read.found; heading = false;
       // In a PDF or a sheet that was not turned round, the label of an Arabic value may stand on its other side.
-      if (ARABIC.test(group.flat().map((i) => (i < 0 ? "" : doc.cells[i])).join(" ").slice(0, 5000))) for (const [i, type] of titled(doc.cells, rows.map((r) => [...r].reverse()), isNumber, isName).found) if (!read.has(i)) read.set(i, type);
+      if (ARABIC.test(group.flat().map((i) => (i < 0 ? "" : doc.cells[i])).join(" ").slice(0, 5000))) for (const [i, type] of titled(doc.cells, rows.map((r) => [...r].reverse()), isNumber, isName, false, tick).found) if (!read.has(i)) read.set(i, type);
       for (const [i, type] of read) if (at[i] >= 0) yield whole(type, i);
     } else {   // paragraphs: a list below its title, or a table typed with commas
       const list = given.map(([i]) => i).filter((i) => i >= 0);
@@ -369,8 +416,9 @@ function mistaken(e, cell, number, amount) {
  */
 async function scan(doc, vault, allowed, settings, pause) {
   const { text, at } = flatten(doc), until = performance.now() + LIMIT;
-  const tables = (_, seen) => { const list = [...inGroups(doc, at, seen)]; for (const e of again(doc, at, [...seen, ...list])) list.push(e); return list; };
-  const breathe = async () => { await pause(); if (performance.now() > until) throw Object.assign(new Error("slow"), { reason: "slow" }); };
+  const tick = () => { if (performance.now() > until) throw Object.assign(new Error("slow"), { reason: "slow" }); };
+  const breathe = async () => { await pause(); tick(); };
+  const tables = (_, seen) => { const list = [...inGroups(doc, at, seen, tick)]; for (const e of again(doc, at, [...seen, ...list])) list.push(e); return list; };
   const found = await DM.plan.scanLong(text, vault, allowed, settings, breathe, undefined, undefined, tables);
   const order = inOrder(at), numbers = new Set(doc.numbers), amounts = new Set(doc.amounts);
   let n = 0, c = 0;

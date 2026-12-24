@@ -11,7 +11,8 @@ const NAME = /\.(?:xl[a-z]{1,2}|do[ct][xm]?|pdf|rtf|od[tsp]|pp[ts][xm]?|pages|nu
 const isDocument = (f) => NAME.test(f.name) || (TYPE.test(f.type) && !/\.(?:csv|tsv|txt|xml|html?)$/i.test(f.name));   // where Excel is installed, a .csv file can call itself application/vnd.ms-excel
 /** By its first bytes, whatever its name says. */
 function looksLikeOne(b) {
-  const head = String.fromCharCode(...b.subarray(0, 1024));
+  let head = "";
+  for (let i = 0; i < Math.min(b.length, 1024); i++) head += String.fromCharCode(b[i]);   // not subarray(): Firefox refuses it on bytes that came from the page
   return head.includes("%PDF-") || head.startsWith("PK\x03\x04") || head.startsWith("\xd0\xcf\x11\xe0") || /^(?:\xef\xbb\xbf)?\s*\{\\rtf/.test(head);
 }
 
@@ -45,7 +46,7 @@ async function open(file, { home, check }) {
   if (file.size > MAX) return { refused: "large" };
   const reader = new Reader(home);
   let doc;
-  try { doc = await reader.ask({ type: "read", bytes: await file.arrayBuffer() }, READ_MS); } catch { doc = { refused: "damaged" }; }
+  try { doc = await reader.ask({ type: "read", bytes: await file.arrayBuffer() }, READ_MS); if (!doc.refused) doc = JSON.parse(doc.json); } catch { doc = { refused: "damaged" }; }
   if (doc.refused) { reader.close(); return { refused: doc.refused }; }
   // The name of the file goes to the site too. It is checked with the rest, so that a name in both gets the same tag.
   const [, stem] = /^(.*?)(?:\.[^.]*)?$/s.exec(file.name), title = doc.cells.push(stem.replace(/[_\-.+]/g, " ")) - 1;

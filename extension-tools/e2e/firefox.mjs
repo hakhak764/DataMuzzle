@@ -97,7 +97,7 @@ try {
     }, 5000, "the question is on the page");
     const button = await driver.wait(until.elementLocated(By.css(".armed .row button")), 5000).catch(async (e) => { throw new Error(`${e.message}\n     panel ${JSON.stringify(await inPanel())}`); });   // the first is the safe one
     const says = await driver.findElement(By.id("title")).getText();
-    assert.match(says, copy ? /holds \d+ private values$/ : /could not be checked$/);
+    assert.match(says, copy ? /holds \d+ private values$/ : /could not be checked$/, `${says}: ${await driver.findElement(By.id("main")).getText().catch(() => "")}`);
     await button.click().catch(() => {});   // the frame closes under the click
     await driver.switchTo().defaultContent();
     if (!copy) { await driver.sleep(500); return assert.deepEqual(await files(), []); }

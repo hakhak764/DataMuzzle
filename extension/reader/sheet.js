@@ -85,15 +85,16 @@ const textOf = (node) => plain(kids(node).filter((k) => k.localName === "t" || k
 const column = (letters) => [...letters].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
 const place = (ref) => { const m = /^\$?([A-Z]{1,3})\$?(\d{1,7})$/i.exec(ref ?? ""); return m ? [Number(m[2]), column(m[1].toUpperCase())] : null; };
 
-async function styles(zip, part) {
+async function styles(zip, part, doc) {
   const root = await zip.xml(part), codes = new Map(kids(kid(root, "numFmts"), "numFmt").map((f) => [Number(attr(f, "numFmtId")), attr(f, "formatCode") ?? ""]));
+  if ([...codes.values()].some((c) => [...c.matchAll(/"([^"]*)"/g)].some(([, t]) => /\p{L}{4}/u.test(t) && !/^\s*(?:dinars?|euros?|dollars?|dirhams?|riyals?|jours?|heures?)\s*$/i.test(t)))) doc.leave("other", null, "other");   // words that a format writes around a number
   return kids(kid(root, "cellXfs"), "xf").map((x) => { const id = Number(attr(x, "numFmtId") ?? 0); return formatOf(id, codes.get(id)); });
 }
 
 async function read(zip, main, book, doc) {
   const links = await zip.links(main), first = yes(attr(kid(book, "workbookPr"), "date1904")) ? 1904 : 1900;
   const part = (type) => [...links.values()].find((l) => l.type === type)?.part;
-  const strings = part("sharedStrings") ? kids(await zip.xml(part("sharedStrings")), "si").map(textOf) : [], used = new Set(), formats = part("styles") ? await styles(zip, part("styles")) : [];
+  const strings = part("sharedStrings") ? kids(await zip.xml(part("sharedStrings")), "si").map(textOf) : [], used = new Set(), formats = part("styles") ? await styles(zip, part("styles"), doc) : [];
   beside(book, links, doc);
   doc.sheets = [];
   let total = 0, room = MAX_GRID;

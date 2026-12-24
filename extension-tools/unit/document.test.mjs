@@ -126,6 +126,39 @@ test("labels and values in one cell, one letter to a box, people side by side, a
   assert.match(got, /Fiche \[NAME/);
   assert.equal(await hide(table("Compte|N° de compte|Libellé|Débit\n411|4110020|Ventes|120")), "Compte|N° de compte|Libellé|Débit\n411|4110020|Ventes|120");
 });
+test("titles nobody knows, or with a number in them, beside one that is clear", async () => {
+  await gone("Matricule|Nom et prénom|Heures sup 125%|Heures sup 150%|Net\n101|ZORVAN Milka|4|2|1200\n102|KRASNIC Petar|0|1|900", "ZORVAN", "KRASNIC");
+  await gone("Nom et prénom|01/11/2026|02/11/2026|03/11/2026\nZORVAN Milka|P|P|A\nKRASNIC Petar|A|P|P", "ZORVAN", "KRASNIC");
+  await gone("Salarié|2024|2025|2026\nZORVAN Milka|1200|1250|1300", "ZORVAN");
+  await gone("Nom et prénom|Adresse|Email|Cadeaux 2026\nZORVAN Milka|12 rue des Lilas|a@example.com|oui\nKRASNIC Petar|Jasmins 3|b@example.com|non", "ZORVAN", "KRASNIC", "Jasmins");
+  for (const other of ["Chantier", "Casier", "Habilitation", "Zblorg", "Remplaçant de"]) await gone(`Nom et prénom|${other}\nZORVAN Milka|Hammamet Nord\nKRASNIC Petar|Port Sud`, "ZORVAN", "KRASNIC");
+  await gone("Nom et prénom|N° CIN (ex : 01234567)|Net\nZORVAN Milka|8452196|1200", "ZORVAN", "8452196");
+  const kept = await hide(table("Compte|Intitulé du compte|Débit 2026|Crédit 2026\n411100|Clients divers|1200|900\n421000|Personnel, rémunérations dues|0|4500"));
+  for (const s of ["411100", "Clients divers", "421000", "4500"]) assert.ok(kept.includes(s), kept);
+});
+test("a line for a department or a sum in the middle of a table does not end it", async () => {
+  for (const line of ["Service|Comptabilité||", "Département|Direction||", "Mois|Novembre||", "Total service|Comptabilité||900", "Catégorie|Cadre||"]) {
+    await gone(`Matricule|CIN|Nom et prénom|Net\n${line}\n101|8452196|ZORVAN Milka|1200\n${line}\n102|7123455|KRASNIC Petar|900`, "ZORVAN", "KRASNIC", "8452196", "7123455");
+  }
+  await gone("Site|Mot de passe|Login\nService|Comptabilité|\nCNSS|tournesol|compta\nBanque|girafe|dir", "tournesol", "girafe");
+});
+test("the site before the password, codes beside a login, and values that are words of titles", async () => {
+  await gone("Client|CNSS login|CNSS mdp|Impôts login|Impôts mdp\nCafé|kr|tournesol|k2|girafe", "tournesol", "girafe");
+  await gone("Client|CNSS (login / mdp)|Login TEJ|Code TEJ\nCafé|lilas|kr|girafe", "lilas", "girafe");
+  await gone("Portail TEJ : mot de passe|muguet\nSage (mot de passe)|lilas\nClef d'accès|girafe", "muguet", "lilas", "girafe");
+  await gone(parts("Login : compta  Code : tournesol", "Login TEJ : kras", "Code TEJ : girafe"), "tournesol", "girafe");
+  await gone("Nom|Page\nPrénom|Marie\nNom de jeune fille|Parent\nCIN|8452196", "Page", "Marie", "Parent", "8452196");
+  await gone("Site|CNSS\nLogin|compta\nMot de passe|contact", "contact");
+  await gone("Représentée par|ZORVAN Milka\nValidé par|KRASNIC Petar\nNuméro d'inscription au répertoire|2850599351234\nCarte CIN|8452196\nDate de naissance|3011981", "ZORVAN", "KRASNIC", "2850599351234", "8452196", "3011981");
+  await gone(parts("La société est représentée par ZORVAN Milka, gérante."), "ZORVAN");
+  await gone("Bénéficiaire|N° compte bénéficiaire|Libellé|Montant\nZORVAN Milka|14043123456789012|Salaire|1200", "ZORVAN", "14043123456789012");
+});
+test("a file made to be slow is stopped in time", async () => {
+  const start = performance.now(), row = Array.from({ length: 3000 }, (_, i) => i);
+  await scan({ cells: ["Nom", "RIB", "x", "111 ".repeat(75_000)], numbers: [], groups: [[[0, 1], [2, 3]]] }, new Vault("KQT"), new Set(), {}, async () => {});
+  await scan({ cells: row.map((i) => (i % 2 ? "Nom" : "x")), numbers: [], groups: [[row, [...row].reverse()]] }, new Vault("KQT"), new Set(), {}, async () => {});
+  assert.ok(performance.now() - start < 10_000, `${performance.now() - start} ms`);
+});
 test("phones with commas, a value on a second line, a cell under two titles, and the name of a field in a form", async () => {
   await gone("Client|Tél\nCafé du Port|98,452,117\nHôtel|98452.117", "98,452,117", "98452.117");
   await gone("Nom et prénom|IBAN|Courriel\nZribi Nabiha|FR76 1027 8021 6000|n.zribi@exem\n|0204 5678 943|ple.fr", "0204", "ple.fr");

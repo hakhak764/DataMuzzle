@@ -15,6 +15,7 @@ const SYMBOLS = {
 };
 /** A bullet for the ornaments; \ufffd where a sign of "Symbol", which can be part of a number, is not known. */
 const symbol = (font, code) => { const f = (font ?? "").trim().toLowerCase(); return SYMBOLS[f]?.[code & 0xff] ?? (f === "symbol" ? "\ufffd" : "•"); };
+const MAX_WIDTH = 1000;   // Word itself stops at 63 columns
 const SKIP = new Set(["pPr", "rPr", "tblPr", "trPr", "tcPr", "tblGrid", "sectPr", "sdtPr", "sdtEndPr", "instrText", "proofErr", "rt"]);
 const DELETED = new Set(["del", "moveFrom"]), MARKS = { tab: "\t", br: "\n", cr: "\n", noBreakHyphen: "-", ptab: "\t" };
 
@@ -133,6 +134,7 @@ async function read(zip, main, body, doc, author) {
         const text = lines.join("\n").trim();
         row.push(text ? doc.add(text) : -1); wide.push(row.at(-1));
         for (let n = Math.min(63, Number(attr(kid(kid(tc, "tcPr"), "gridSpan"), "val")) || 1); n > 1; n--) { row.push(-1); wide.push(wide.at(-1)); }
+        if (row.length > MAX_WIDTH) throw new Refused("large");
       }
       rows.push(row); view.push(wide);
     }

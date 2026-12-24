@@ -257,6 +257,7 @@ test("Excel: hours, percentages and currencies come out as they are shown", asyn
   assert.equal(text(doc).split("\n").at(-1), "47:20|08:02|00:45|0.0918|1850.5|1250|[PHONE_KQT1]|12500000|-0:15|26");
   for (const s of ['formatCode="0.00%"', 'formatCode="#,##0.000&quot;\u00a0DT&quot;"', 'formatCode="&quot;€\u00a0&quot;#,##0.00"', "<v>12500000</v>"]) assert.ok(raw.includes(s), `${s} not in ${raw}`);
   assert.ok(!raw.includes("98452117") && !raw.includes("Trabelsi"), raw);   // a phone number in a cell made for dates; a name in a number format
+  assert.ok(doc.notes.has("other"));
 });
 test("Excel: dates and unrounded results are no phone numbers, cards or identity numbers", async () => {
   const rows = Array.from({ length: 60 }, (_, n) => `<row r="${n + 2}"><c r="A${n + 2}" s="1"><v>${46357 + n}</v></c><c r="B${n + 2}"><v>${(1234.5678 + n * 97.31) * 1.0918}</v></c></row>`).join("");
@@ -308,7 +309,7 @@ test("only pictures, sound and film pass at once; a file of any other kind waits
 });
 test("a check that fails or takes too long ends the reading, and a .csv file stays a text file", async () => {
   let removed = 0;
-  const frame = { addEventListener: (_, f) => setTimeout(f), remove: () => removed++, contentWindow: { postMessage: (m, _, [port]) => port.postMessage({ kind: "sheet", cells: ["a"], numbers: [], groups: [[[0]]], notes: [] }) } };
+  const frame = { addEventListener: (_, f) => setTimeout(f), remove: () => removed++, contentWindow: { postMessage: (m, _, [port]) => port.postMessage({ json: JSON.stringify({ kind: "sheet", cells: ["a"], numbers: [], groups: [[[0]]], notes: [] }) }) } };
   globalThis.document = { createElement: () => frame }; globalThis.chrome = { runtime: { getURL: (p) => `chrome-extension://x/${p}` } };
   const { open } = globalThis.DataMuzzle.documents, file = { name: "a.xlsx", size: 3, arrayBuffer: async () => new ArrayBuffer(3) }, home = { append() {} };
   assert.deepEqual(await open(file, { home, check: async () => { throw new Error("x"); } }), { refused: "damaged" });
