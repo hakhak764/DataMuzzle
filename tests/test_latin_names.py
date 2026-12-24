@@ -44,6 +44,15 @@ def names(text):
     ("VIR SALAIRE BA MAMADOU", "BA MAMADOU"),
     ("Mme SY", "SY"),
     ("Mohamed Slaheddine GHARSALLAH", "Mohamed Slaheddine GHARSALLAH"),
+    ("HONORAIRES GABSI MONCEF 1200,000", "GABSI MONCEF"),
+    ("TICKETS RESTAURANT ROUSSEL SOPHIE", "ROUSSEL SOPHIE"),
+    ("MOHAMED SLAHEDDINE GHARSALLAH", "MOHAMED SLAHEDDINE GHARSALLAH"),
+    ("Nadia MZOUGHI NADIA.MZOUGHI@EXEMPLE.TN", "Nadia MZOUGHI"),
+    ("Mme LEBŒUF", "LEBŒUF"),
+    ("Nom de jeune fille : PERRIN", "PERRIN"),
+    ("Nom du père : KOWALSKI", "KOWALSKI"),
+    ("Mme d'Ornano est absente", "d'Ornano"),
+    ("Mme N'Diaye est absente", "N'Diaye"),
     # ordinary letters
     ("Ask Peter Whitlock for the invoice", "Peter Whitlock"),
     ("pour la 2035 de M. Étienne Dumont", "Étienne Dumont"),
@@ -73,6 +82,8 @@ def test_the_whole_name_is_hidden(text, name):
     ("Nom\tSOUISSI\nPrénom\tNeila", "SOUISSI", "Neila"),
     ("NOM : GUERFI PRENOM : MOEZ", "GUERFI", "MOEZ"),
     ("MME BEN SALAH EP. TRABELSI", "BEN SALAH", "TRABELSI"),
+    ("NADIA MZOUGHI EP TRABELSI", "MZOUGHI", "TRABELSI"),
+    ("MM. KOWALSKI et NOWAK", "KOWALSKI", "NOWAK"),
 ])
 def test_both_parts_are_hidden(text, first, second):
     masked = redact(text)[0]
@@ -87,13 +98,20 @@ def test_both_parts_are_hidden(text, first, second):
     "EXPORT TO PDF", "SELECT NAME FROM USERS", "API KEY", "JSON SCHEMA", "name = MAX_SIZE", "NAME=PATH", "SAINT DENIS CEDEX", "CLINIQUE LES OLIVIERS", "HOTEL YASMINE HAMMAMET",
     "TUBE INOX 20 MM ACIER GALVANISE", "TAILLE M NOIR", "DR INVENTORY 5,000", "CADEAUX NOEL", "BLEU MARINE", "CPAM NANCY", "HASSI MESSAOUD", "BEYROUTH LIBAN",
     "SALARIE DETACHE", "Max Retries: 5", "DB_NAME=ORDERS", "Project name: ATLAS", "Nom : Banque Zitouna", "Nom\tVille\tAge", "NOM   PRENOM   SALAIRE", "SFAX;TUNIS;SOUSSE",
-    "madame la présidente", "Madame, Monsieur,", "Christian et Chrétien", "Al-Qaeda", "Merci, Bonjour", "Salut !", "numéro de compte bancaire", "adresse de livraison client",
+    "JEAN SLIM HOMME 40", "POLO MARINE XL", "Eid Al-Fitr", "Basel III", "Claude Desktop", "Max Tokens", "MAX ALLOWED PACKET", "REGLEMENT STE EL AMEL", "FOIRE DE SIDI THABET", "Masjid Al Haram", "MAITRE D'OUVRAGE DELEGUE", "Full Name: Required", "Prénom : Facultatif", "madame la présidente", "Madame, Monsieur,", "Christian et Chrétien", "Al-Qaeda", "Merci, Bonjour", "Salut !", "numéro de compte bancaire", "adresse de livraison client",
 ])
 def test_ordinary_words_stay(text):
     assert find_latin_names(text) == []
 
 
-@pytest.mark.parametrize("text", ["A" * 60000, "A " * 30000, "NADIA " * 10000, "BEN " * 15000, "Nadia Ben " * 6000, "M. " * 20000, "Nom : " * 10000, "Aa-" * 20000, "A'" * 30000,
+def test_a_label_beside_a_name_stays():
+    assert redact("HONORAIRES GABSI MONCEF 1200,000")[0] == "HONORAIRES [PER_1] 1200,000"
+    assert redact("WALID TRABELSI VALIDE LE 12/11")[0] == "[PER_1] VALIDE LE 12/11"
+    assert redact("MZOUGHI NADIA TERRASSIERE")[0] == "[PER_1] TERRASSIERE"   # a word in no list
+    assert redact("HADDAD;AMINA;FEMALE")[0] == "[PER_1];[PER_2];FEMALE"
+
+
+@pytest.mark.parametrize("text", ["NET NADIA " * 6000, "A" * 60000, "A " * 30000, "NADIA " * 10000, "BEN " * 15000, "Nadia Ben " * 6000, "M. " * 20000, "Nom : " * 10000, "Aa-" * 20000, "A'" * 30000,
                                   "Al-" * 20000, "Aa Al-" * 10000, "rib de " * 8000, "Merci, " * 8000, "NADIA;" * 10000, "Aa bin " * 8000])
 def test_stays_fast(text):
     start = time.perf_counter()
