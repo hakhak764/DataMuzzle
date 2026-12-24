@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
-// The extension's worker. Three small jobs: the toolbar badge, the first page after installing, and keeping the current
-// placeholders in chrome.storage.session, which is memory (never written to disk) and closed to web pages and page scripts.
+// The extension's worker. Four small jobs: the toolbar badge, the first page after installing, keeping the current placeholders in
+// chrome.storage.session, which is memory (never written to disk) and closed to web pages and page scripts, and, in Firefox,
+// connecting the panel to the guard on its page.
 "use strict";
 const LIMIT = 20000;   // placeholders kept per site; the oldest go first
 
@@ -22,6 +23,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (sender.id !== chrome.runtime.id || !msg || typeof msg !== "object") return;
   if (msg.type === "forget" && !sender.tab) { forget().then(() => reply(true)); return true; }   // from the settings page
   if (msg.type === "forget" && sender.url?.startsWith(chrome.runtime.getURL("ui/options.html"))) { forget().then(() => reply(true)); return true; }
+  if (msg.type === "options" && isPanel(sender)) return void chrome.runtime.openOptionsPage();
   const site = siteOf(sender);
   if (!site) return;
   const key = `vault:${site}`;
@@ -33,6 +35,17 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     const [text, color] = BADGE[msg.state], tabId = sender.tab.id;
     chrome.action.setBadgeText({ tabId, text: text ?? (msg.n ? String(Math.min(99, Number(msg.n) || 0)) : "") }).catch(() => {});
     chrome.action.setBadgeBackgroundColor({ tabId, color }).catch(() => {});
+  }
+});
+
+/** Our own panel, in a frame on a page. The guard still asks it for its ticket. */
+const isPanel = (sender) => sender?.id === chrome.runtime.id && sender.tab && sender.frameId > 0 && !!sender.url?.startsWith(chrome.runtime.getURL("ui/panel.html"));
+chrome.runtime.onConnect.addListener((panel) => {
+  if (!isPanel(panel.sender) || !panel.name.startsWith("frame:")) return panel.disconnect();
+  const guard = chrome.tabs.connect(panel.sender.tab.id, { name: panel.name, frameId: 0 });
+  for (const [from, to] of [[panel, guard], [guard, panel]]) {
+    from.onMessage.addListener((m) => { try { to.postMessage(m); } catch { /* the other side is gone */ } });
+    from.onDisconnect.addListener(() => { void chrome.runtime.lastError; to.disconnect(); });
   }
 });
 

@@ -32,7 +32,20 @@ const active = () => ({ ...settings, terms: [...settings.terms, ...handHidden] }
 // ================================================================ checking the box
 
 /** What the box holds that should be hidden. Throws when the box can't be read. */
-function look(ed, commit = false) { return DM.plan.plan(ed.read(), vault, allowed, active(), commit); }
+function look(ed, commit = false) { const text = ed.read(); return DM.plan.plan(text, vault, allowed, active(), commit, crowded(text)); }
+
+/**
+ * Whether a value is one we hid before shows in what happens to it: it gets its old tag, and is hidden without its label too. A page
+ * could fill its box with a hundred thousand guesses and wait for the next press of Enter. Nobody types that much by hand: when a box
+ * holds more new words than this that the user did not paste, nothing in it is compared with what was hidden before.
+ */
+const GUESSES = 300, pasted = new Set(), wordsOf = (text) => text.split(/[\s,;|]+/);
+function crowded(text) {
+  if (text.length < GUESSES * 2) return false;
+  const strange = new Set();
+  for (const w of wordsOf(text)) if (w && !pasted.has(w) && strange.add(w).size > GUESSES) return true;
+  return false;
+}
 
 /**
  * The page can see whether we stop an event of its own, underline a word or count one more value. So for anything its scripts
@@ -111,30 +124,28 @@ function report(state, n = 0) {
 
 // ================================================================ hiding
 
-/** Replace one value, the last one, so that everything before it stays where it was. False when there was none left. */
-function hideOne(ed) {
-  const e = look(ed, true).edits.at(-1);
-  if (!e) return false;
-  ed.replace(e.start, e.end, e.from, e.to);
-  maskedAt = touched = performance.now();
-  return true;
-}
-
 const squash = (s) => s.replace(/[\s\ufffc\u200b\ufeff]+/g, "");
 /** Hide everything, let the site's editor settle, and check its text again. Resolves to true only when the box is clean. */
 async function hideAll(ed) {
   if (!DM.editor.onScreen(ed.el)) return false;   // a page can keep a box of its own out of sight and ask about it
-  const first = look(ed), before = squash(first.real), caret = ed.caret(), at = caret === null ? null : first.realAt(caret);
-  for (let left = first.edits.length + 4, pass = 0; left >= 0 && pass < 4; ) {
-    if (hideOne(ed)) { left--; await wait(0); continue; }   // Lexical applies a change after our turn: give it one before the next
-    await wait(SETTLE + pass++ * 50);                        // the editor may redraw the box from its own copy: only what survives that counts
-    const now = look(ed);
+  const first = look(ed, true), before = squash(first.real), caret = ed.caret(), at = caret === null ? null : first.realAt(caret);
+  if (first.edits.length) stood = first.edits.map((e) => e.from);
+  for (let now = first, pass = 0; pass < 4; pass++) {
+    for (const e of [...now.edits].reverse()) {   // the last one first, so that everything before it stays where it was
+      if (ed.read().slice(e.start, e.end) !== e.from) break;   // the editor changed the text meanwhile: look again
+      ed.replace(e.start, e.end, e.from, e.to);
+      maskedAt = touched = performance.now();
+      await wait(0);                                // Lexical applies a change after our turn: give it one before the next
+    }
+    await wait(SETTLE + pass * 50);                  // the editor may redraw the box from its own copy: only what survives that counts
+    now = look(ed, true);
     if (now.edits.length) continue;
     if (first.edits.length) ed.setCaret(at === null ? Infinity : now.boxAt(at));   // where the user left it
     return squash(now.real) === before;   // same message, nothing lost or doubled
   }
   return false;
 }
+let stood = [];   // what stood in the box for the page to read when it was hidden last
 
 const SETTLE = 45;
 const settled = () => performance.now() - maskedAt > SETTLE;
@@ -147,8 +158,10 @@ const again = (fn) => { resending = true; try { fn(); } finally { resending = fa
 async function hideAndSend(target, resend, press = {}) {
   if (busy) return;
   busy = true;
-  try { await hideThenSend(target, resend, press); } catch (e) { failure = e; stopped(target, resend, press); } finally { busy = false; }
+  const mine = ++sends;
+  try { await hideThenSend(target, resend, press); } catch (e) { failure = e; stopped(target, resend, press); } finally { if (mine === sends) busy = false; }   // the next message may be on its way by now
 }
+let sends = 0;
 async function hideThenSend(target, resend, press, round = 0) {
   const { button, sure = true } = press;
   const ed = wrap(target);
@@ -162,13 +175,15 @@ async function hideThenSend(target, resend, press, round = 0) {
   if (now !== target) return now && round < 2 ? hideThenSend(now, resend, press, round + 1) : stopped(now ?? target, resend, press);
   celebrate(n);
   if (sure && settings.send === "review") { overlay.alert("review", vars(), [["alert.close"]], { body: false, ms: 6000 }); return; }
-  const before = ed.read(), sent = look(ed).items.filter((i) => i.hidden).map((i) => i.value), shown = replies?.count(sent) ?? 0;
+  // Only values the page could read anyway: an alarm about any other would tell it, in a text full of guesses, that one is right.
+  const before = ed.read(), sent = stood, shown = replies?.count(sent) ?? 0;
+  stood = [];
   again(() => resend(target));
   busy = false;
   await wait(1800);
   // the site did not take our signal: the text is clean, so the user's own key press will do
   if (sure && target.isConnected && ed.read() === before && before) overlay.alert("ready", vars(), [], { body: false, ms: 6000 });
-  // last check: did a value we hid turn up in the conversation all the same?
+  // last check: did a value that stood in the box turn up in the conversation all the same?
   else if ((replies?.count(sent) ?? 0) > shown) overlay.alert("leak", vars(), [["alert.close"]], { bad: true });
 }
 
@@ -191,17 +206,17 @@ const stop = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
 /**
  * Hiding answers with a tag, and the same value gets the same tag. So it only starts when the person asks for it, on a box they
  * can see: a page that could start it could try out names and numbers until it meets a tag it knows. A form that is submitted
- * may be the script's doing even when the event reads as trusted, and so may a click: label.click() makes the browser click the
- * button of that label. So a click counts once, right after the mouse button or the key that caused it.
+ * may be the script's doing even when the event reads as trusted. So may a click, which a browser can make from another one (a label
+ * and its button): it counts once, right after a mouse button, a finger, Enter or Space went down on that very place.
  */
-let down = -1e9;                          // when a mouse button, a finger or Enter or Space last went down
+let down = { at: -1e9, on: [] };          // when that was, and what was under it, from the inside out
 const clicked = new WeakSet();            // the clicks that followed
 const byHand = (e) => e.isTrusted && e.type !== "submit" && (e.type !== "click" || clicked.has(e));
 function notePress(e) {
   if (!e.isTrusted) return;
   const now = performance.now();
-  if (e.type === "pointerdown" || (e.type === "keydown" && (e.key === "Enter" || e.key === " "))) down = now;
-  else if (e.type === "click" && now - down < 5000) { clicked.add(e); down = -1e9; }
+  if (e.type === "pointerdown" || (e.type === "keydown" && (e.key === "Enter" || e.key === " "))) down = { at: now, on: e.composedPath() };
+  else if (e.type === "click") { if (now - down.at < 5000 && down.on.includes(e.composedPath()[0])) clicked.add(e); down = { at: -1e9, on: [] }; }
 }
 let gesture = { at: -1e9, used: true };   // the last real press that may send: Enter in the message box, or a click on a button
 /** Does this box hold something still visible that should be hidden? A box that can't be checked counts as yes. */
@@ -328,13 +343,16 @@ function takeApart(html) {
     try { v = decodeURIComponent(v); } catch { /* as it is */ }
     (/^https?:/i.test(v) ? links : rest).push(v);
   }
-  for (const n of doc.querySelectorAll("style, script, head")) n.remove();
+  const unseen = doc.createTreeWalker(doc, NodeFilter.SHOW_COMMENT);
+  while (unseen.nextNode()) rest.push(unseen.currentNode.data);
+  for (const n of doc.querySelectorAll("style, script, head, template, noscript")) { rest.push(n.localName === "template" ? n.innerHTML : n.textContent); n.remove(); }
   for (const n of doc.querySelectorAll("td, th")) if (n.nextElementSibling) n.append("\t");   // a table keeps its columns: their titles say what is private
   for (const n of doc.querySelectorAll("br, p, div, li, tr, h1, h2, h3, h4, h5, h6")) n.append("\n");
-  return { words: (doc.body?.textContent ?? "").replace(/\n{3,}/g, "\n\n").trim(), links: links.join("\n").slice(0, 50000), rest: rest.join("\n").slice(0, 50000) };
+  return { words: (doc.body?.textContent ?? "").replace(/\n{3,}/g, "\n\n").trim(), links: links.join("\n"), rest: rest.join("\n") };
 }
 /** Is there something private behind the visible words? A web address is full of long numbers: there, only mail addresses, keys and what the link itself names (wa.me/216..., ?cin=...) count. */
 function carriesMore({ words, links, rest }) {
+  if (links.length > 50000 || rest.length > 50000) return true;   // too much to check while the user waits
   const found = (text) => (text ? DM.plan.plan(text, vault, allowed, active(), false).items.filter((i) => !i.hidden) : []);
   return found(rest).length > 0 || found(words).length > 0 || found(links).some((i) => i.type === "EMAIL" || i.type === "SECRET") || !DM.reading.inLinks(links).next().done;
 }
@@ -349,6 +367,8 @@ function onPaste(e) {
   const parts = html ? takeApart(html) : null;
   text ||= parts.words;
   const p = DM.plan.plan(text, vault, allowed, active());
+  if (pasted.size > 200000) pasted.clear();
+  for (const w of wordsOf(DM.plan.apply(text, p.edits))) pasted.add(w);
   if (!p.edits.length && !(parts && carriesMore(parts))) { files.handle(e); return soon(); }
   // Only the plain text goes in. Copying from Excel or Word also puts a picture of the cells on the clipboard: left out too.
   stop(e);                                          // the site never sees the real values

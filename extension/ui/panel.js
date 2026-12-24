@@ -139,7 +139,7 @@ body.classList.toggle("popup", !framed);
 if (framed) watch(); else body.classList.add("armed");
 const settings = await DM.settings.load();
 document.documentElement.classList.toggle("dark", !framed && matchMedia("(prefers-color-scheme: dark)").matches);
-$("settings").addEventListener("click", async (e) => { if (await real(e)) chrome.runtime.openOptionsPage(); });
+$("settings").addEventListener("click", async (e) => { if (await real(e)) chrome.tabs ? chrome.runtime.openOptionsPage() : chrome.runtime.sendMessage({ type: "options" }); });
 $("close").addEventListener("click", (e) => { if (e.isTrusted) send({ type: "close" }); });
 addEventListener("keydown", (e) => { if (e.key === "Escape") send({ type: "close" }); });
 $("power").addEventListener("change", async (e) => {
@@ -150,12 +150,18 @@ $("power").addEventListener("change", async (e) => {
   await DM.settings.save(s);
 });
 
-const own = await chrome.tabs.getCurrent();   // the tab this page is in; none for the toolbar window
-if (!framed && own) return elsewhere();        // a site opened this page as a tab: there it could be put under a second click
-const tab = framed ? own : (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
-if (tab?.id === undefined) return elsewhere();
 // The guard hands each frame it opens a ticket, good for one connection: a copy of this frame opened by the page gets nothing.
-port = chrome.tabs.connect(tab.id, { name: framed ? `frame:${location.hash.slice(1)}` : "toolbar", frameId: 0 });
+const ticket = `frame:${location.hash.slice(1)}`;
+if (framed && !chrome.tabs) {   // Firefox: a page of ours in a website's frame may only talk to our own worker, which passes everything on
+  port = chrome.runtime.connect({ name: ticket });
+  setInterval(() => send({ type: "stay" }), 10000);   // a worker that hears nothing is put to sleep, and the line with it
+} else {
+  const own = await chrome.tabs.getCurrent();   // the tab this page is in; none for the toolbar window
+  if (!framed && own) return elsewhere();        // a site opened this page as a tab: there it could be put under a second click
+  const tab = framed ? own : (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
+  if (tab?.id === undefined) return elsewhere();
+  port = chrome.tabs.connect(tab.id, { name: framed ? ticket : "toolbar", frameId: 0 });
+}
 port.onMessage.addListener((m) => {
   if (m?.type === "view") {
     const shown = JSON.stringify([m.view, m.on, m.items, m.allowed, m.file]);

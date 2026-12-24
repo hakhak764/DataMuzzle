@@ -11,7 +11,7 @@ const DEFAULTS = Object.freeze({   // a bare city or country name is left alone:
 const STREET = /\d|(?:rue|avenue|av\.|boulevard|bd|street|st\.|road|villa|apt|apartment|building|tower|r[ée]sidence|cit[ée]|bloc|quartier|lotissement|immeuble|impasse|nahj)(?![a-z])|حي |شارع|نهج|عمارة|برج|طريق|فيلا|ڤيلا/i;
 // "Mr" stays: it says nothing about who the person is, the answer reads better with it, and "Mr Karim Haddad" and "Karim Haddad"
 // become the same tag.
-const TITLE = /^(?:(?:Mrs|Ms|Mr|Miss|Mme|Mlle|Dr|Prof|Eng|Monsieur|Madame|Mademoiselle|Sheikh)\.?|M\.|السيدة|السيد|الآنسة|الأستاذة|الأستاذ|الدكتورة|الدكتور|المهندسة|المهندس|الشيخة|الشيخ|الحاجة|الحاج)\s+(?=\S{2})/;
+const TITLE = /^(?:(?:Mrs|Ms|Mr|Miss|Mme|Mlle|Dr|MRS|MS|MR|MISS|MME|MLLE|DR|Prof|Eng|Monsieur|Madame|Mademoiselle|Sheikh)\.?|M\.|السيدة|السيد|الآنسة|الأستاذة|الأستاذ|الدكتورة|الدكتور|المهندسة|المهندس|الشيخة|الشيخ|الحاجة|الحاج)\s+(?=\S{2})/;
 const untitled = (e) => { const n = e.type === "PER" ? e.value.match(TITLE)?.[0].length ?? 0 : 0; return n ? { ...e, start: e.start + n, value: e.value.slice(n) } : e; };
 const YEARS = /^(?:19|20)\d\d\s*[-–/]\s*(?:19|20)\d\d$/;
 
@@ -24,7 +24,7 @@ function categoryOf(e) {
 function wanted(text, e, settings) {
   const cat = categoryOf(e);
   if (!cat || !(settings.categories?.[cat] ?? DEFAULTS[cat])) return false;
-  if (e.type === "EMAIL" && /^(?:git|hg|svn)@/.test(e.value)) return false;   // git clone git@host:path
+  if (e.type === "EMAIL" && /^(?:git|hg|svn)@|@\d+(?:\.\d+){1,2}$/.test(e.value)) return false;   // git clone git@host:path, rimraf@3.0.2
   if (e.type === "PHONE" && YEARS.test(e.value)) return false;           // "2019-2024"
   // "token = getToken()" in pasted code, or a plain word: hidden only when named.js or the title of a column says that it is a password
   if (e.type === "SECRET" && !e.sure && !findTags(e.value, true).length && DM.codeLikeSecret(text, { ...e, value: e.value.slice(0, 200).replace(/[)\]},;]+$/, "") })) return false;
@@ -34,6 +34,13 @@ function wanted(text, e, settings) {
 /** The first place in a sorted list whose `end` is after `at`. */
 function firstAfter(list, at) { let a = 0, b = list.length; while (a < b) { const m = (a + b) >> 1; if (list[m].end <= at) a = m + 1; else b = m; } return a; }
 
+/** The text with something as long in the place of each tag, whose words are no title of a column and no name of a value: a sign, or figures, which look like the value they are in a table. */
+function without(text, tags, filler) {
+  if (!tags.length) return text;
+  let out = "", at = 0;
+  for (const t of tags) if (t.start >= at) { out += text.slice(at, t.start) + filler.repeat(t.end - t.start); at = t.end; }
+  return out + text.slice(at);
+}
 /** A finding without the tags in it, which are never hidden again. What stands next to one still counts: "password: [SECRET_ZZZ1]hunter2X9". */
 function around(tags, e) {
   let i = firstAfter(tags, e.start), from = e.start;
@@ -66,71 +73,74 @@ function join(list, text) {
  * through. known: an index of values hidden before. ready: findings made earlier, when the text was read in slices (see scanLong).
  */
 function pieces(text, { settings = {}, tags = [], allowed = new Set(), known = null, tables = true, ready = null } = {}) {
-  const shown = [...allowed], again = new DM.reading.Again();
-  const keep = (list) => list.filter((e) => wanted(text, e, settings)).map(untitled).flatMap((e) => around(tags, e)).filter((e) => !shown.some((v) => v.includes(e.value)));
-  const found = ready ?? DM.reading.findings(text, settings.terms);
+  const shown = [...allowed], again = new DM.reading.Again(), plain = without(text, tags, "\u25a1");
+  const own = (list) => (tags.length ? list.map((e) => ({ ...e, value: text.slice(e.start, e.end) })) : list);
+  const keep = (list) => list.filter((e) => wanted(plain, e, settings)).map(untitled).flatMap((e) => around(tags, e)).filter((e) => !shown.some((v) => v.includes(e.value)));
+  const found = ready ?? own(DM.reading.findings(plain, settings.terms));
   let out = ready ?? keep(found);
-  if (tables) out = out.concat(keep(DM.reading.inTables(text, found)));   // the title says what it is: no second thoughts about code
+  if (tables) out = out.concat(keep(own(DM.reading.inTables(without(text, tags, "7"), found))));   // the title says what it is: no second thoughts about code
   for (const e of out) again.add(e.type, e.value);
   for (const index of [again, known]) if (index) out = out.concat(keep([...index.in(text)].map((e) => ({ ...e, sure: true }))));
   return join(out, text);
 }
 const detect = (text, settings = {}) => pieces(text, { settings });
 
-// The detector reads the real values, so which lines it reacts to says something about them. A page could write "7[PHONE_KQT1]3" and
-// the like nine hundred times and ask with a single press of Enter. Nobody else writes that: past this many, the tags stay shut.
-const TOUCHED = 12;
 /**
- * Compare the box with what it should hold.
- * The detector always reads the text with the real values put back, because a name is often recognised by what stands next to
- * it; judging half-hidden text would let the other half through.
+ * "[NAME_KQT1] Haddad", typed after "Karim" was hidden: is what stands beside the tag of a name the rest of it? The detector is asked
+ * about someone else's name in its place, never about the hidden one: which words it takes says something about what it reads, and a
+ * page can try a thousand words beside a tag. All this gives away is the alphabet of the name, and whether it is one word.
+ */
+const BESIDE = [/(?:[\p{L}'’\-]{2,30}[ \u00a0]){1,2}$/u, /^(?:[ \u00a0][\p{L}'’\-]{2,30}){1,2}/u];
+function grown(box, tag, value) {
+  const [before, after] = [BESIDE[0].exec(box.slice(Math.max(0, tag.start - 62), tag.start))?.[0] ?? "", BESIDE[1].exec(box.slice(tag.end, tag.end + 62))?.[0] ?? ""];
+  if (!before && !after) return null;
+  const full = /\S\s+\S/.test(value) && !/^.(?:بن|ابن|بنت|ben|bin|ibn|bint|de|van|von) /iu.test(after), name = /\p{Script=Arabic}/u.test(value) ? (full ? "كريم حداد" : "كريم") : full ? "Karim Haddad" : "Karim";
+  const from = before.length, to = from + name.length;
+  const whole = DM.reading.findings(before + name + after).map((e) => (e.type === "PER" ? untitled(e) : e)).find((e) => e.type === "PER" && e.start <= from && e.end >= to && (e.start < from || e.end > to));
+  return whole ? { type: "PER", start: tag.start - from + whole.start, end: tag.end + whole.end - to, sure: true } : null;
+}
+/**
+ * Compare the box with what it should hold. The detector reads the box as it stands, with the tags in it, and never what is behind them.
  *
  * items: everything hidden or about to be, in order: { tag, type, category, value, hidden, start, end } (offsets in `box`)
  * edits: the replacements still to make: { start, end, from, to }
+ * real: the text with the values of this page back in it. boxAt, realAt: a place in the box as a place in it, and back.
  * commit = false only looks: a value being typed gets no placeholder yet (tag and `to` stay null).
+ * strange = true: most of the text didn't come from the user's hands. It may be a list of guesses, so nothing shows that a value
+ * was hidden before: it is found only as any other would be, and gets a tag of its own.
  */
-function plan(box, vault, allowed = new Set(), settings = {}, commit = true) {
-  const known = vault.known(box, true);
-  if (known.length > TOUCHED && known.filter((t) => /(?:\p{L}|\p{Nd}[ .\-]?)$/u.test(box.slice(Math.max(0, t.start - 2), t.start)) || /^(?:\p{L}|[ .\-]?\p{Nd})/u.test(box.slice(t.end, t.end + 2))).length > TOUCHED) known.length = 0;
+function plan(box, vault, allowed = new Set(), settings = {}, commit = true, strange = false) {
   const spans = [];   // the box cut in pieces, with their place in the real text
   let real = "", at = 0;
-  for (const t of known) {
-    if (t.start > at) spans.push({ b0: at, b1: t.start, r0: real.length, r1: (real += box.slice(at, t.start)).length });
+  const add = (b0, b1, text, more) => { spans.push({ b0, b1, start: b0, end: b1, r0: real.length, r1: (real += text).length, ...more }); at = b1; };
+  for (const t of vault.known(box, true)) {
+    if (t.start > at) add(at, t.start, box.slice(at, t.start));
     const v = vault.byTag.get(t.tag);
-    spans.push({ b0: t.start, b1: t.end, r0: real.length, r1: (real += v.value).length, tag: t.tag, v });
-    at = t.end;
+    add(t.start, t.end, v.value, { tag: t.tag, v });
   }
-  if (at < box.length) spans.push({ b0: at, b1: box.length, r0: real.length, r1: (real += box.slice(at)).length });
+  if (at < box.length) add(at, box.length, box.slice(at));
+  const mine = spans.filter((s) => s.tag);   // a tag of another page load, or one broken while editing, is not ours to fill in
+  const realAt = (b, isEnd = true) => { const s = spans.find((x) => (isEnd ? b <= x.b1 : b < x.b1)); return !s ? real.length : s.tag ? (b === s.b0 ? s.r0 : s.r1) : s.r0 + (b - s.b0); };
 
-  // a tag still in the text comes from another page load, or was broken while editing: not ours to fill in, nothing to hide
-  const mine = spans.filter((s) => s.tag).map((s) => ({ ...s, start: s.r0, end: s.r1, span: s }));
-  // findings, widened to whole placeholders of ours, joined where they now overlap
-  const found = join(pieces(real, { settings, tags: findTags(real), allowed, known: settings.repeats === false ? null : vault.repeats?.(), tables: settings.tables !== false }).map((e) => {
-    let { start, end } = e;
-    for (let i = firstAfter(mine, e.start); mine[i]?.start < e.end; i++) { start = Math.min(start, mine[i].start); end = Math.max(end, mine[i].end); }
-    return { ...e, start, end };
-  }), real);
+  let found = pieces(box, { settings, tags: findTags(box), allowed, known: strange || settings.repeats === false ? null : vault.repeats?.(), tables: settings.tables !== false });
+  const longer = settings.categories?.name === false ? [] : mine.filter((s) => s.v.type === "PER").map((s) => grown(box, s, s.v.value)).filter(Boolean);
+  if (longer.length) found = join(found.concat(longer.map((e) => ({ ...e, value: box.slice(e.start, e.end) }))), box);
 
-  const placed = spans.map((s) => ({ ...s, start: s.r0, end: s.r1 }));
-  const toBox = (r, isEnd) => { const s = placed[firstAfter(placed, isEnd ? r - 1 : r)]; return s.tag ? (isEnd ? s.b1 : s.b0) : s.b0 + (r - s.r0); };
-  const items = [], edits = [], covered = new Set();
+  const items = [], edits = [], covered = new Set(), fresh = strange ? new Map() : null;
   for (const f of found) {
-    let whole = null;
-    for (let i = firstAfter(mine, f.start); mine[i]?.start < f.end; i++) { covered.add(mine[i].span); if (mine[i].start === f.start && mine[i].end === f.end) whole = mine[i]; }
-    if (whole) { items.push({ tag: whole.tag, type: whole.v.type, value: whole.v.value, hidden: true, start: whole.b0, end: whole.b1 }); continue; }
-    const value = real.slice(f.start, f.end), start = toBox(f.start, false), end = toBox(f.end, true);
-    const tag = commit ? vault.tagFor(f.type, value) : null;
-    if (commit) for (const p of f.parts ?? []) vault.repeats().add(p.type, p.value);   // "BK445566" inside a longer find comes back alone
+    for (let i = firstAfter(mine, f.start); mine[i]?.start < f.end; i++) covered.add(mine[i]);
+    const { start, end } = f, from = box.slice(start, end), value = real.slice(realAt(start, false), realAt(end));
+    const tag = commit ? vault.tagFor(f.type, value, fresh) : null;
+    if (commit && value === from) for (const p of f.parts ?? []) vault.repeats().add(p.type, p.value);   // "BK445566" inside a longer find comes back alone
     items.push({ tag, type: f.type, value, hidden: false, start, end });
-    edits.push({ start, end, from: box.slice(start, end), to: tag });
+    edits.push({ start, end, from, to: tag });
   }
   // hidden by hand, or hidden earlier in a sentence that has changed since: stays hidden
   for (const s of spans) if (s.tag && !covered.has(s)) items.push({ tag: s.tag, type: s.v.type, value: s.v.value, hidden: true, start: s.b0, end: s.b1 });
   items.sort((a, b) => a.start - b.start);
   for (const i of items) i.category = categoryOf(i);
-  /** The place in the box that stands for a place in the real text, and back: to keep the caret where it was. */
+  /** The place in the box that stands for a place in the real text: with realAt, it keeps the caret where it was. */
   const boxAt = (r) => { const s = spans.find((x) => r <= x.r1); return !s ? box.length : s.tag ? (r === s.r0 ? s.b0 : s.b1) : s.b0 + (r - s.r0); };
-  const realAt = (b) => { const s = spans.find((x) => b <= x.b1); return !s ? real.length : s.tag ? (b === s.b0 ? s.r0 : s.r1) : s.r0 + (b - s.b0); };
   return { items, edits, real, boxAt, realAt };
 }
 
