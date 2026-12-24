@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Files. A text file is read here, on the device, before the site gets it; if it holds private values the user chooses between
 // a masked copy, the file as it is, and no upload. Excel, Word and PDF files go through content/documents.js first; one that can't be
-// read is held until the user has decided. Pictures, sound and the rest pass, and the user is told they were not checked.
+// read is held until the user has decided, and so is a file of any other kind, or without a kind: "releve.pdf (1)", "mail.msg". Only
+// pictures, sound and film pass, and the user is told they were not checked.
 "use strict";
 (() => {
 const DM = globalThis.DataMuzzle ??= {};
@@ -9,17 +10,18 @@ const TEXT_NAME = /\.(?:txt|csv|tsv|json|jsonl|xml|ya?ml|md|log|ini|cfg|conf|tom
 const EXCEL = /\.(?:csv|tsv|txt)$/i;   // masked copies are UTF-8; Excel needs a mark at the start to read it as such
 const MAX = 1_000_000;
 const isText = (f) => /^text\/|json|xml|yaml|javascript/.test(f.type) || TEXT_NAME.test(f.name);
-const readable = (f) => isText(f) || DM.documents.isDocument(f);
+const MEDIA = /\.(?:png|jpe?g|jfif|gif|webp|avif|hei[cf]|bmp|tiff?|ico|mp3|wav|m4a|ogg|oga|opus|flac|aac|wma|amr|mp4|m4v|mov|webm|avi|mkv|mpe?g|3gp)$/i;
+const readable = (f) => isText(f) || DM.documents.isDocument(f) || !(/^(?:image|audio|video)\//.test(f.type) || MEDIA.test(f.name));
 
 // Text only by name: RTF, and mails or old address cards whose letters are written in codes. Looking for names in that finds nothing.
 const CODED = /^\s*\{\\rtf|^content-transfer-encoding:\s*(?:base64|quoted-printable)|=\?[\w-]+\?[bq]\?|;encoding=quoted-printable[;:]/im;
-/** The text of a file, in the encodings Excel and older programs write, or null when it is not text that can be read. */
-function decode(buffer) {
+/** The text of a file, in the encodings Excel and older programs write, or null when it is not text that can be read. sure: does its name say that it is text? */
+function decode(buffer, sure = true) {
   const b = new Uint8Array(buffer), bom = b[0] === 0xff && b[1] === 0xfe ? "utf-16le" : b[0] === 0xfe && b[1] === 0xff ? "utf-16be" : null;
   let text;
   try { text = new TextDecoder(bom ?? "utf-8", { fatal: true }).decode(b); }
-  catch { if (bom) return null; text = new TextDecoder("windows-1256").decode(b); }   // Arabic; its French letters are those of windows-1252
-  return text.includes("\0") || CODED.test(text) ? null : text;
+  catch { if (bom || !sure) return null; text = new TextDecoder("windows-1256").decode(b); }   // Arabic; its French letters are those of windows-1252
+  return (sure ? /\0/ : /[\0-\x08\x0e-\x1f]/).test(text) || CODED.test(text) ? null : text;
 }
 
 class Files {
@@ -68,10 +70,10 @@ class Files {
 
   /** The file the site gets in the place of this one: a masked copy, the file itself, or null for none. */
   async pass(f) {
-    if (!isText(f) || DM.documents.isDocument(f) || f.size > MAX || DM.documents.looksLikeOne(new Uint8Array(await f.slice(0, 1024).arrayBuffer()))) return this.passDocument(f);
+    if (DM.documents.isDocument(f) || f.size > MAX || DM.documents.looksLikeOne(new Uint8Array(await f.slice(0, 1024).arrayBuffer()))) return this.passDocument(f);
     let found = null, text = null;
-    try { text = decode(await f.arrayBuffer()); if (text !== null) found = await this.check(text); } catch { found = null; }
-    if (!found) return this.unsure(f, "damaged");
+    try { text = decode(await f.arrayBuffer(), isText(f)); if (text !== null) found = await this.check(text); } catch { found = null; }
+    if (!found) return this.unsure(f, isText(f) ? "damaged" : "format");
     const name = this.checkName(f.name), items = [...name.items, ...found.items];
     const choice = items.length ? await this.ask(f, { items }) : "asIs";
     if (choice !== "masked") return choice === "asIs" ? f : null;

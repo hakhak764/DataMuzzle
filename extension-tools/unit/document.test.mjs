@@ -75,6 +75,43 @@ test("titles and layouts of real offices", async () => {
   doc.groups.push([[doc.cells.push("ILIC Zdravko") - 1]]);
   assert.match((await hide(doc)).split("\n\n")[1], /^\[NAME_KQT\d\]$/);
 });
+const gone = async (sheet, ...values) => { const got = await hide(typeof sheet === "string" ? table(sheet) : sheet); for (const v of values) assert.ok(!got.includes(v), `${v} in\n${got}`); return got; };
+/** Paragraphs and tables one after the other, as in a Word file. */
+const parts = (...list) => { const doc = { cells: [], numbers: [], groups: [] }; for (const t of list) { const one = table(t), from = doc.cells.length; doc.cells.push(...one.cells); doc.numbers.push(...one.numbers.map((i) => i + from)); for (const r of t.includes("|") ? [one.groups[0]] : [one.groups[0].map((r) => [r[0]])]) doc.groups.push(r.map((x) => x.map((i) => (i < 0 ? -1 : i + from)))); } return doc; };
+test("a label with its value in one cell is no title", async () => {
+  await gone(parts("Mot de passe : tournesol\nCode accès impots : lilas\nRéponse secrète : Médor\nSalma Gharbi, née à Sfax"), "tournesol", "lilas", "Médor", "Gharbi");
+  await gone("CIN de Mehdi Trabelsi|vu\nRIB Mehdi Trabelsi|vu", "Trabelsi");
+});
+test("names and passwords that look like titles", async () => {
+  await gone("Nom complet|Fonction|Salaire\nOmar Rib|Agent|1100\nميلاد الحداد|Agent|1200\nSalma Avril|Agent|1300", "Omar", "ميلاد", "Avril");
+  await gone("Service|Login|Mot de passe\nBanque|dir|Compte CCP\nSage|rh|tournesol", "CCP", "tournesol");
+});
+test("titles: over sub-titles, over an empty row, on three lines, among other words, twice", async () => {
+  const merged = { cells: ["Client", "Codes d'accès", "CNSS", "Impôts", "Café du Port", "lilas", "tulipe"], numbers: [], groups: [[[0, 1, -1], [-1, 2, 3], [4, 5, 6]]], views: { 0: [[0, 1, 1], [-1, 2, 3], [4, 5, 6]] } };
+  assert.match(await gone(merged, "lilas", "tulipe"), /CNSS\|Impôts/);
+  await gone("Client|Mot de passe|Mot de passe\n|CNSS|RIB en ligne\nCafé du Port|tournesol|girafe", "tournesol", "girafe");
+  await gone("Service|Login|Mot de passe\n||\nCNSS|compta|tournesol\nBIAT|dir|girafe\n||\nSage|rh|lilas", "tournesol", "girafe", "lilas");
+  await gone("|N° Sécurité|\nNom et prénom||Net à payer\n|sociale|\nZribi Nabiha|2 74 06 38 544|1785.7\n|021 17|\nHammami Zoubeir|1 85 03 75 123|2243.98\n|456 91|", "2 74", "021 17", "1 85", "456 91");
+  const got = await gone("N° ordre|Nature identifiant|Identifiant du bénéficiaire|Nom et prénom du bénéficiaire|Emploi occupé|Revenu imposable|Net servi\n1|CIN|08452196|CHAABANE Slim|Agent|17409|15232.875\n2|CIN|07123455|KEFI Rim|Agent|13440|11760", "CHAABANE", "Slim", "KEFI", "08452196");
+  assert.match(got, /17409\|15232\.875/);
+});
+test("a heading above a table, a table cut in two, the tab of a sheet", async () => {
+  await gone("Mots de passe|\nCNSS|tournesol\nImpôts|girafe", "tournesol", "girafe");
+  await gone(parts("Mots de passe", "CNSS|compta|tournesol\nSage|rh|girafe"), "tournesol", "girafe");
+  await gone(parts("Service|Login|Mot de passe\nCNSS|compta|lilas", "suite", "BIAT|dir|girafe\nSTB|paie|tulipe"), "lilas", "girafe", "tulipe");
+  await gone(parts("DUBOIS", "Salarié|Net\nDUBOIS Claire|1659.7"), "DUBOIS", "Claire");
+});
+test("phones with commas, a value on a second line, a cell under two titles, and the name of a field in a form", async () => {
+  await gone("Client|Tél\nCafé du Port|98,452,117\nHôtel|98452.117", "98,452,117", "98452.117");
+  await gone("Nom et prénom|IBAN|Courriel\nZribi Nabiha|FR76 1027 8021 6000|n.zribi@exem\n|0204 5678 943|ple.fr", "0204", "ple.fr");
+  const wide = { cells: ["Salarié", "N° SS", "Contrat", "Zribi Nab", "2 90 05 69 CDI"], numbers: [], groups: [[[0, 1, 2], [3, 4, -1]]], views: { 0: [[0, 1, 2], [3, 4, 4]] } };
+  await gone(wide, "Zribi", "90 05");
+  await gone({ cells: ["lilas"], numbers: [], groups: [[[0]]], labels: [["txtMotDePasse", 0]] }, "lilas");
+});
+test("titles that say nothing private stay, and so does what stands under them", async () => {
+  const t = "Poste|Nationalité|BIC|Date d'embauche|Solde N-1\nAgent|tunisienne|CMCIFR2A|01/09/2019|1250";
+  assert.equal(await hide(table(t)), t);
+});
 test("fits: what can stand under a title such as CIN", () => {
   for (const [type, value, number, want] of [["NATID", "08452196", false, true], ["NATID", "8452196", true, true], ["NATID", "169.9", true, false], ["NATID", "1700", true, false], ["NATID", "en cours", false, false], ["NATID", "BK445566", false, true],
     ["NATID", "1 850,500 DT", false, false], ["CARD", "123", false, true], ["PHONE", "98 452 117", false, true], ["PHONE", "71.234.567", false, true], ["PER", "12", false, false], ["PER", "Total", false, false], ["SECRET", "abc", false, true], ["TAXID", "1234567A/A/M/000", false, true]])

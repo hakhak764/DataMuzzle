@@ -6,8 +6,15 @@
 (() => {
 const DM = globalThis.DataMuzzle;
 const { Refused, pack, wrapper, escape, XML, all, kids, kid, attr, isOn } = DM.office;
-// Symbols from Word's own picture fonts that carry a meaning: boxes and ticks. The rest are bullets and ornaments.
-const SYMBOLS = { f0fe: "☑", f053: "☑", f0fd: "☒", f054: "☒", f0a8: "☐", f06f: "☐", f0a3: "☐", f071: "☐", f0fc: "✓", f050: "✓", f0fb: "✗", f04f: "✗" };
+// Signs from fonts of their own: boxes and ticks, and in "Symbol" the signs of a formula, where the same number means another one.
+const row = (from, signs) => Object.fromEntries([...signs].map((c, n) => [from + n, c]));
+const SYMBOLS = {
+  symbol: { ...row(0x20, " !∀#∃%&∋()∗+,−./0123456789:;<=>?≅ΑΒΧΔΕΦΓΗΙϑΚΛΜΝΟΠΘΡΣΤΥςΩΞΨΖ[∴]⊥_"), ...row(0x61, "αβχδεφγηιϕκλμνοπθρστυϖωξψζ{|}∼"), ...row(0xa0, "€ϒ′≤⁄∞ƒ♣♦♥♠↔←↑→↓°±″≥×∝∂•÷≠≡≈…"), 0xc6: "∅", 0xce: "∈", 0xd0: "∠", 0xd2: "®", 0xd3: "©", 0xd4: "™", 0xd5: "∏", 0xd6: "√", 0xd8: "¬", 0xde: "⇒", 0xe5: "∑", 0xf2: "∫" },
+  wingdings: { 0x6f: "☐", 0x71: "☐", 0xa8: "☐", 0xfb: "✗", 0xfc: "✓", 0xfd: "☒", 0xfe: "☑", 0xdf: "←", 0xe0: "→", 0xf0: "→" },
+  "wingdings 2": { 0x4f: "✗", 0x50: "✓", 0x51: "☒", 0x52: "☑", 0x53: "☒", 0x54: "☒", 0xa3: "☐" },
+};
+/** A bullet for the ornaments; \ufffd where a sign of "Symbol", which can be part of a number, is not known. */
+const symbol = (font, code) => { const f = (font ?? "").trim().toLowerCase(); return SYMBOLS[f]?.[code & 0xff] ?? (f === "symbol" ? "\ufffd" : "•"); };
 const SKIP = new Set(["pPr", "rPr", "tblPr", "trPr", "tcPr", "tblGrid", "sectPr", "sdtPr", "sdtEndPr", "instrText", "proofErr", "rt"]);
 const DELETED = new Set(["del", "moveFrom"]), MARKS = { tab: "\t", br: "\n", cr: "\n", noBreakHyphen: "-", ptab: "\t" };
 
@@ -75,7 +82,7 @@ async function read(zip, main, body, doc, author) {
       else if (DELETED.has(name)) all(n, "delText").concat(all(n, "t")).some((t) => t.textContent.trim()) && doc.leave("deleted");
       else if (name === "txbxContent") later.push(n);
       else if (name === "textpath") { if (attr(n, "string")) out.push(attr(n, "string")); }
-      else if (name === "sym") away || out.push(SYMBOLS[(attr(n, "char") ?? "").toLowerCase()] ?? "");
+      else if (name === "sym") away || out.push(symbol(attr(n, "font"), parseInt(attr(n, "char") ?? "", 16)));
       else if (name === "checkBox") away || out.push(isOn(kid(n, "checked") ?? kid(n, "default")) ? "☒" : "☐");
       else if (name === "ddList") { const list = kids(n, "listEntry"), pick = list[Number(attr(kid(n, "result") ?? kid(n, "default"), "val") ?? 0)]; if (pick && !away) out.push(attr(pick, "val") ?? ""); }
       else if (name === "f" && kid(n, "num") && kid(n, "den")) { words(kid(n, "num"), later, out, away); if (!away) out.push("/"); words(kid(n, "den"), later, out, away); }   // a fraction in an equation
@@ -83,6 +90,7 @@ async function read(zip, main, body, doc, author) {
       else if (name === "r") {
         const from = out.length, props = kid(n, "rPr");
         words(n, later, out, away || hidden(props));
+        for (let k = from; k < out.length; k++) if (/[\uf020-\uf0ff]/.test(out[k])) out[k] = out[k].replace(/[\uf020-\uf0ff]/g, (c) => symbol(attr(kid(props, "rFonts"), "ascii"), c.charCodeAt(0)));
         if (/^su[pb]/.test(attr(kid(props, "vertAlign"), "val") ?? "") && /\p{Nd}$/u.test(out[from - 1] ?? "") && /^\p{Nd}/u.test(out[from] ?? "")) out[from] = ` ${out[from]}`;   // 1 850,500 with a raised 1 is not 1 850,5001
       }
       else if (!SKIP.has(name)) words(n, later, out, away);
@@ -90,8 +98,11 @@ async function read(zip, main, body, doc, author) {
     depth--;
     return out;
   }
-  /** The text of a paragraph, and the number Word shows in front of it. */
-  function paragraph(p, later) { const props = kid(p, "pPr"), mark = listOf(props); return [words(p, later, [], hidden(props)).join(""), mark && `${mark} `]; }
+  /** The text of a paragraph, and the number Word shows in front of it. A number that holds words, "Mot de passe 1 :", is text like any other. */
+  function paragraph(p, later) {
+    const props = kid(p, "pPr"), mark = listOf(props), text = words(p, later, [], hidden(props)).join("");
+    return /\p{L}{2}|\p{Nd}{4}/u.test(mark) ? [`${mark} ${text}`, ""] : [text, mark && `${mark} `];
+  }
 
   function blocks(node) {
     if (++depth > 200) throw new Refused("damaged");
