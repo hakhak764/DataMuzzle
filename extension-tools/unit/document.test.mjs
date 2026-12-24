@@ -5,7 +5,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const EXT = join(dirname(fileURLToPath(import.meta.url)), "../../extension");
-for (const f of ["detector/runtime.js", "detector/detector.js", "detector/table-rules.js", "detector/tables.js", "core/placeholder.js", "core/vault.js", "core/named.js", "core/reading.js", "core/plan.js", "core/document.js"]) await import(join(EXT, f));
+for (const f of ["detector/runtime.js", "detector/detector.js", "detector/table-rules.js", "detector/tables.js", "core/placeholder.js", "core/vault.js", "core/named.js", "core/reading.js", "core/plan.js", "core/titles.js", "core/document.js"]) await import(join(EXT, f));
 const { Vault, document: { scan, fits } } = globalThis.DataMuzzle;
 
 /** "a|b\nc|" -> a document of one table. "\\n" in a cell is a line end. Bare numbers are number cells, as Excel stores them. */
@@ -75,6 +75,18 @@ test("titles and layouts of real offices", async () => {
   doc.groups.push([[doc.cells.push("ILIC Zdravko") - 1]]);
   assert.match((await hide(doc)).split("\n\n")[1], /^\[NAME_KQT\d\]$/);
 });
+test("titles of office files, in the many ways people write them", () => {
+  const { title } = globalThis.DataMuzzle.titles, kinds = {
+    SECRET: "Mot de passe|MDP|M.D.P|MdP|Mots de passe|Mot de passse|MOT DE PASSE|M O T   D E   P A S S E|mot_de_passe|MotDePasse|Mot de passe Sage 100|Mot de passe 2025|Mot de passe du salarié|Mot de passe (8 caractères minimum, dont 1 chiffre)|Login / MDP|Code PIN du titulaire|Codes d'accès|Clé WiFi|Identifiants de connexion|Password|كلمة السر|كلمة العبور|القن السري|رمز الدخول",
+    NATID: "CIN|C.I.N.|N°CIN|N° CIN du salarié|CIN du bénéficiaire|1. CIN|• CIN|\"CIN\"|[CIN]|CIN¹|CIN ?|CIN (8 chiffres, y compris le zéro du début)|Carte d'identité|PIÈCE D'IDENTITÉ|Numéro de la pièce d'identité (CIN, passeport ou carte de séjour)|N° CNSS|C.N.S.S|Mat. CNSS|N° Affilié|N° Sécurité Sociale|NIR|N° séc. soc.|N° de permis|Titre de séjour|بطاقة التعريف|ب.ت.و|رقم بطاقة التعريف الوطنية|رقم الانخراط|رَقم الانخراط|رقم الضمان الاجتماعي",
+    ACCOUNT: "RIB|R.I.B.|RIB du salarié|N° Cpte|N° de compte|Coordonnées bancaires|IBAN (27 caractères commençant par FR76 pour la France)|CCP|رقم الحساب|رقم التعريف البنكي|ر.ت.ب", TAXID: "Matricule fiscal|M.F.|SIRET du client|N° TVA|المعرف الجبائي",
+    DOB: "Date de naissance|Date de naissance du salarié|DATE DE NAISSANCE DE L'ASSURÉ|Date/lieu de naissance|D.D.N|Né(e) le|Né (e) le|Date naiss.|تاريخ الولادة|تاريخ و مكان الولادة", PHONE: "Tél|N° tél|Téléphone 1 du locataire|GSM|رقم الهاتف", LOC: "Adresse|Adr.|Adresse du salarié|Lieu de résidence|العنوان|مقر السكنى", EMAIL: "E-mail|Adresse e-mail du salarié|البريد الإلكتروني",
+    PER: "Nom et prénom|Nom & prénom|NOM PRENOM|Salarié|Salarié(e)|Titulaire du compte|Nom et prénom du salarié (en lettres capitales, comme sur la CIN)|Ayants droit|Nom de jeune fille|الاسم واللقب|الإسم و اللقب|اسم الأجير|المستفيد", "NATID+PER": "Nom / CIN", "?": "Nom|الاسم|Client",
+    "": "Date d'embauche|Nom du produit|Adresse IP|Compte général|Net à payer|Solde N-1|Salaire de base|Date de paiement|Lieu de naissance|Matricule|الأجر الصافي" };
+  for (const [kind, list] of Object.entries(kinds)) for (const s of list.split("|")) assert.equal(title(s)?.kind.split("+").sort().join("+"), kind, s);
+  for (const s of ["Omar Rib", "CIN de Mehdi Trabelsi", "RIB Mehdi Trabelsi", "Salma Avril", "MDP tournesol", "ميلاد الحداد"]) assert.ok(!title(s)?.sure, s);
+  for (const s of ["Mot de passe : tournesol", "12-mai-1985", "08452196", "Karim Haddad"]) assert.equal(title(s), null, s);
+});
 const gone = async (sheet, ...values) => { const got = await hide(typeof sheet === "string" ? table(sheet) : sheet); for (const v of values) assert.ok(!got.includes(v), `${v} in\n${got}`); return got; };
 /** Paragraphs and tables one after the other, as in a Word file. */
 const parts = (...list) => { const doc = { cells: [], numbers: [], groups: [] }; for (const t of list) { const one = table(t), from = doc.cells.length; doc.cells.push(...one.cells); doc.numbers.push(...one.numbers.map((i) => i + from)); for (const r of t.includes("|") ? [one.groups[0]] : [one.groups[0].map((r) => [r[0]])]) doc.groups.push(r.map((x) => x.map((i) => (i < 0 ? -1 : i + from)))); } return doc; };
@@ -100,6 +112,18 @@ test("a heading above a table, a table cut in two, the tab of a sheet", async ()
   await gone(parts("Mots de passe", "CNSS|compta|tournesol\nSage|rh|girafe"), "tournesol", "girafe");
   await gone(parts("Service|Login|Mot de passe\nCNSS|compta|lilas", "suite", "BIAT|dir|girafe\nSTB|paie|tulipe"), "lilas", "girafe", "tulipe");
   await gone(parts("DUBOIS", "Salarié|Net\nDUBOIS Claire|1659.7"), "DUBOIS", "Claire");
+});
+test("labels and values in one cell, one letter to a box, people side by side, and what was hidden once", async () => {
+  await gone("Nom : ZORVAN - Prénom : Milka|vu\nNom : ILIC Dragan CIN : 08452196 Né le : 12/05/1985|vu\nMot de passe provisoire à changer dès la première connexion au portail : tournesol|vu\nMDP girafe|vu\nMot de passe - lilas|vu", "ZORVAN", "Milka", "ILIC", "08452196", "1985", "tournesol", "girafe", "lilas");
+  await gone("N° CNSS\\n1234567-01|Mot de passe\\ntournesol|Net\\n1200", "1234567", "tournesol");
+  await gone("Nom|Z|O|R|V|A|N||\nCIN|0|8|4|5|2|1|9|6", "|Z|O|", "|0|8|");
+  await gone("Rubriques|ZORVAN Milka|KRASNIC Petar\nMatricule|101|102\nCIN|08452196|07123455\nNet|1200|900", "ZORVAN", "KRASNIC", "08452196");
+  await gone("Portail|Identifiant|Code\nCNSS|compta|tournesol", "tournesol");
+  await gone("Date de naissance du salarié|CIN du salarié|Mot de passe Office 365\n12/05/1985|8452196|girafe", "1985", "8452196", "girafe");
+  await gone("Salarié|Net\n1012 - ZORVAN Milka|1200\nKRASNIC Petar (CIN 7123455)|900", "ZORVAN", "KRASNIC", "7123455");
+  const got = await gone(parts("Salarié|CIN|Mot de passe\nZORVAN Milka|08452196|tournesol", "Fiche Zorvan", "Ne pas oublier tournesol pour la CNSS", "Virement 8 452 196"), "orvan", "tournesol", "8 452 196");
+  assert.match(got, /Fiche \[NAME/);
+  assert.equal(await hide(table("Compte|N° de compte|Libellé|Débit\n411|4110020|Ventes|120")), "Compte|N° de compte|Libellé|Débit\n411|4110020|Ventes|120");
 });
 test("phones with commas, a value on a second line, a cell under two titles, and the name of a field in a form", async () => {
   await gone("Client|Tél\nCafé du Port|98,452,117\nHôtel|98452.117", "98,452,117", "98452.117");

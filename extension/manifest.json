@@ -66,6 +66,7 @@
         "core/named.js",
         "core/reading.js",
         "core/plan.js",
+        "core/titles.js",
         "core/document.js",
         "content/sites.js",
         "ui/fox.js",
