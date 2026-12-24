@@ -60,6 +60,11 @@ def names(text):
     ("EL OUAFI SALAH EDDINE", "EL OUAFI SALAH EDDINE"),
     ("MED ALI BEN ROMDHANE", "MED ALI BEN ROMDHANE"),
     ("KAROUI SLIM", "KAROUI SLIM"),
+    ("CV Rim CHERNOUFI.pdf", "Rim CHERNOUFI"),
+    ("Contrat_MARZELLE_Julie.docx", "MARZELLE_Julie"),
+    ("ATTESTATION-TLILANI-HEDI.pdf", "TLILANI-HEDI"),
+    ("0208006012345678901234ZOUARBI KARIM      000001187220", "ZOUARBI KARIM"),
+    ("Équipe : Karim Zouarbi/Benoît Lagrandier", "Benoît Lagrandier"),
     ("AYARI ZINE EL ABIDINE", "AYARI ZINE EL ABIDINE"),
     ("ABDEL FATTAH MOUSTAFA", "ABDEL FATTAH MOUSTAFA"),
     ("ABDEL WADOUD KHENISSI", "ABDEL WADOUD KHENISSI"),
@@ -95,6 +100,9 @@ def test_the_whole_name_is_hidden(text, name):
 @pytest.mark.parametrize("text, first, second", [
     ("MZOUGHI;NADIA;1200", "MZOUGHI", "NADIA"),
     ("MZOUGHI, Nadia", "MZOUGHI", "Nadia"),
+    ("MM. DUVERNAC ET MARZELLE SONT CONVOQUES", "DUVERNAC", "MARZELLE"),
+    ("Mmes Trabzi et Jebnouni", "Trabzi", "Jebnouni"),
+    ("BELKADHIRA ép. HAMZOUI Nassima", "BELKADHIRA", "HAMZOUI Nassima"),
     ("0001MZOUGHI   HOUDA     1200", "MZOUGHI", "HOUDA"),
     ("PASSENGER NAME: TAZI/LOUBNA MRS", "TAZI", "LOUBNA"),
     ("ABOU JAOUDE (Rita)", "JAOUDE", "Rita"),
@@ -124,7 +132,7 @@ def test_both_parts_are_hidden(text, first, second):
     "EXPORT TO PDF", "SELECT NAME FROM USERS", "API KEY", "JSON SCHEMA", "name = MAX_SIZE", "NAME=PATH", "SAINT DENIS CEDEX", "CLINIQUE LES OLIVIERS", "HOTEL YASMINE HAMMAMET",
     "TUBE INOX 20 MM ACIER GALVANISE", "TAILLE M NOIR", "DR INVENTORY 5,000", "CADEAUX NOEL", "BLEU MARINE", "CPAM NANCY", "HASSI MESSAOUD", "BEYROUTH LIBAN",
     "SALARIE DETACHE", "Max Retries: 5", "DB_NAME=ORDERS", "Project name: ATLAS", "Nom : Banque Zitouna", "Nom\tVille\tAge", "NOM   PRENOM   SALAIRE", "SFAX;TUNIS;SOUSSE",
-    "JEAN SLIM HOMME 40", "POLO MARINE XL", "Eid Al-Fitr", "Basel III", "Claude Desktop", "Max Tokens", "MAX ALLOWED PACKET", "REGLEMENT STE EL AMEL", "FOIRE DE SIDI THABET", "Masjid Al Haram", "Nom :\nFonction :\nService :", "SITUATION FAMILIALE MARIE DEUX ENFANTS", "Situation : MARIE SANS ENFANT", "CONGE MOULOUD", "Rabi Al-Awwal", "Dhu Al-Hijjah", "POSE PIERRE NATURELLE", "MAITRE DE CONFERENCES EN GESTION", "Nom\tRôle", "Recycle Bin Folder", "Linux Mint Cinnamon", "DEGLET NOUR", "MABROUK A TOUTE L'EQUIPE",
+    "JEAN SLIM HOMME 40", "POLO MARINE XL", "Eid Al-Fitr", "Basel III", "Claude Desktop", "Max Tokens", "MAX ALLOWED PACKET", "REGLEMENT STE EL AMEL", "FOIRE DE SIDI THABET", "Masjid Al Haram", "Nom :\nFonction :\nService :", "SITUATION FAMILIALE MARIE DEUX ENFANTS", "Situation : MARIE SANS ENFANT", "CONGE MOULOUD", "Rabi Al-Awwal", "Dhu Al-Hijjah", "POSE PIERRE NATURELLE", "MUR PIERRE CALCAIRE FACADE SUD", "JEAN BOOTCUT BRUT T40", "PEINTURE COULEUR CLAIRE SATINEE 15L", "JANTE ALU RIM 16 POUCES", "src/adam_optimizer_v2.txt", "Bilan_Societe_2026.xlsx", "SALARIEE NEE LE", "MAITRE DE CONFERENCES EN GESTION", "Nom\tRôle", "Recycle Bin Folder", "Linux Mint Cinnamon", "DEGLET NOUR", "MABROUK A TOUTE L'EQUIPE",
     "MAITRE D'APPRENTISSAGE", "Selon Al-Jazeera", "Époux : DECEDE", "S.A.R.L. M.B.C.", "MONSIEUR LE RECEVEUR DES FINANCES", "MONSIEUR LE MAIRE", "M. LE PROCUREUR", "JORDAN KUWAIT BANK", "NAME=GATEWAY", "MAITRE D'OUVRAGE DELEGUE", "Full Name: Required", "Prénom : Facultatif", "madame la présidente", "Madame, Monsieur,", "Christian et Chrétien", "Al-Qaeda", "Merci, Bonjour", "Salut !", "numéro de compte bancaire", "adresse de livraison client",
 ])
 def test_ordinary_words_stay(text):
@@ -144,3 +152,7 @@ def test_stays_fast(text):
     start = time.perf_counter()
     find_latin_names(text)
     assert time.perf_counter() - start < 2
+
+
+def test_a_name_whose_first_word_went_with_a_number():
+    assert "KARIM" not in redact(":50K:/TN5908006012345678901234\nZOUARBI KARIM\nNABEUL")[0]
