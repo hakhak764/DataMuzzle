@@ -153,6 +153,37 @@ test("the site before the password, codes beside a login, and values that are wo
   await gone(parts("La société est représentée par ZORVAN Milka, gérante."), "ZORVAN");
   await gone("Bénéficiaire|N° compte bénéficiaire|Libellé|Montant\nZORVAN Milka|14043123456789012|Salaire|1200", "ZORVAN", "14043123456789012");
 });
+test("payroll by department: lines of titles, sums, dashes and empty rows do not end what stands above them", async () => {
+  const people = (...lines) => `Matricule|Nom et prénom|CIN|Net\n${lines[0]}101|ZORVAN Milka|8452196|1200.5\n${lines[1]}102|KRASNIC Petar|7123455|900\n103|ILIC Dragan|6332211|850`, all = ["ZORVAN", "KRASNIC", "ILIC", "8452196", "7123455", "6332211"];
+  for (const line of ["Service|Direction||", "Service :|Direction||", "Mois|Décembre||", "Banque|Agence||", "Service|Paie|Mois|Novembre", "القسم|الإدارة||", "Service production|||"]) {
+    for (const [a, b] of [[line, line], [`|||\n${line}`, `|||\n${line}`], [`|||\n${line}`, `Total|||2100\n|||\n${line}`]]) await gone(people(`${a}\n`, `${b}\n`), ...all);
+  }
+  await gone("Site|Service|Login|MDP\nCNSS|Paie|compta|tournesol\nBanque|Direction|direction|-\nTEJ|compta|dir|girafe", "tournesol", "girafe");
+  await gone("Banque|Agence|Devise|RIB\nSTB|Sfax|TND|'10006035183598478801\nBanque|Siège|TND|néant\nBIAT|Tunis|TND|'14043123456789012345".replaceAll("'", ""), "10006035183598478801", "14043123456789012345");
+  await gone("Nom et prénom|Signature\n|\nZORVAN Milka|\nKRASNIC Petar|\n|\nILIC Dragan|\nDUPRAZ Jovana|", "ZORVAN", "KRASNIC", "ILIC", "DUPRAZ");
+  const kept = await hide(table(people("Service|Direction||\n", "Service|Production||\n")));
+  for (const word of ["Service|Direction", "Service|Production", "1200.5"]) assert.ok(kept.includes(word), kept);
+});
+test("forms with two labels in a row", async () => {
+  await gone("Mot de passe :|tournesol|Service :|Paie", "tournesol");
+  await gone("Nom et prénom :|ZORVAN Milka|Mode de paiement :|Virement", "ZORVAN");
+  await gone("الاسم واللقب :|زورفان ميلكا|القسم :|الإدارة", "زورفان");
+  await gone("Gérant|ZORVAN Milka|Banque|Poste\nFonction|Comptable|Mode de paiement|Virement", "ZORVAN");
+  await gone("Fonction|Comptable\nGérant|ZORVAN Milka", "ZORVAN");
+  for (const row of ["Identifiant|compta|Code|tournesol", "Login CNSS|compta|Code CNSS|tournesol", "ID CNSS|compta|Code CNSS|tournesol", "المستخدم|compta|الرمز|tournesol"]) await gone(row, "tournesol");
+  await gone("Rédigé par|ZORVAN Milka\nContrôlé par|KRASNIC Petar\nComptable|ILIC Dragan\nVersé à|DUPRAZ Jovana", "ZORVAN", "KRASNIC", "ILIC", "DUPRAZ");
+});
+test("the figures and names of an account book stay", async () => {
+  const stays = async (doc, ...words) => { const got = await hide(typeof doc === "string" ? table(doc) : doc); for (const w of words) assert.ok(got.includes(w), `${w} not in\n${got}`); };
+  await stays("Charge|Montant\nTéléphone|145,300\nTVA|118750\nCNSS|212500\nMP|75000", "145,300", "118750", "212500", "75000");
+  await stays("N° de compte|Désignation|Montant\n411100|Clients ordinaires|1250.5\n401100|Fournisseurs|850", "411100", "Clients ordinaires", "401100");
+  await stays("Compte|Nom|Débit|Crédit|Solde\n411100|Clients ordinaires|1250.5|900|350.5", "Clients ordinaires", "411100");
+  await stays("Type de pièce|N° pièce|Libellé|Débit\nFacture|1026001|Vente|1200", "1026001");
+  await stays("ID|Code famille|Désignation\n1|vis|Vis à bois", "|vis|");
+  await stays(parts("Clés de répartition", "Service Paie|surface\nService Ventes|effectif"), "surface", "effectif");
+  await stays({ ...parts("Nom|RIB|Net\nZORVAN Milka|10006035183598478801|1200", "Loyer bureau|Hammamet|1200"), kind: "sheet" }, "Loyer bureau", "Hammamet");
+  await stays(parts("Bénéficiaire|Montant\nTUNISIE Telecom|100", "Banque de Tunisie", "Travaux en Tunisie"), "Banque de Tunisie", "Travaux en Tunisie");
+});
 test("a file made to be slow is stopped in time", async () => {
   const start = performance.now(), row = Array.from({ length: 3000 }, (_, i) => i);
   await scan({ cells: ["Nom", "RIB", "x", "111 ".repeat(75_000)], numbers: [], groups: [[[0, 1], [2, 3]]] }, new Vault("KQT"), new Set(), {}, async () => {});

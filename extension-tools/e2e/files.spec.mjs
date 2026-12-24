@@ -148,6 +148,19 @@ test("a file whose name says nothing is held, and read as what it is", async ({ 
   expect(f.name).toBe("contrat.docx");
   expect(await inside(f)).not.toContain("Trabelsi");
 });
+test("a second file chosen while the first question is open waits for its own question", async ({ open }) => {
+  const page = await ready(open);
+  await upload(page, ["paie-fr.xlsx", load("paie-fr.xlsx")]);
+  const first = await question(page);
+  await upload(page, ["base.accdb", "\0\0"]);
+  await page.waitForTimeout(600);
+  await expect(first.locator("#title")).toContainText("paie-fr.xlsx");
+  await choose(page, first, "Upload a masked copy");
+  await expect.poll(async () => (await panel(page)).locator("#title").textContent().catch(() => "")).toBe("base.accdb could not be checked");
+  await choose(page, await armed(await panel(page)), "Don't upload");
+  const [f] = await received(page);
+  expect(f.name).toBe("paie-fr.xlsx");
+});
 test("a folder dropped on the page: its files don't reach the site unread", async ({ open }) => {
   const page = await ready(open), dir = mkdtempSync(join(tmpdir(), "up-"));
   writeFileSync(join(dir, "paie-fr.xlsx"), load("paie-fr.xlsx"));
