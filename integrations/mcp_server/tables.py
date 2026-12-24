@@ -93,6 +93,7 @@ _STATEMENT = re.compile(r";[ \t]*+(?://.*|/\*.*)?\Z|\w\([^)]*+\Z|\w{2,}\(\)|\w{2
 _CALL = re.compile(r"\w\([^)]*+(?:,|\Z)|[={}]|;\Z|^[ \t]*+(?:def|return|if|for|while|class)\b")
 # Titles that leave no doubt: these kinds, with or without words such as "number" or "client" beside them.
 _SURE_KINDS = ("SECRET", "PASSPORT", "NATID", "CARD", "ACCOUNT", "SOCIALID", "LONGID", "COMPANYID", "TAXID", "STAFFID")
+_OFFICE = {"TAXID", "SOCIALID", "COMPANYID", "STAFFID", "ACCOUNT", "RIB", "LONGID"}
 _LEAST_DIGITS = {"LONGID": 14, "COMPANYID": 4, "STAFFID": 1}   # their titles have other meanings: "ICE", "RC", "badge"
 _SURE = "|".join(_TITLES[kind].pattern for kind in _SURE_KINDS)
 _SMALL = (r"(?:lists?|listes?|my|mes|mon|n|no|nr|nums?|num[ée]ros?|numbers?|رقم|user|login|client|customer|the|le|la|les|l|de|du|des|d|of|your|votre|ou|or|et|and|/|hash|value|"
@@ -426,13 +427,13 @@ def _pair(text: str, row: Row, delimiter: str, header: bool) -> list[Span]:
     spans: list[Span] = []
     for i, (a, b, cell) in enumerate(filled[:-1]):
         sure = _sure_cell(cell) if b - a <= 60 and (i == 0 or (form and i % 2 == 0)) else 0
-        if not sure or (delimiter == "," and cell[-1:].isdigit()):   # "Matricule 4512 net 950,500 DT": a decimal comma
+        kind = _kind(_plain(_bare(cell)))
+        if not sure or (delimiter == "," and kind in _OFFICE and sum(map(str.isdigit, cell)) > 2):   # "Matricule 4512 net 950,500 DT"
             continue
         values = filled[i + 1:i + 2] if form else filled[i + 1:]
         others = [_like_a_title(value) for _, _, value in values]
         if header and any(others):
             continue
-        kind = _kind(_plain(_bare(cell)))
         most = 2 if sure == 2 and delimiter != "," else 1
         spans += [(kind, a, b) for (a, b, value), other in zip(values, others)
                   if not other and _is_short(value, most) and _is_value(kind, value)]
@@ -454,7 +455,7 @@ def _titles(text: str, rows: list[Row], n: int, delimiter: str, under_titles: bo
     plain = [_plain(title) for title in titles]
     kinds = [_kind(p) or _kind(_plain(title)) for p, title in zip(plain, raw)]
     if delimiter == ",":   # "Mr Ellis, employee no 4471" has its number: the "1,987.63" of the next line is not a column of numbers
-        plain = ["" if title[-3:].isdigit() else p for p, title in zip(plain, titles)]
+        plain = ["" if k in _OFFICE and sum(map(str.isdigit, title)) > 2 else p for k, p, title in zip(kinds, plain, titles)]
         kinds = [k if p else None for k, p in zip(kinds, plain)]
     if not any(kinds):
         return None, 0

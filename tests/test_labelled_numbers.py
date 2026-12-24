@@ -417,7 +417,8 @@ def test_two_things_on_one_line_never_cut_each_other():
 def test_in_code_only_values_written_beside_their_label():
     from integrations.agent_core import find
     for text in ("matricule varchar(255), nom varchar(100)", "if (matricule.length > 4096)", "MATRICULE_MAX = 9999", "matricule not found, retry in 3000 ms",
-                 "employee id lookup took 4512 ms", "SIRET check failed at offset 123456", "cnss batch 1234567 rows done", "VALUES (10001, 20000)", "build 12345 (RC)"):
+                 "employee id lookup took 4512 ms", "SIRET check failed at offset 123456", "cnss batch 1234567 rows done", "VALUES (10001, 20000)", "build 12345 (RC)",
+                 '{"svc":"commerce-api","msg":"ok","ts":1766570000}', "VAT_CACHE_TTL_MS=86400000", "SIRET_MAX_AGE_MS = 86400000", "fiscal_year_end: 20261231"):
         assert not find(text, "dev"), text
     for text in ("matricule 4512", "siret = 73282932000074", "WHERE matricule IN (4512, 4513, 4517)", '"cnss": "1234567890"', "# SIRET client Dupont: 73282932000099",
                  "matricule fiscal n° 1234567", 'account_number = "31679840"', "<nir>2 94 09 78 019 070 64</nir>",
@@ -431,3 +432,6 @@ def test_a_sentence_with_its_number_is_not_the_title_of_the_next_line():
                  "Paul Lemoine, matricule 1187, tél 07 78 00 79 10\nSalaire brut 2 450,00 € net à payer 1 912,37 €"):
         second = text.index("\n")
         assert not [text[a:b] for _, a, b in check(text, "full", [], []) if a > second]
+    for text, shown in (("Mot de passe 1,tournesol\nMot de passe 2,capucine", "tournesol"), ("Code PIN 1,4471\nCode PIN 2,9035", "4471"),
+                        ("Clé WPA2,tournesol\nSSID,Bureau", "tournesol")):   # numbered labels keep their values hidden
+        assert any(shown in text[a:b] for _, a, b in check(text, "full", [], [])), text

@@ -29,8 +29,8 @@ and frozen before this change. Test part only. A value counts whatever type it g
 | social security | 146 | 40 | 98 | 67 | 135 |
 | employee | 63 | 0 | 15 | 11 | 60 |
 | bank account | 55 | 26 | 52 | 26 | 52 |
-| all kinds, names and salaries included | 2,337 | 741 | 925 | 1,007 | 1,235 |
-| harmless lines with a false alarm | 136 | 25 | 25 | 26 | 26 |
+| all kinds, names and salaries included | 2,337 | 741 | 925 | 1,007 | 1,241 |
+| harmless lines with a false alarm | 136 | 25 | 25 | 26 | 25 |
 
 On the test set of the 22 Arab countries ([docs/27](27-arab-coverage.md)): tax 53 to 114 of 204, company 11 to 49 of 117, social security 61 to 92 of 169,
 bank account 27 to 88 of 179, employee number 0 to 19 of 47, and no new false alarm. On 25,519 real sentences of public corpora (news and the web, French,
@@ -41,8 +41,9 @@ Arabic, English and Turkish, 2.5 million characters) the new rules fire 0 times.
 - **A number with no word beside it**, or with a word we don't know: "la pharmacie refuse ma carte, pourtant 8344230983 est bien à jour".
 - **Pasted tables, in the gateway.** The label stands at the top of the column, and only the MCP server and the browser extension read it. This is the
   next step for the gateway.
+- **A comma table with unquoted decimal commas** ("4512,Sami,1450,500"): the columns no longer line up, so an amount can be hidden or an employee number shown.
 - **Columns made of spaces**, as in some payslips copied from a PDF.
-- **Amounts.** Salaries, bonuses and deductions stay visible (41 of 868 are hidden by accident, 88 with table reading). They are the next change for these offices.
+- **Amounts.** Salaries, bonuses and deductions stay visible (41 of 868 are hidden by accident, 94 with table reading). They are the next change for these offices.
 - Labels we don't know, or a label more than 24 characters away from its number.
 - A list after a label in the singular, unless it has "et", "and" or "و": "matricule 4512, 1850" is an employee and a salary.
 - "salarié 4512" without "n°", and "Patente 350000" without "n°" or ":", because these are usually amounts.
@@ -70,6 +71,7 @@ detectors agreed on every line of the benchmarks.
 
 ## Reviews
 
-Six rounds by separate sessions that wrote none of the code, each followed by fixes: two code reviews, one security review, and three rounds that looked for
-anything main hides and this change shows. Their texts are kept as tests: 200 lines in `tests/test_labelled_numbers.py`, plus 3,000 random pairs of label
-and value at each run.
+Ten rounds by separate sessions that wrote none of the code, one after the other, each followed by fixes: two code reviews, one security review, and seven
+rounds that looked for anything main hides and this change shows. What they found became tests: about 200 cases and 3,000 random pairs of label and value in
+`tests/test_labelled_numbers.py`. Their own generators were then run again: on 34,000 random texts with valid check digits, one value that main hides is
+partly shown (the key of a social security number right before "/2.172,723").
