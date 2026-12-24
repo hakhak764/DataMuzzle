@@ -29,8 +29,8 @@ async function read(bytes, doc, author) {
       const list = items.some((i) => i.str.trim()) ? await page.getOperatorList() : null;
       if (!list) doc.leave("pages", String(n));
       if (items.some((i) => ARABIC.test(i.str))) mend(items, list, lib.OPS);
-      const words = items.map((i) => placed(i, lib.Util.transform(view.transform, i.transform)));
-      layout([...(list ? apart(words, signs(list, lib, view.transform, (name) => (page.commonObjs.has(name) ? page.commonObjs.get(name) : null))) : words), ...typed(await page.getAnnotations(), view, doc)], doc);
+      const base = upright(items, view.transform, lib.Util), words = items.map((i) => placed(i, lib.Util.transform(base, i.transform)));
+      layout([...(list ? apart(words, signs(list, lib, base, (name) => (page.commonObjs.has(name) ? page.commonObjs.get(name) : null))) : words), ...typed(await page.getAnnotations(), base, doc)], doc);
       if (n === 1 && info?.IsXFAPresent && /please wait|patienter/i.test(doc.cells.join(" "))) throw new Refused("format");   // a form of another kind inside the PDF
       const text = doc.cells.slice(doc.first ?? 0).join("");
       if (UNKNOWN.test(text)) doc.leave("letters", String(n));
@@ -115,7 +115,7 @@ function signs({ fnArray, argsArray }, { OPS, Util }, base, font) {
           if (typeof g === "number") { s.x -= g * s.size * s.tz / 1000; if (g < -100) moved ||= 1; continue; }
           if (typeof g?.unicode !== "string") continue;
           const w = g.width * s.unit * s.size * s.tz, [x0, y] = at(s.x), [x1] = at(s.x + w);
-          out.push({ s: plain(g.unicode), h: Math.abs(s.size) * Math.hypot(tc, td), x0: Math.min(x0, x1), x1: Math.max(x0, x1), y, moved });
+          out.push({ wide: w * Math.hypot(ta, tb), s: plain(g.unicode), h: Math.abs(s.size) * Math.hypot(tc, td), x0: Math.min(x0, x1), x1: Math.max(x0, x1), y, moved });
           s.x += w + (s.tc + (g.isSpace ? s.tw : 0)) * s.tz; moved = 0;
           if (g.isSpace) out.at(-1).x1 = at(s.x)[0];
         }
@@ -140,14 +140,15 @@ const between = (last, g, space) => {
  */
 function apart(words, list) {
   const at = new Map();
-  let line = [], spaces = 0, cells = 0, small = 0;
+  let line = [], spaces = 0, cells = 0, small = 0, blank = new Set();
+  const gaps = [];
   const close = () => {
     let last = null, space = null;
     line.sort((p, q) => p.x0 - q.x0 || p.x1 - q.x1);
     for (const g of line) {
-      if (!g.s) { space = g; spaces++; continue; }
+      if (!g.s) { space = g; spaces++; if (g.wide > 0) blank.add(Math.round(g.wide / g.h * 500)); continue; }
       Object.assign(g, last ? between(last, g, space) : { room: true, cell: false });
-      if (g.cell && g.x0 - last.x1 < g.h) { cells++; if (/^\p{Ll}/u.test(g.s)) small++; }
+      if (g.cell && g.x0 - last.x1 < g.h) { cells++; gaps.push(Math.round((g.x0 - last.x1) / g.h * 500)); if (/^\p{Ll}/u.test(g.s)) small++; }
       last = g; space = null;
     }
     line = [];
@@ -161,11 +162,15 @@ function apart(words, list) {
   const out = words.flatMap((word, run) => {
     const i = { ...word, rx: word.x, rw: word.w };
     if (!i.level || !i.str.trim() || twoIn(i.str)) return [i];
-    const y = Math.round(i.y), str = plain(i.str), near = [...new Set([at.get(y - 1), at.get(y), at.get(y + 1)])].flatMap((l) => (l ? l.slice(from(l, i.x - i.h), from(l, i.x + i.w + i.h)) : [])).filter((g) => g.s && Math.abs(g.y - i.y) < 0.2 * i.h);
+    const y = Math.round(i.y), str = plain(i.str);
+    if ([y - 1, y, y + 1].some((k) => at.get(k)?.length > 20_000)) return [i];   // no page has such a line
+    const near = [...new Set([at.get(y - 1), at.get(y), at.get(y + 1)])].flatMap((l) => (l ? l.slice(from(l, i.x - i.h), from(l, i.x + i.w + i.h)) : [])).filter((g) => g.s && Math.abs(g.y - i.y) < 0.2 * i.h);
     const pieces = [], add = (g, room, cell) => { if (!pieces.length || room) pieces.push({ x: g.x0, x1: g.x1, s: g.s, cell }); else { const p = pieces.at(-1); p.s += g.s; p.x1 = Math.max(p.x1, g.x1); } };
     /** From here on, in the order they were drawn: are these the signs of this word? */
     const reads = (g) => { let got = "", n = g.n; while (got.length < str.length && n < list.length) got += list[n++].s; return got === str ? list.slice(g.n, n) : null; };
-    const own = ARABIC.test(str) ? null : near.filter((g) => Math.abs(g.x0 - i.x) < 0.1 * i.h && str.startsWith(g.s)).map(reads).find(Boolean);
+    const own = ARABIC.test(str) ? null : near.filter((g) => Math.abs(g.x0 - i.x) < 0.1 * i.h && str.startsWith(g.s)).slice(0, 8).map(reads).find(Boolean);
+    const loose = own && spread(own);
+    if (loose) return [{ ...i, str: loose, run, free: own[0].cell }];
     let last = null, space = null;
     if (own) for (const g of own) {
       if (!g.s) { space = g; continue; }
@@ -185,7 +190,24 @@ function apart(words, list) {
     }
     return [i];
   });
-  if (spaces * 4 >= cells || (spaces * 20 >= cells && small * 5 <= cells)) for (const i of out) i.cell = i.free;   // some programs draw no spaces, or few: then room between two words says nothing
+  // Some programs draw no spaces, or few, and leave the room of one instead: then room between two words says nothing.
+  const asSpace = gaps.filter((x) => [-1, 0, 1].some((d) => blank.has(x + d))).length;
+  if (asSpace * 2 <= cells && (spaces * 4 >= cells || (spaces * 20 >= cells && Math.min(small, asSpace) * 5 <= cells))) for (const i of out) i.cell = i.free;
+  return out;
+}
+/** "Z e t a x": letters set wide apart, which PDF.js takes for words of one letter. Where a space is drawn, or the room is wider still, a word ends. */
+function spread(signs) {
+  const gaps = [];
+  let last = null, space = false, out = "";
+  for (const g of signs) { if (g.s && last && !space) gaps.push((g.x0 - last.x1) / g.h); space = !g.s; if (g.s) last = g; }
+  const usual = gaps.sort((a, b) => a - b)[gaps.length >> 1];
+  if (gaps.length < 4 || usual < 0.09 || usual > 0.6 || gaps[Math.floor(gaps.length / 5)] < usual - 0.06) return null;
+  last = null; space = false;
+  for (const g of signs) {
+    if (!g.s) { space = true; continue; }
+    out += (last && (space || (g.x0 - last.x1) / g.h > usual + 0.15) ? " " : "") + g.s;
+    last = g; space = false;
+  }
   return out;
 }
 /** The first sign of a line that stands at x or after it. */
@@ -207,10 +229,22 @@ function slices(str, pieces) {
 
 // ---------------------------------------------------------------- from places to lines and tables
 const placed = ({ str, width }, [a, b, c, d, x, y]) => ({ str, x, y, w: width, h: Math.hypot(c, d) || 1, level: Math.abs(b) < 0.2 * Math.abs(a) && a > 0 });
+/** A list printed along the long side of the page can lie on its side. The page is turned so that most of its words run from left to right. */
+function upright(items, base, Util) {
+  const weight = [0, 0, 0, 0];
+  for (const i of items) { const [a, b] = Util.transform(base, i.transform); weight[(Math.round(Math.atan2(b, a) / (Math.PI / 2)) + 4) % 4 || 0] += i.str.trim().length; }
+  const way = weight.indexOf(Math.max(...weight)), cos = [1, 0, -1, 0][way], sin = [0, 1, 0, -1][way];
+  return way ? Util.transform([cos, -sin, sin, cos, 0, 0], base) : base;
+}
 const mostlyArabic = (s) => (s.match(/\p{Script=Arabic}/gu) ?? []).length * 2 > (s.match(LETTERS) ?? []).length;
 
 function layout(items, doc) {
-  const seen = new Set(), words = items.filter((i) => i.str.trim() && (i.w || i.str.length > 1) && !(seen.has(`${i.str}|${Math.round(i.x)}|${Math.round(i.y)}`) || !seen.add(`${i.str}|${Math.round(i.x)}|${Math.round(i.y)}`)));   // fake bold: the same word drawn twice
+  const drawn = new Map(), words = items.filter((i) => {
+    if (!i.str.trim() || !(i.w || i.str.length > 1)) return false;
+    const same = drawn.get(i.str) ?? [], twice = same.some((o) => Math.abs(o.x - i.x) < 0.12 * i.h && Math.abs(o.y - i.y) < 0.12 * i.h);   // fake bold: the same word drawn again, hardly moved
+    if (!twice && same.length < 500) { same.push(i); drawn.set(i.str, same); }
+    return !twice;
+  });
   for (let n = 0; n < words.length; n++) {
     const i = words[n], cut = i.level && !i.field && twoIn(i.str), first = cut ? i.str.slice(0, cut).trimEnd() : "", wide = i.w / i.str.length;
     if (cut) words.splice(n, 1, { ...i, str: first, w: wide * first.length }, { ...i, str: i.str.slice(cut).trimStart(), x: i.x + wide * cut, w: wide * (i.str.length - cut) });
@@ -224,19 +258,44 @@ function layout(items, doc) {
   for (const l of lines) { l.rtl = rtl && ARABIC.test(l.items.map((i) => i.str).join("")); l.parts = parts(l); }
   centred(lines);
 
-  // Lines whose parts stand below each other are rows of a table. A part that reaches into two columns ends it.
-  let rows = [], columns = [];
-  const close = () => { if (rows.length) emit(rows, columns, doc); rows = []; columns = []; };
-  for (const l of lines) {
-    const last = rows.at(-1);
-    if (last && columns.length > 1) { const cut = l.parts.flatMap((p) => split(p, columns)); if (fit(columns, cut)) l.parts = cut; }
-    if (last && (l.y - last.y > 5 * l.h || !fit(columns, l.parts))) close();
-    rows.push(l);
-    columns = merge(columns, l.parts);
-  }
-  close();
+  tables(lines, doc);
   const turned = words.filter((x) => !x.level);   // text on its side
   if (turned.length) doc.group(turned.map((i) => [doc.add(i.str)]));
+}
+/**
+ * Lines whose parts stand below each other are rows of a table. "Service Vente" or "Total" reaches over several columns: it says nothing about
+ * them, and the table goes on when the lines after it fit again.
+ */
+function tables(lines, doc) {
+  let rows = [], columns = [];
+  const close = () => { if (rows.length) emit(rows, columns, doc); rows = []; columns = []; };
+  /** The columns with this line in them, or null: it has to leave no more than one part of each row in each column. */
+  const joined = (l) => {
+    if (columns.length === 1) return l.parts.length === 1 ? merge(columns, l.parts) : null;
+    const cut = l.parts.flatMap((p) => split(p, columns));
+    for (const list of cut.length > l.parts.length ? [cut, l.parts] : [l.parts]) {
+      if (list.length === 1) { const own = columns.filter((c) => over(c, list[0])); if (own.length !== 1 || list[0].x1 - own[0].x1 > l.h) return null; }
+      const all = merge(columns, list), alone = (r) => all.every((c) => r.filter((p) => over(c, p)).length < 2);
+      if (all.length > 1 && alone(list) && (fit(columns, list) || rows.every((r) => r.across || alone(r.parts)))) return { list, all };
+    }
+    return null;
+  };
+  const near = (a, b) => b && b.y - a.y <= 5 * b.h;
+  const apart = (l) => { const own = l.parts.map((p) => columns.flatMap((c, k) => (over(c, p) ? [k] : []))).flat(); return new Set(own).size === own.length; };
+  for (let n = 0; n < lines.length; n++) {
+    const l = lines[n];
+    if (rows.length && !near(rows.at(-1), l)) close();
+    const got = rows.length ? joined(l) : null;
+    if (got) { if (got.list) { l.parts = got.list; columns = got.all; } else columns = got; rows.push(l); continue; }
+    if (columns.length > 1 && apart(l)) {
+      let to = n;                                                          // the next line that fits
+      while (to < n + 4 && near(lines[to], lines[to + 1])) { to++; if (lines[to].parts.length > 1 && joined(lines[to])) break; if (!apart(lines[to])) { to = n; break; } }
+      const goes = to > n && lines[to].parts.length > 1 && joined(lines[to]), sum = !goes && l.parts.length > 1 && (!near(l, lines[n + 1]) || lines[n + 1].parts.length < 2);
+      if (goes || sum) { for (const x of sum ? [l] : lines.slice(n, to)) { x.across = true; rows.push(x); } if (goes) n = to - 1; continue; }
+    }
+    close(); rows = [l]; columns = merge([], l.parts);
+  }
+  close();
 }
 /** In a row where one cell takes two lines and the others are centred beside it, the lines lie closer than text can and never above each other. They are one row. */
 function centred(lines) {
@@ -269,25 +328,26 @@ function joined(items, h, page) {
   let out = "";
   list.forEach((i, n) => {
     const p = list[n - 1], gap = p ? (rtl ? p.x - (i.x + i.w) : i.x - (p.x + p.w)) : 0;
-    out += ((gap > 0.15 * h || gap < -0.5 * h) && !(p && p.run !== undefined && p.run === i.run && !i.cell) && !/\s$/.test(out) && !/^\s/.test(i.str) ? " " : "") + i.str;
+    out += ((gap > 0.15 * h || gap < -0.5 * h) && !(p && p.run !== undefined && p.run === i.run && !i.cell && !/\s$/.test(i.str)) && !/\s$/.test(out) && !/^\s/.test(i.str) ? " " : "") + i.str;
   });
   return out.trim();
 }
 /** A long word can come so close to the next column that both read as one part. The lines above know better. */
 function split(part, columns) {
   const glued = (i, n) => n && i.run !== undefined && i.run === part.items[n - 1].run && !i.free;
-  const starts = (i, n) => n && !glued(i, n) && i.x - part.items[n - 1].x - part.items[n - 1].w > 0.03 * part.h && columns.some((c) => Math.abs(c.x0 - i.x) < 0.1 * part.h);   // exactly where the cells above start
+  const digits = (i, n) => n && !i.cell && /\p{Nd}\s*$/u.test(part.items[n - 1].str) && /^\p{Nd}/u.test(i.str) && i.x - part.items[n - 1].x - part.items[n - 1].w < 0.4 * part.h;   // "91 920 312"
+  const starts = (i, n) => n && !glued(i, n) && !digits(i, n) && i.x - part.items[n - 1].x - part.items[n - 1].w > 0.03 * part.h && columns.some((c) => Math.abs(c.x0 - i.x) < 0.1 * part.h);   // exactly where the cells above start
   if (columns.filter((c) => over(c, part)).length < 2 && !part.items.some(starts)) return [part];
   const out = [];
   let last = null;
   for (const [n, i] of part.items.entries()) {
     const box = { x0: i.x, x1: i.x + i.w }, own = columns.findIndex((c) => over(c, box));
-    if (out.length && (glued(i, n) || ((own < 0 || own === last) && !starts(i, n)))) { const p = out.at(-1); p.items.push(i); p.x1 = Math.max(p.x1, box.x1); } else { out.push({ ...box, h: part.h, rtl: part.rtl, items: [i] }); last = own; }
+    if (out.length && (glued(i, n) || digits(i, n) || ((own < 0 || own === last) && !starts(i, n)))) { const p = out.at(-1); p.items.push(i); p.x1 = Math.max(p.x1, box.x1); } else { out.push({ ...box, h: part.h, rtl: part.rtl, items: [i] }); last = own; }
   }
   return out.map((p) => ({ ...p, str: joined(p.items, p.h, p.rtl) }));
 }
-const over = (a, b) => a.x0 < b.x1 - 0.01 && b.x0 < a.x1 - 0.01;
-const merge = (columns, parts) => { const out = []; for (const p of [...columns, ...parts].map(({ x0, x1 }) => ({ x0, x1 })).sort((a, b) => a.x0 - b.x0)) { const last = out.at(-1); last && p.x0 < last.x1 - 0.01 ? last.x1 = Math.max(last.x1, p.x1) : out.push(p); } return out; };
+const over = (a, b) => a.x0 < b.x1 - 0.3 && b.x0 < a.x1 - 0.3;   // in points: a hair is not an overlap
+const merge = (columns, parts) => { const out = []; for (const p of [...columns, ...parts].map(({ x0, x1 }) => ({ x0, x1 })).sort((a, b) => a.x0 - b.x0)) { const last = out.at(-1); last && p.x0 < last.x1 - 0.3 ? last.x1 = Math.max(last.x1, p.x1) : out.push(p); } return out; };
 /** Would this line leave the columns apart, with one part in each? Lines of one part each are ordinary text and go together too. */
 function fit(columns, parts) {
   if (columns.length === 1) return parts.length === 1;
@@ -303,14 +363,25 @@ function emit(rows, columns, doc) {
   columns = paired(rows, columns);
   const from = goesOn(doc, columns);
   if (!from && rows.length === 1 && !rows[0].parts.some((p, i, all) => i && (p.x0 - all[i - 1].x1 > 2 * p.h || p.items[0].cell || p.items[0].field || all[i - 1].items[0].field))) return one();
-  const cells = rows.map((r) => columns.map((c) => r.parts.filter((p) => over(c, p)).map((p) => p.str).join(" "))), turned = mostlyArabic(cells.flat().join(""));
+  if (from) for (const [k, c] of from.table.columns.entries()) if (!from.at.flat().includes(k) && !columns.some((o) => over(o, c))) {   // a column with nothing in it on this page is still a column
+    const n = columns.findIndex((o) => o.x0 > c.x0), at = n < 0 ? columns.length : n;
+    columns.splice(at, 0, c); from.at.splice(at, 0, [k]);
+  }
+  /** The parts of a row by column. One that reaches over several stands in the first. */
+  const inColumns = (r) => {
+    if (!r.across) return columns.map((c) => r.parts.filter((p) => over(c, p)));
+    const out = columns.map(() => []), far = (c, p) => Math.max(c.x0 - p.x1, p.x0 - c.x1);
+    for (const p of r.parts) { let k = columns.findIndex((c) => over(c, p)); if (k < 0) k = columns.reduce((m, c, i) => (far(c, p) < far(columns[m], p) ? i : m), 0); out[k].push(p); }
+    return out;
+  };
+  const placed = rows.map(inColumns), cells = placed.map((r) => r.map((l) => l.map((p) => p.str).join(" "))), turned = mostlyArabic(cells.flat().join(""));
   const texts = columns.map((_, c) => cells.map((r) => r[c]).filter(Boolean)), prose = (list) => list.length > 3 && list.reduce((n, s) => n + s.length, 0) / list.length > 24 && list.filter((s) => /\p{L}{2}.*\p{L}{2}/u.test(s)).length > list.length * 0.8;
   if (rows.length > 4 && texts.every(prose)) {   // two columns of text, not a table: one after the other
     for (const list of turned ? texts.reverse() : texts) doc.group(list.map((s) => [say(s)]));
     return;
   }
   const out = [], step = rows.slice(1).map((r, i) => r.y - rows[i].y).sort((a, b) => a - b)[(rows.length - 1) >> 1] ?? 0;
-  rows.forEach((r, i) => { if (i && r.y - rows[i - 1].y > 1.6 * step) out.push(Array(columns.length).fill(-1)); out.push(cells[i].map((s, c) => label(say(s), r.parts.filter((p) => over(columns[c], p)).flatMap((p) => p.items)))); });
+  rows.forEach((r, i) => { if (i && r.y - rows[i - 1].y > 1.6 * step) out.push(Array(columns.length).fill(-1)); out.push(cells[i].map((s, c) => label(say(s), placed[i][c].flatMap((p) => p.items)))); });
   const way = (r) => (turned ? [...r].reverse() : r);
   if (from) {
     doc.heads[doc.groups.length] = from.table.rows.map((r) => way(from.at.flatMap((ks) => (ks.length ? ks.map((k) => r[k] ?? -1) : [-1]))));
@@ -324,14 +395,21 @@ function emit(rows, columns, doc) {
  * other, one with a title and nothing below, the other with values and no title, are one.
  */
 function paired(rows, columns) {
+  rows = rows.filter((r, n) => !r.across && (r.parts.length > 1 || n < 3));   // "Page 1" below a column is none of its values
   const has = columns.map((c) => rows.map((r) => r.parts.filter((p) => over(c, p)))), top = has.map((l) => l.findIndex((p) => p.length)), end = has.map((l) => l.findLastIndex((p) => p.length));
-  const under = (t, v) => top[t] < top[v] && end[t] < top[v] && end[t] < 3, taken = new Set(), out = columns.map((c) => ({ ...c }));
-  for (let v = 0; v < columns.length; v++) {
-    const left = v > 0 && !taken.has(v - 1) && under(v - 1, v), right = v + 1 < columns.length && under(v + 1, v);
-    if (!left && !right) continue;
-    const parts = has[v].flat(), spread = (k) => Math.max(...parts.map((p) => p[k])) - Math.min(...parts.map((p) => p[k]));
-    const t = left && (!right || (parts.length > 1 ? spread("x1") <= spread("x0") : /\p{Nd}/u.test(parts[0].str))) ? v - 1 : v + 1;
-    out[t] = { x0: Math.min(columns[t].x0, columns[v].x0), x1: Math.max(columns[t].x1, columns[v].x1) }; out[v] = null; taken.add(t);
+  const under = (t, v) => top[t] >= 0 && top[t] < top[v] && end[t] < top[v] && end[t] < 3, out = columns.map((c) => ({ ...c }));
+  const join = (t, v) => { out[t] = { x0: Math.min(columns[t].x0, columns[v].x0), x1: Math.max(columns[t].x1, columns[v].x1) }; out[v] = null; };
+  for (let c = 0; c < columns.length; c++) {
+    let end = c;                                                           // titles and values in turn: "Né le" v "RIB" v
+    while (end + 1 < columns.length && (under(end, end + 1) || under(end + 1, end)) && (end === c || under(end - 1, end) !== under(end, end + 1))) end++;
+    if (end === c) continue;
+    if ((end - c) % 2) for (let k = c; k < end; k += 2) under(k, k + 1) ? join(k, k + 1) : join(k + 1, k);   // each title has its values
+    else {                                                                 // one of them stands alone: figures go with the title at their left, words with the one that starts where they do
+      const list = (k) => has[k].flat(), figures = (k) => list(k).filter((p) => /^[^\p{L}]*\p{Nd}[^\p{L}]*$/u.test(p.str)).length * 2 > list(k).length;
+      const left = under(c, c + 1) ? figures(c + 1) : !figures(c);
+      for (let k = left ? c : c + 1; k < end + (left ? 0 : 1) && k + 1 <= end; k += 2) under(k, k + 1) ? join(k, k + 1) : join(k + 1, k);
+    }
+    c = end;
   }
   return out.filter(Boolean);
 }
@@ -342,6 +420,12 @@ function goesOn(doc, columns) {
     const shared = columns.map((c) => table.columns.map((o) => Math.min(o.x1, c.x1) - Math.max(o.x0, c.x0))), best = shared.map((w) => { const most = Math.max(...w); return most > 0 ? w.indexOf(most) : -1; });
     const at = shared.map((w, c) => w.flatMap((x, k) => (k === best[c] || (!best.includes(k) && x > 0.3 * (table.columns[k].x1 - table.columns[k].x0)) ? [k] : [])));   // a cell that reaches under a title that no other column has
     const size = new Set(best.filter((k) => k >= 0)).size;
+    best.forEach((k, c) => {   // a number at the right of its cell under a title at the left: the free column between those of its neighbours
+      if (k >= 0) return;
+      const lo = Math.max(-1, ...best.slice(0, c)), hi = best.slice(c + 1).find((x) => x >= 0) ?? table.columns.length, far = (x) => Math.max(table.columns[x].x0 - columns[c].x1, columns[c].x0 - table.columns[x].x1);
+      const free = table.columns.map((_, x) => x).filter((x) => x > lo && x < hi && !at.flat().includes(x)).sort((x, y) => far(x) - far(y))[0];
+      if (free !== undefined) { best[c] = free; at[c] = [free]; }
+    });
     if (size > Math.max(1, table.columns.length / 2, found?.size ?? 0) && at.filter((ks) => !ks.length).length < 2) found = { table, at, size };
   }
   return found;
@@ -359,10 +443,10 @@ function remember(doc, columns, rows, from) {
 }
 
 /** What was typed into a form, or onto the page, as words that stand where the page shows them. field: what the form calls it, which can be the only label. */
-function typed(list, view, doc) {
+function typed(list, base, doc) {
   const out = [];
   const put = (a, lines, field) => {
-    const [x0, y0] = spot(view.transform, a.rect[0], a.rect[1]), [x1, y1] = spot(view.transform, a.rect[2], a.rect[3]), top = Math.min(y0, y1), tall = Math.abs(y1 - y0), wide = Math.abs(x1 - x0);
+    const [x0, y0] = spot(base, a.rect[0], a.rect[1]), [x1, y1] = spot(base, a.rect[2], a.rect[3]), top = Math.min(y0, y1), tall = Math.abs(y1 - y0), wide = Math.abs(x1 - x0);
     const size = a.defaultAppearanceData?.fontSize, h = Math.max(4, Math.min(size > 0 ? size : 10, tall / lines.length || 10)), start = lines.length > 1 || a.multiLine ? top + h : top + tall / 2 + 0.35 * h;
     lines.forEach((str, n) => { if (str.trim()) out.push({ str, x: Math.min(x0, x1), y: start + n * 1.2 * h, w: Math.min(wide || 1, str.length * 0.6 * h), h, level: true, field }); });
   };

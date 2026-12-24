@@ -396,7 +396,7 @@ function* inGroups(doc, at, found, tick) {
       const isNumber = (i) => (amounts.has(i) ? "amount" : numbers.has(i)), isName = (i) => names.has(i), width = widest(group);
       let rows = group, read = titled(doc.cells, rows, isNumber, isName, heading, tick);
       if (read.titles.length) last = { width, titles: read.titles, g };
-      else if (last?.width === width && !doc.heads?.[g] && doc.kind !== "sheet" && (g - last.g === 1 || (g - last.g === 2 && doc.groups[g - 1].length < 3)) && (last.g = g)) read = titled(doc.cells, rows = [...last.titles, ...group], isNumber, isName, heading, tick);   // Word: a table that was cut in two, with its titles on the first part
+      else if (last?.width === width && doc.kind !== "sheet" && (g - last.g === 1 || (g - last.g === 2 && doc.groups[g - 1].length < 3)) && (last.g = g)) read = titled(doc.cells, rows = [...last.titles, ...group], isNumber, isName, heading, tick);   // Word: a table that was cut in two, with its titles on the first part
       for (const i of read.lonely) lonely.add(i);
       read = read.found; heading = false;
       // In a PDF or a sheet that was not turned round, the label of an Arabic value may stand on its other side.

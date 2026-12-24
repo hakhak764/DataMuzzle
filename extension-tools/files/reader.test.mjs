@@ -228,13 +228,13 @@ test("a PDF form reads as the page shows it; a row centred over two lines, a cel
   for (const s of ["Ghozzi", "Hsouna", "tournesol", "caravane", "Zribi", "Nabiha", "544", "021 17", "123", "456 91", "Mzoughi", "Khelifi", "90 05", "91 11", "08005422058791589062", "143361"]) assert.ok(!raw.includes(s), `${s} in ${raw}`);
   for (const s of [/Nom et prénom\t\[NAME/, /Mot de passe\t\[SECRET/, /Ville\tNabeul/, /☒ ?\t?CDI\t☐ ?\t?CDD/, /N° Sécurité sociale/, /1 785,70/, /1,825\.482\t\[BANK/]) assert.match(raw, s);
 });
-/** A PDF of one page, from what a program would draw: text in Helvetica of 10 points, where a digit is 5.56 wide. */
-function pdf(draw) {
-  const parts = ["<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>", "<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>>>",
-    `<</Length ${draw.length}>>stream\n${draw}\nendstream`, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>"], at = [];
+/** A PDF from what a program would draw, page by page: text in Helvetica of 10 points, where a digit is 5.56 wide. */
+function pdf(draw, page = "") {
+  const pages = [draw].flat(), at = [], parts = ["<</Type/Catalog/Pages 2 0 R>>", `<</Type/Pages/Kids[${pages.map((_, n) => `${4 + 2 * n} 0 R`).join(" ")}]/Count ${pages.length}>>`, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>",
+    ...pages.flatMap((d, n) => [`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]${page}/Contents ${5 + 2 * n} 0 R/Resources<</Font<</F 3 0 R>>>>>>`, `<</Length ${d.length}>>stream\n${d}\nendstream`])];
   let out = "%PDF-1.4\n";
   parts.forEach((o, n) => { at.push(out.length); out += `${n + 1} 0 obj\n${o}\nendobj\n`; });
-  return Uint8Array.from(`${out}xref\n0 6\n0000000000 65535 f \n${at.map((n) => `${String(n).padStart(10, "0")} 00000 n \n`).join("")}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${out.length}\n%%EOF`, (c) => c.charCodeAt(0));
+  return Uint8Array.from(`${out}xref\n0 ${parts.length + 1}\n0000000000 65535 f \n${at.map((n) => `${String(n).padStart(10, "0")} 00000 n \n`).join("")}trailer<</Size ${parts.length + 1}/Root 1 0 R>>\nstartxref\n${out.length}\n%%EOF`, (c) => c.charCodeAt(0));
 }
 const put = (x, y, s) => `BT /F 10 Tf 1 0 0 1 ${x} ${y} Tm (${s}) Tj ET\n`;
 const TIGHT = [[[50, "Nom"], [120, "CIN"], [190, "Fonction"]], [[50, "Zouaghi"], [147.1, "9412783"], [190, "Coupeur"]], [[50, "Kchaou"], [147.1, "4718825"], [190, "Magasinier"]]];
@@ -253,7 +253,28 @@ test("a PDF table with hardly any room between its columns keeps them apart, how
 test("a PDF whose words are placed one by one stays text, and spaced letters stay a word", async () => {
   const at = { Le: 50, bureau: 63.9, ferme: 97.9, en: 126.2, "ao\\373t.": 140.1 }, words = Object.entries(at).map(([s, x]) => [x, s]);
   assert.equal(text(await read(pdf(lines([words, [[50, "Merci"], [77.8, "de"], [91.7, "votre"], [116.7, "visite."]]], put)))), "Le bureau ferme en août.\nMerci de votre visite.");
-  assert.equal(text(await read(pdf("BT /F 10 Tf 3 Tc 1 0 0 1 50 800 Tm (FACTURE) Tj 0 Tc ET\n" + put(50, 780, "Net 12 dinars")))).replaceAll(" ", "").split("\n")[0], "FACTURE");
+  assert.equal(text(await read(pdf("BT /F 10 Tf 1.4 Tc 1 0 0 1 50 800 Tm (Nom : Zetax Lougla) Tj 0 Tc ET\n" + put(50, 780, "Net 12 dinars")))), "Nom : Zetax Lougla\nNet 12 dinars");
+  assert.equal(text(await read(pdf(put(50, 800, "Adresse") + put(50.4, 800.2, "Adresse") + put(50, 780, "Net 12 dinars")))), "Adresse\nNet 12 dinars", "drawn twice, to look bold");
+});
+/** Figures that end at x, as they stand in a cell. */
+const right = (x, s) => [+(x - [...s].reduce((n, c) => n + (/\d/.test(c) ? 5.56 : c === "%" ? 8.89 : 2.78), 0)).toFixed(2), s];
+const BOOK = [[50, "Mat."], [80, "Nom"], [180, "N\\351 le"], [250, "Brut"], [330, "Net"]], one = (n, name, born, gross, net) => [right(74, n), [80, name], right(244, born), right(324, gross), right(404, net)];
+const LEFT = ["Loupanoul", "Bagogir", "Zetaxel", "10/04/2003", "28/10/1964", "09/03/1971"];
+test("a PDF payroll book with a line for each department: the titles go on, and figures stay below their titles", async () => {
+  const rows = [BOOK, [[50, "Service Production"]], one("12", "Loupanoul L.", "10/04/2003", "1 850,250", "1 500,100"), [[50, "Service Vente"]], one("14", "Bagogir B.", "28/10/1964", "1 210,332", "998,250"),
+    [[50, "Total du service"], right(324, "3 060,582"), right(404, "2 498,350")], [[50, "Service Achats"]], one("15", "Zetaxel R.", "09/03/1971", "950,500", "810,750")];
+  const { raw } = await mask(pdf(lines(rows, put) + put(120, 676, "Page 1")));
+  for (const s of LEFT) assert.ok(!raw.includes(s), `${s} in ${raw}`);
+  for (const s of ["Mat.\tNom\tNé le\tBrut\tNet", "\t1 210,332\t998,250", "Total du service\t\t\t3 060,582\t2 498,350", "\t950,500\t810,750", "Page 1"]) assert.ok(raw.includes(s), `${s} not in ${raw}`);
+});
+test("a PDF payslip: a column that is empty on a page keeps its place, and a page printed on its side is turned", async () => {
+  const titles = [[50, "Code"], [90, "Rubrique"], [200, "Base"], [270, "Taux"], [330, "Gain"], [400, "Retenue"]], row = (code, name, base, rate, gain, cut) => [[50, code], [90, name], ...[[240, base], [310, rate], [370, gain], [450, cut]].filter(([, v]) => v).map(([x, v]) => right(x, v))];
+  const first = [titles, row("100", "Salaire de base", "1 980,345", "", "4 168,341", ""), row("500", "Retenue CNSS", "4 249,502", "9,18%", "", "363,756")], next = [row("510", "IRPP", "4 561,273", "", "", "357,952"), row("520", "CSS", "4 192,462", "", "", "25,380")];
+  const want = ["100|Salaire de base|1 980,345||4 168,341|", "500|Retenue CNSS|4 249,502|9,18%||363,756", "510|IRPP|4 561,273|||357,952", "520|CSS|4 192,462|||25,380"];
+  const got = text(await read(pdf([lines(first, put), lines(next, put)])));
+  for (const s of want) assert.ok(got.includes(s), `${s} not in\n${got}`);
+  const side = (x, y, s) => `BT /F 10 Tf 0 1 -1 0 ${800 - y + 60} ${x} Tm (${s}) Tj ET\n`;
+  for (const file of [pdf(lines(first, side)), pdf(lines(first, put), "/Rotate 90"), pdf(lines(first, put), "/Rotate 270")]) { const turned = text(await read(file)); assert.ok(turned.includes("Code|Rubrique|Base|Taux|Gain|Retenue\n" + want[0]), turned); }
 });
 test("a PDF payroll book: the same titles above each department", async () => {
   const head = [[50, "MLE"], [80, "NOM"], [140, "DT NAISS"], [200, "N\\260 CIN"], [260, "NET"]], one = (n, name, born, cin) => [[50, n], [80, name], [140, born], [200, cin], [260, "1210.332"]];
