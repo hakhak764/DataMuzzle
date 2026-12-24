@@ -257,6 +257,18 @@ def test_every_country_however_it_is_written(country):
     ("Birthday party on 12/12/2026", "Birthday party on 12/12/2026"),
     ("Birthday: 23/04/1988", "Birthday: [DOB_1]"),
     ("nouveau-né de sexe masculin, sortie le 15/11/2026", "nouveau-né de sexe masculin, sortie le 15/11/2026"),
+    # the seventh independent review
+    ("Client,22 345 678,34,Nabeul", "Client,[PHONE_1],34,[LOC_1]"),
+    ("Total 22 345 678,34 DT", "Total 22 345 678,34 DT"),
+    ("Total 22 345 678,34, merci", "Total 22 345 678,34, merci"),
+    ("Né à Marseille 08 le 25/11/1985", "Né à Marseille 08 le [DOB_1]"),
+    ("Né à Paris 12, le 25/11/1985", "Né à Paris 12, le [DOB_1]"),
+    ("Date de naissance du patient hospitalisé : 25/11/1987", "Date de naissance du patient hospitalisé : [DOB_1]"),
+    ("Date de naissance du marié : 25/11/1987", "Date de naissance du marié : [DOB_1]"),
+    ("Date de naissance de la personne vaccinée : 25/11/1987", "Date de naissance de la personne vaccinée : [DOB_1]"),
+    ("Née Karoui, mariée le 25/11/2006", "Née Karoui, mariée le 25/11/2006"),
+    ("Née Karoui, hospitalisée le 25/11/2026", "Née Karoui, hospitalisée le 25/11/2026"),
+    ("code postal 8000,06 08 61 36 04", "code postal 8000,[PHONE_1]"),
 ])
 def test_other_forms(text, masked):
     assert redact(text)[0].replace("à [PER_1]", "à Tanger").replace("à [LOC_1]", "à Tanger") == masked.replace("à [LOC_1]", "à Tanger")

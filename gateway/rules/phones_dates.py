@@ -85,10 +85,10 @@ _WAS_BORN = r"(?:و?ولد(?=\s{0,2}(?:في|بتاريخ|سنة|عام|يوم|ب
 _BORN = (r"(?:(?<=[a-z])(?:DOB|BirthDate|DateOfBirth|DateNaissance)(?![^\W_])|(?<![^\W_])(?i:(?<!nouveau-)(?<!nouveaux-)(?:né|nee)(?:e?s?|\(e\)|[·./]e)(?=[\s:(|;,*_])|ne(?:\(e\))?(?=\s+(?:le|en)\s+\d|\s+(?:a|à|au)\s|\s?:)|(?<!prime )(?<!prime de )(?<!allocation )(?<!cong[ée] )(?<!cong[ée] de )(?<!extrait de )(?<!extraits de )(?<!acte de )(?:date(?:de)?)?nais(?:s(?:ances?)?)?\.?|d\.?d\.?n\.?|d\.?n\.?(?=\s?:|\s\d\d?[/.\-])|b-?day|date[\s_]?of[\s_]?birth|birth(?:[\s_]?da(?:te|y))?(?!\s(?:certif|party|cake|gift))|(?<!f[êe]te d.)(?<!g[âa]teau d.)anniv(?:ersaire(?!\s(?:de\s(?:mariage|la|notre)|pour)\s)|\.)?|mawlouda?|natifs?|native|vu\s+le\s+jour|d\.?o\.?b\.?|born)(?![^\W_])|"
          rf"(?<!حفلة عيد )(?<!مضمون )(?<!شهادة )(?<!مضمون ال)(?<!شهادة ال)(?:(?:ال)?(?:ميلاد|ولاد[ةه]|تولد|ازدياد)|(?<!ال)(?:ميلاد|ولادت|ازدياد)(?:ي|ك|ه|ها|نا))(?!\w)|ت\.\s?م\.?|(?:ال)?(?:مولود|مزداد)(?:[ةه]|ين|ون|ات)?(?!\w)|مواليد|(?<!\w)(?:و?ولدت|انولدت?|ازدادت?|{_WAS_BORN})(?!\w)|خلقان|خلقت|زايدة?)")
 # what else has a date in the same line: "né à Tunis, embauché le 01/02/2020"
-_LATER = (r"(?!(?i:(?:embauch|recrut)(?!ée?\s?:)|(?<![^\W_])(?:entr[ée]e|d[ée]livr|expir|issued|hired|joined|sign[ée]|contrat(?:\s\w+)?\s(?:du|le)|depuis|jusqu|factur|invoice|police(?!\s?:)|d[ée]pos|avant\s+le|before|pay[ée]|re[çc]u|received|consult|admis|op[ée]r[ée]|rendez|rdv|mariée?s?\s|hospitalis|vaccin|livr(?:[ée]|aison)e?s?(?![^\W_])))|"
+_LATER = (r"(?!(?i:(?:embauch|recrut)(?!ée?\s?:)|(?<![^\W_])(?:entr[ée]e|d[ée]livr|expir|issued|hired|joined|sign[ée]|contrat(?:\s\w+)?\s(?:du|le)|depuis|jusqu|factur|invoice|police(?!\s?:)|d[ée]pos|avant\s+le|before|pay[ée]|re[çc]u|received|consult|rendez|rdv|(?:admis|op[ée]r[ée]|mari[ée]e?s?(?![^\W_])|hospitalis|vaccin)(?!\w*\s?:)|livr(?:[ée]|aison)e?s?(?![^\W_])))|"
           r"توظيف|انتداب|تعيين|صدر|إصدار|انتهاء|عقد(?!\s?:)|موعد|فاتورة|قبل(?!\w)|اجتماع|دفع|تسليم)")
 
-_DISTRICT = r"(?<!\d)(?:\d{1,2}(?:er?|[èe]me)(?![^\W_])|\d{5}(?=\s[^\W\d_])|\([^\d\n()]{0,8}\d{1,5}[^\d\n()]{0,6}\))"   # "née à Paris 12e", "née à Lyon (69)", "DOB (age 38)"
+_DISTRICT = r"(?<!\d)(?:\d{1,2}(?:er?|[èe]me)(?![^\W_])|\d{1,2}(?=,?\sle\s\d)|\d{5}(?=\s[^\W\d_])|\([^\d\n()]{0,8}\d{1,5}[^\d\n()]{0,6}\))"   # "née à Paris 12e", "née à Lyon (69)", "DOB (age 38)"
 
 
 def _any(_value: str) -> bool:
@@ -111,7 +111,7 @@ AFTER_A_WORD = [
 ]
 LOCAL_PHONES = [
     ("PHONE", re.compile(rf"(?<![\w+.,\-])(?<!\d/){_NOT_AN_ORDER}{_ROUND}(?!20\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{{4}})(?P<v>{_NO_PLUS}){MONEY}"), _any),
-    ("PHONE", re.compile(rf"(?<![\w+.,/\-])(?<!\d:){_NOT_AN_ORDER}{_DATE}(?P<v>{_LOCAL})(?![ .\-]?\d){MONEY}"), _any),
+    ("PHONE", re.compile(rf"(?<![\w+.,/\-])(?<!\d:)(?<!(?<!\d)0[1-9][ .\-]){_NOT_AN_ORDER}{_DATE}(?P<v>{_LOCAL})(?![ .\-]?\d){MONEY}"), _any),
     ("PHONE", re.compile(r"(?<![\w+.,/\-])(?P<v>0[19]\d{8})(?![\w.,\-/]?\d)"), _any),                       # Sudan, Syria, Somalia: 0997662228
 ]
 
