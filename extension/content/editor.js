@@ -31,7 +31,13 @@ function onScreen(el) {
   const r = el.getBoundingClientRect();
   let opacity = 1;
   for (let n = el; n; n = n.parentElement ?? n.getRootNode().host) opacity *= Number(getComputedStyle(n).opacity);
-  return visible(el) && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && opacity > 0.4;
+  if (!visible(el) || r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth || opacity <= 0.4) return false;
+  const [x0, x1, y0, y1] = [Math.max(r.left, 0), Math.min(r.right, innerWidth), Math.max(r.top, 0), Math.min(r.bottom, innerHeight)];
+  for (const x of [.5, .15, .85]) for (const y of [.5, .2, .8]) {   // and nothing lies over it, at one place at least
+    let n = el.getRootNode().elementFromPoint(x0 + (x1 - x0) * x, y0 + (y1 - y0) * y);
+    if (n && (el.contains(n) || n.contains(el))) return true;
+  }
+  return false;
 }
 /** The shadow root of an element, a closed one too: only extensions can ask. */
 function shadowOf(el) {

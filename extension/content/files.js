@@ -14,7 +14,7 @@ const MEDIA = /\.(?:png|jpe?g|jfif|gif|webp|avif|hei[cf]|bmp|tiff?|ico|mp3|wav|m
 const readable = (f) => isText(f) || DM.documents.isDocument(f) || !(/^(?:image|audio|video)\//.test(f.type) || MEDIA.test(f.name));
 
 // Text only by name: RTF, and mails or old address cards whose letters are written in codes. Looking for names in that finds nothing.
-const CODED = /^\s*\{\\rtf|^content-transfer-encoding:\s*(?:base64|quoted-printable)|=\?[\w-]+\?[bq]\?|;encoding=quoted-printable[;:]/im;
+const CODED = /^\s*\{\\rtf|^content-transfer-encoding:\s*(?:base64|quoted-printable)|=\?[\w-]+\?[bq]\?|;(?:encoding=)?quoted-printable[;:]/im;
 /** The text of a file, in the encodings Excel and older programs write, or null when it is not text that can be read. sure: does its name say that it is text? */
 function decode(buffer, sure = true) {
   const b = new Uint8Array(buffer), bom = b[0] === 0xff && b[1] === 0xfe ? "utf-16le" : b[0] === 0xfe && b[1] === 0xff ? "utf-16be" : null;

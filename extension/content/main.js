@@ -123,6 +123,7 @@ function hideOne(ed) {
 const squash = (s) => s.replace(/[\s\ufffc\u200b\ufeff]+/g, "");
 /** Hide everything, let the site's editor settle, and check its text again. Resolves to true only when the box is clean. */
 async function hideAll(ed) {
+  if (!DM.editor.onScreen(ed.el)) return false;   // a page can keep a box of its own out of sight and ask about it
   const first = look(ed), before = squash(first.real), caret = ed.caret(), at = caret === null ? null : first.realAt(caret);
   for (let left = first.edits.length + 4, pass = 0; left >= 0 && pass < 4; ) {
     if (hideOne(ed)) { left--; await wait(0); continue; }   // Lexical applies a change after our turn: give it one before the next
@@ -190,9 +191,18 @@ const stop = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
 /**
  * Hiding answers with a tag, and the same value gets the same tag. So it only starts when the person asks for it, on a box they
  * can see: a page that could start it could try out names and numbers until it meets a tag it knows. A form that is submitted
- * may be the script's doing even when the event reads as trusted.
+ * may be the script's doing even when the event reads as trusted, and so may a click: label.click() makes the browser click the
+ * button of that label. So a click counts once, right after the mouse button or the key that caused it.
  */
-const byHand = (e) => e.isTrusted && e.type !== "submit";
+let down = -1e9;                          // when a mouse button, a finger or Enter or Space last went down
+const clicked = new WeakSet();            // the clicks that followed
+const byHand = (e) => e.isTrusted && e.type !== "submit" && (e.type !== "click" || clicked.has(e));
+function notePress(e) {
+  if (!e.isTrusted) return;
+  const now = performance.now();
+  if (e.type === "pointerdown" || (e.type === "keydown" && (e.key === "Enter" || e.key === " "))) down = now;
+  else if (e.type === "click" && now - down < 5000) { clicked.add(e); down = -1e9; }
+}
 let gesture = { at: -1e9, used: true };   // the last real press that may send: Enter in the message box, or a click on a button
 /** Does this box hold something still visible that should be hidden? A box that can't be checked counts as yes. */
 function unsafe(el, e) {
@@ -204,7 +214,7 @@ function unsafe(el, e) {
     return (byHand(e) ? look(wrap(el)) : lookAsStranger(wrap(el), full && el === box?.el && own ? active().terms : [])).edits.length > 0;
   } catch (err) { failure = err; return true; }
 }
-function hold(e, el, resend, press) { stop(e); byHand(e) && DM.editor.onScreen(el) ? hideAndSend(el, resend, press) : stopped(el, resend, press); }
+function hold(e, el, resend, press) { stop(e); byHand(e) ? hideAndSend(el, resend, press) : stopped(el, resend, press); }
 
 function onKey(e) {
   if (!on() || overlay.owns(e)) return;
@@ -308,12 +318,13 @@ function onSubmit(e) {
   if (!busy) setTimeout(() => again(resend), SETTLE);
 }
 
+const PLAIN = /^(?:class|id|style|width|height|dir|lang|align|valign|color|face|size|border|cellpadding|cellspacing|colspan|rowspan|target|rel|role|type|tabindex|xmlns.*)$/i;   // says how the text looks
 /** Formatted text taken apart: the words it shows, the web links in it, and what else it carries. DOMParser runs and loads nothing. */
 function takeApart(html) {
   const doc = new DOMParser().parseFromString(html, "text/html"), links = [], rest = [];
-  for (const n of doc.querySelectorAll("[href], [title], [alt]")) for (const k of ["href", "title", "alt"]) {
-    let v = n.getAttribute(k);
-    if (!v) continue;
+  for (const n of doc.querySelectorAll("*")) for (const { name, value } of n.attributes) {
+    if (PLAIN.test(name) || !value) continue;
+    let v = value;
     try { v = decodeURIComponent(v); } catch { /* as it is */ }
     (/^https?:/i.test(v) ? links : rest).push(v);
   }
@@ -323,14 +334,14 @@ function takeApart(html) {
   return { words: (doc.body?.textContent ?? "").replace(/\n{3,}/g, "\n\n").trim(), links: links.join("\n").slice(0, 50000), rest: rest.join("\n").slice(0, 50000) };
 }
 /** Is there something private behind the visible words? A web address is full of long numbers: there, only mail addresses, keys and what the link itself names (wa.me/216..., ?cin=...) count. */
-function carriesMore({ links, rest }) {
+function carriesMore({ words, links, rest }) {
   const found = (text) => (text ? DM.plan.plan(text, vault, allowed, active(), false).items.filter((i) => !i.hidden) : []);
-  return found(rest).length > 0 || found(links).some((i) => i.type === "EMAIL" || i.type === "SECRET") || !DM.reading.inLinks(links).next().done;
+  return found(rest).length > 0 || found(words).length > 0 || found(links).some((i) => i.type === "EMAIL" || i.type === "SECRET") || !DM.reading.inLinks(links).next().done;
 }
 function onPaste(e) {
   if (!on() || !e.isTrusted) return;
   const target = e.composedPath()[0], data = e.clipboardData;
-  if (target instanceof HTMLInputElement) return;                 // a search field, a title: not a message
+  if (target instanceof HTMLInputElement) return void (data?.files.length && files.handle(e));   // a search field, a title: not a message, but a file goes to the site from there too
   const el = boxOf(target) ?? (box?.el.isConnected ? box.el : null);   // chat sites also take a paste made anywhere on the page
   let text = data?.getData("text/plain") ?? "";
   const html = data?.getData("text/html") ?? "";
@@ -487,7 +498,8 @@ const GESTURES = new Set(["keydown", "pointerdown", "click", "paste"]);
 const HANDLERS = { keydown: onKey, keyup: onKeyUp, blur: onBlur, pointerdown: onPress, click: onClick, submit: onSubmit, paste: onPaste, drop: onFile, input: onFile, change: onFile };
 for (const type of ["mousedown", "mouseup", "pointerup", "touchstart", "touchend"]) HANDLERS[type] = onHeldPointer;
 function caught(e) {
-  if (e.isTrusted && GESTURES.has(e.type)) {
+  notePress(e);
+  if (byHand(e) && GESTURES.has(e.type)) {
     const from = e.composedPath()[0], at = performance.now(), inBox = !!box && boxOf(from) === box.el;
     if (e.type === "keydown" ? e.key === "Enter" && inBox : e.type !== "paste" && from instanceof Element && !overlay?.owns(e) && from.closest("button, [role=button], input[type=submit]")) gesture = { at, used: false };
     if (e.type !== "click" && inBox) touched = at;
@@ -499,6 +511,7 @@ let heard = false, rebuilt = false;
 const PING = "datamuzzle-ping", onPing = () => { heard = true; };
 function listen() {
   for (const type in HANDLERS) window.addEventListener(type, caught, { capture: true, passive: HANDLERS[type] === onHeldPointer });
+  window.addEventListener("toggle", (e) => overlay?.covered(e), true);   // something of the page opened above the panel
   window.addEventListener(PING, onPing, true);
 }
 listen();

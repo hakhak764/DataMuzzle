@@ -38,9 +38,9 @@ const title = memo((s) => {
   if (s.length > 80) return null;
   const t = s.replace(/\([^()]{0,30}\)/g, " ").replace(/[\s:*.;،؛_\-–]+$/u, "").replace(/[\s*]+/g, " ").trim();
   if (!t || /[:=]\s*\S|\p{Nd}{3}/u.test(t) || t.split(" ").length > 8) return null;
-  const own = FORMS.find(([, rx]) => rx.test(t))?.[0];
-  if (own) return { kind: own, sure: true };
-  const named = DM.named.kindOf(t), kind = named && !named.maybe ? named.kind : DM.titleKind(t), sure = DM.isTitle(t) || ORDINARY.test(t);
+  const form = FORMS.find(([, rx]) => rx.test(t))?.[0];
+  if (form) return { kind: form, sure: true };
+  const own = DM.titleKind(t), kind = own === "?" ? own : DM.named.kindOf(t)?.kind ?? own, sure = DM.isTitle(t) || ORDINARY.test(t);
   return kind || sure ? { kind: kind ?? "", sure } : null;
 });
 const isTitle = (s) => title(s)?.sure === true;

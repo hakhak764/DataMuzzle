@@ -80,7 +80,7 @@ Known limits:
   whether the columns are split by tabs, commas, semicolons, `|` or a run of spaces. Without a title row, or with columns one space
   apart, only the usual rules apply, and a password that is a plain word stays visible.
 - **A password needs its name beside it**, or above it in a table: `Password: sunflower`, `DB_PASS=sunflower`,
-  `<password>sunflower</password>`, `--password sunflower`. "ada:sunflower", "Gmail / nadia / sunflower" and `login("ada", "sunflower")`
+  `<password>sunflower</password>`, `--password sunflower`. "ada:sunflower" and "Gmail / nadia / sunflower"
   say nowhere that it is a password, and it stays visible. In code, `password = user_password` is taken for the name of a variable.
 - **Too much is hidden at times.** In doubt about a password, it is hidden: "Password: tomorrow" loses its last word. In 1,500 files of
   source code that mention passwords or tokens, half a percent of the characters were hidden. Click the pill to let a value through.
@@ -94,12 +94,14 @@ Known limits:
   button, whether one of them equals a value you hid earlier. While you type, it can learn the same about your private words, from what
   is underlined. It can do neither without your key press or click.
 - **Links in an answer keep their placeholders.** A real value filled into a web address would go out with one click, so
-  `https://…?q=[PHONE_KQT1]` stays as it is, with a note.
+  `https://…?q=[PHONE_KQT1]` stays as it is, with a note. Commands and code are another matter: `curl https://… -d [PHONE_KQT1]` is
+  filled in like any text. Read them before you run them.
 - **Copy gives you the real values.** Look at where you paste them: an answer can be written to talk you into pasting them elsewhere.
 - **Context can identify someone** even with the name hidden. "The mayor of [ADDRESS_KQT1]" is still one person.
 
 If a site changes its page so that the message box can't be found, the pill says "No message box here". If you type somewhere
-DataMuzzle can't read, such as a frame of the site, a red warning says you are not protected.
+DataMuzzle can't read, such as a frame that sits where a message box sits, a red warning says you are not protected. Upload buttons
+inside a frame or a sealed part of the page can't be watched.
 
 ## Files
 
@@ -162,8 +164,8 @@ What it defends: real values must not reach the site unless you choose it, even 
 | risk | what is done about it |
 |---|---|
 | The site's scripts read a value shown on screen | Real values are drawn only in a page of the extension, in a frame. A closed shadow root is not enough: page scripts can search inside one with `window.find` or read it with "select all" |
-| The site covers or moves the panel to trick you into clicking "Let the site see it" | The panel sits in the browser's top layer, above anything a page can stack. Its buttons work only once it has been in plain view, unmoved, for a third of a second, and after each click the browser is asked again whether anything covers it (IntersectionObserver v2). Clicks made by scripts are ignored. Firefox has no such check, so there only the top layer protects |
-| The site tests guesses against your hidden values or private words | Hiding starts only from a real key press or click, in a box you can see. How the guard reacts to the page's own events, and what it underlines or counts, never depends on hidden values, and on private words only right after your own key press |
+| The site covers or moves the panel to trick you into clicking "Let the site see it" | The panel sits in the browser's top layer, and goes back above anything the page opens there. Its buttons work only once it has been in plain view, unmoved, for a third of a second, and after each click the browser is asked again whether anything covers it (IntersectionObserver v2). Clicks made by scripts are ignored. Firefox has no such check, so there only the top layer protects |
+| The site tests guesses against your hidden values or private words | Hiding starts only from a real key press, or a click that follows a real press, in a box that is on screen and not covered. One press never answers more than a few questions about a hidden value. How the guard reacts to the page's own events, and what it underlines or counts, never depends on hidden values, and on private words only right after your own key press |
 | The site takes a file while you are still choosing | The file is taken out of the upload field at once and given back only after your choice. Upload fields the site never put on the page are covered too |
 | The site gets at a file while it is being read | Excel, Word and PDF files are taken apart in a hidden page of the extension, one per file, thrown away afterwards. The site can't see that page, and the file is handed over so that only a page of the extension can take it. If the site tears it out, reading stops and the file stays held |
 | A file made to attack the reader | It is opened with what the browser has built in (zip, XML) and PDF.js, without scripts, network or `eval`. Sizes are counted while unpacking. What doesn't add up is refused, not guessed |
@@ -171,9 +173,9 @@ What it defends: real values must not reach the site unless you choose it, even 
 | The site opens the panel's page in a frame or tab of its own | Each frame the extension opens carries a one-time ticket. A frame without one is told nothing |
 | The site's editor puts the original text back | After hiding, the text is read again once the editor has settled. If anything is still there, the message is stopped |
 | The site sends on mouse down, touch or key up instead of click, or names its button in a language we don't know | While a press on any button beside the box is held, the site sees none of it; it is replayed once the text is clean |
-| The site sends in a way nobody foresaw | If a message leaves with visible private values, a red alert says so |
+| The site sends in a way nobody foresaw | When the box empties while a private value was still visible in it, and the value then shows in the conversation, a red alert says so |
 | A fault in the extension itself | A key press or form that would send is stopped, and you are told |
-| An old chat gets today's values | Placeholders carry a random code per page load, so `[PHONE_KQT1]` from last week matches nothing |
+| An old chat gets today's values | Placeholders carry a random code per page load, so `[PHONE_KQT1]` from last week matches nothing (two page loads share a code once in 8,000) |
 | Values left on disk | They live in memory only, and are gone when the browser closes |
 | The extension itself leaks | One permission (`storage`), exact addresses, no network (`connect-src 'none'`), no remote code, no `innerHTML`. One library, PDF.js, bundled and unmodified |
 

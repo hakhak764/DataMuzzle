@@ -94,36 +94,62 @@ function* inLinks(text) {
 }
 
 // ---------------------------------------------------------------- addresses in an answer
-// Where an address can stand: in the attribute of a tag, in the brackets of a Markdown link, or bare. A browser reads \ as /, and
-// opens an address of four numbers, one that ends in a dot, and one with a port.
-const BLANK = "[ \\t\\r\\n\\f\\v]";   // what ends a bare address; an invisible character doesn't
-const HELD = /\b(?:href|src|srcset|action|formaction|poster|data|content|cite|background|ping|url)\s*=\s*\\?(["'])(?<inside>(?:(?!\1)[^])*)|\]\((?<target>[^)\n]*)|\burl\((?<css>[^)\n]*)/gid;
-const BARE = /(?:[a-z][a-z0-9+.\-]{0,30}:[/\\]|(?<![\w.:/\\])[/\\]{2}|\bwww\.|\b(?:tel|mailto|sms|smsto|callto|javascript):(?=\S)|\b(?:viber|whatsapp|skype):(?=[\w.]*[/\\?])|\bdata:[\w/+;=.\-]*,|(?<![\w.\-])(?:(?:[\p{L}\p{N}\-]+[.。．｡])+(?=[\p{N}\-]*\p{L})[\p{L}\p{N}\-]{2,}|(?:\d{1,3}\.){3}\d{1,3})\.?(?::\d*(?=\S)|[/?#\\]))/giu;
+// Where an address can stand: in the attribute of a tag, in the brackets of a Markdown link, or bare. A browser reads \ as /, skips
+// characters nobody sees, and opens an address of four numbers, of one long number, one that ends in a dot, and one with a port.
+const LABEL_CHAR = String.raw`[\p{L}\p{M}\p{N}_\-]`, DOT = "[.。．｡]";
+const HELD = /\b(?:href|src|srcset|action|formaction|poster|srcdoc|(?:data|content|cite|background)(?=\s*=\s*\\?["']?[^"'>]*[:/.@])|ping|url)\s*=\s*(?:\\?(["'])(?<inside>(?:(?!\1)[^])*)|(?<open>[^\s"'>\\][^\s>]*))|\]\((?<target>[^)\n]*)|\burl\((?<css>[^)\n]*)/gid;
+const BARE = new RegExp([
+  String.raw`[a-z][a-z0-9+.\-]{0,30}:[/\\]`, String.raw`(?<![\w.:/\\])[/\\]{2}`, String.raw`\bwww\.`,
+  String.raw`\b(?:https?|ftp|wss?|file|tel|mailto|sms|smsto|callto|javascript|vbscript|magnet|sips?|xmpp|tg|intent|market|facetime(?:-audio)?|geo|webcal):(?=\S)`, String.raw`\b(?:viber|whatsapp|skype):(?=[\w.]*[/\\?])`, String.raw`\bdata:[\w/+;=.\-]*,`,
+  String.raw`(?<![\p{L}\p{M}\p{N}_.\-])(?:(?:${LABEL_CHAR}{1,63}${DOT})+(?=[\p{N}\-]*[\p{L}\p{M}])${LABEL_CHAR}{2,63}|(?:\d{1,3}\.){3}\d{1,3}|0x[0-9a-f]{2,8}|\d{8,10})\.?(?::\d*(?=\S)|[/?#\\])`,
+].join("|"), "giu");
+const RUNS_ON = /^(?:data|javascript|vbscript):/i;   // a program in an address: it can hold spaces, quotes and < >
 const DATABASE = /^(?:postgres(?:ql)?|mysql|mariadb|mongodb|rediss?|amqps?|mssql|sqlserver|smtps?|ldaps?):/i;   // a connection string in a settings file; nobody opens it
 const ALONE = /^\s*(?:tel|mailto|sms|callto):(?:\/\/)?$/i, AFTER_ALONE = /^[)\]"'.,;:!?؟،\\]*$/;
 // The value as the start of an address: 98452117.other.example, 98452117-id.other.example, 98452117.com, or of a mail address there
-const HOST = /^(?:[\p{L}\p{N}_\-]*(?:[.。．｡][\p{L}\p{N}\-]+){2}|[\p{L}\p{N}_\-]+[.。．｡][\p{L}\p{N}\-]{2,}|[.。．｡][\p{L}\p{N}\-]{2,}[/?#:\\]|[.。．｡](?:com|net|org|io|co|info|xyz|site|online|top|app|dev|link|click|ru|cn|me|tn|fr|de|uk)(?![\p{L}\p{N}])|[\w.+\-]*@[\p{L}\p{N}\-]+[.。．｡])/iu;
+const HOST = new RegExp(`^(?:${LABEL_CHAR}*(?:${DOT}${LABEL_CHAR}+){2}|${LABEL_CHAR}+${DOT}${LABEL_CHAR}{2,}|${DOT}${LABEL_CHAR}{2,}[/?#:\\\\]|${DOT}(?:com|net|org|io|co|info|xyz|site|online|top|app|dev|link|click|ru|cn|me|tn|fr|de|uk)(?!${LABEL_CHAR})|[^\\s@/<>]{0,100}@(?:\\[|${LABEL_CHAR}+${DOT}))`, "iu");
+/** The text as a browser reads an address: without the characters nobody sees, and with codes such as &colon; or %2E read. */
+const HIDING = /[\p{Cf}\p{Mn}\u115f\u1160\u3164\ufe0f]+|&(?:colon|sol|bsol|period|quest|num|commat|equals|amp|tab|newline|(?:#(?<dec>\d{1,7})|#x(?<hex>[0-9a-f]{1,6})));?|%(?<pct>2e|2f|3a|3f|40|5c|23)|\\(?<slash>[/:.?])|\\(?:u00|x)(?<uni>2e|2f|3a|3f|40|5c|23)/giu;
+const SIGNS = { colon: ":", sol: "/", bsol: "\\", period: ".", quest: "?", num: "#", commat: "@", equals: "=", amp: "&", tab: "", newline: "" };
+function asRead(text) {
+  let out = "", at = 0;
+  const cuts = [];   // [place in out, place in text] after each change
+  for (const m of text.matchAll(HIDING)) {
+    if (/^\p{Mn}/u.test(m[0])) continue;   // accents and vowel signs belong to their letters
+    const { dec, hex, pct, slash, uni } = m.groups, code = dec ? +dec : parseInt(hex ?? pct ?? uni ?? "", 16);
+    const to = slash ?? (Number.isNaN(code) ? SIGNS[/^&(\w+)/.exec(m[0])?.[1].toLowerCase()] ?? "" : code > 32 && code < 0x10000 ? String.fromCharCode(code) : "");
+    out += text.slice(at, m.index) + to; at = m.index + m[0].length;
+    cuts.push([out.length, at]);
+  }
+  if (!cuts.length) return { read: text, place: (i) => i };
+  return { read: out + text.slice(at), place(i) { let a = 0, b = cuts.length; while (a < b) { const m = (a + b) >> 1; if (cuts[m][1] <= i) a = m + 1; else b = m; } return a ? cuts[a - 1][0] + i - cuts[a - 1][1] : i; } };
+}
 /** (start, end) => would the value there, in an answer, be part of an address that takes it somewhere? In doubt, yes. */
-function linksIn(text) {
-  const zones = [];   // [start, end, databases]
-  for (const m of text.matchAll(HELD)) { const [a, b] = m.indices.groups.inside ?? m.indices.groups.target ?? m.indices.groups.css; zones.push([a, b, false]); }
-  const blank = new RegExp(BLANK + "|[<>]", "g");
+function linksIn(raw) {
+  const { read: text, place } = asRead(raw), zones = [];   // [start, end, databases]
+  for (const m of text.matchAll(HELD)) { const g = m.indices.groups, [a, b] = g.inside ?? g.open ?? g.target ?? g.css; zones.push([a, b, false]); }
+  const find = (rx, from) => { rx.lastIndex = from; return rx.exec(text)?.index ?? text.length; };
+  const line = /[\r\n]/g, blank = /[ \t\r\n\f\v]|<\/?[a-z!]/gi;
   let done = 0;
   for (const m of text.matchAll(BARE)) {
-    if (m.index < done) continue;
-    const quote = text[m.index - 1];   // "https://..." ends at its closing quote: what follows is the next field
-    blank.lastIndex = m.index;
-    let end = blank.exec(text)?.index ?? text.length;
-    if (quote === '"' || quote === "'") { const q = text.indexOf(quote, m.index); if (q >= 0) end = Math.min(end, q); }
+    const from = m.index, before = text[from - 1];
+    if (from < done) continue;
+    let end = find(blank, from);
+    if (RUNS_ON.test(m[0])) end = find(line, from);
+    else if (before === "<") { const q = text.indexOf(">", from); if (q >= 0 && q < find(line, from)) end = q; }
+    else if (before === '"' || before === "'" || before === "`") {   // "https://..." ends at its closing quote, unless the next piece is put on to it: 'https://...'+x
+      const q = text.indexOf(before, from), stop = find(line, from);
+      if (q >= 0 && q < stop) end = /^(?:\s*(?:$|[\r\n,;:)}\]>|&]|\/?>)|\\|\s+[^+\s.])/.test(text.slice(q + 1, q + 20)) ? q : Math.max(end, stop);
+    }
     const data = DATABASE.test(m[0]);
-    zones.push([m.index, end, data]);
+    zones.push([from, end, data]);
     if (!data) done = end;
   }
   zones.sort((a, b) => a[0] - b[0]);
   let longest = 0;
   for (const z of zones) longest = z[3] = Math.max(longest, z[1]);   // how far any zone up to here reaches
-  return (start, end) => {
-    const after = text.slice(end, end + 300);
+  return (first, last) => {
+    const start = place(first), end = place(last), after = text.slice(end, end + 300);
     let a = 0, b = zones.length, data = false;
     while (a < b) { const m = (a + b) >> 1; if (zones[m][0] <= start) a = m + 1; else b = m; }
     for (let i = a - 1; i >= 0 && zones[i][3] > start; i--) {

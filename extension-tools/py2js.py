@@ -269,12 +269,19 @@ class RegexWriter:
         raise Unsupported(f"regex node {op}")
 
 
-# The name of a scheme is short. Without a limit, 100 KB of "a.a.a." in a message box take three seconds to read, and the page stands still.
-_SCHEME = (r"[a-z][a-z0-9+.\-]*://", r"[a-z][a-z0-9+.\-]{0,30}://")
+# Patterns that find the same things without reading the text again from every place. As they were, 100 KB of "a.a.a.", "sk-sk-sk-"
+# or empty lines after "born on" took three to five seconds in a message box, and the page stood still.
+_FASTER = [
+    (r"[a-z][a-z0-9+.\-]*://", r"[a-z][a-z0-9+.\-]{0,30}://"),
+    (r"\s*:?\s*", r"\s*(?::\s*)?"),
+    (r"(?:ant-)?[A-Za-z0-9_\-]{4,}(?:[ \t]+", r"(?:ant-)?[A-Za-z0-9_\-]{4,300}(?:[ \t]+"),
+    (r"\beyJ[A-Za-z0-9_\-]{8,}\.", r"\beyJ[A-Za-z0-9_\-]{8,1000}\."),
+]
 
 
 def js_regex(pattern: str, flags: int, full: bool = False) -> str:
-    pattern = pattern.replace(*_SCHEME)
+    for slow, fast in _FASTER:
+        pattern = pattern.replace(slow, fast)
     src = RegexWriter(pattern, flags).write()
     if full:
         src = f"(?:{src})$"
