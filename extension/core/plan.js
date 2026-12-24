@@ -13,7 +13,7 @@ const STREET = /\d|(?:rue|avenue|av\.|boulevard|bd|street|st\.|road|villa|apt|ap
 // become the same tag.
 const TITLE = /^(?:(?:Mrs|Ms|Mr|Miss|Mme|Mlle|Dr|MRS|MS|MR|MISS|MME|MLLE|DR|Prof|Eng|Monsieur|Madame|Mademoiselle|Sheikh)\.?|M\.|السيدة|السيد|الآنسة|الأستاذة|الأستاذ|الدكتورة|الدكتور|المهندسة|المهندس|الشيخة|الشيخ|الحاجة|الحاج)\s+(?=\S{2})/;
 const untitled = (e) => { const n = e.type === "PER" ? e.value.match(TITLE)?.[0].length ?? 0 : 0; return n ? { ...e, start: e.start + n, value: e.value.slice(n) } : e; };
-const YEARS = /^(?:19|20)\d\d\s*[-–/]\s*(?:19|20)\d\d$/;
+const YEARS = /^(?:19|20)\d\d\s*[-–/]\s*(?:19|20)\d\d$|^(?:0?[1-9]|[12]\d|3[01])([-/. ])(?:0?[1-9]|1[0-2])\1(?:19|20)\d\d$|^(?:19|20)\d\d-\d{4}$/;   // a period, a day, an invoice
 
 function categoryOf(e) {
   if (e.type === "LOC") return e.sure || STREET.test(e.read ?? e.value) ? "address" : "place";
@@ -25,7 +25,7 @@ function wanted(text, e, settings) {
   const cat = categoryOf(e);
   if (!cat || !(settings.categories?.[cat] ?? DEFAULTS[cat])) return false;
   if (e.type === "EMAIL" && /^(?:git|hg|svn)@|@\d+(?:\.\d+){1,2}$/.test(e.value)) return false;   // git clone git@host:path, rimraf@3.0.2
-  if (e.type === "PHONE" && YEARS.test(e.value)) return false;           // "2019-2024"
+  if (e.type === "PHONE" && !e.sure && YEARS.test(e.value)) return false;           // "2019-2024", "30/11/2026"
   // "token = getToken()" in pasted code, or a plain word: hidden only when named.js or the title of a column says that it is a password
   if (e.type === "SECRET" && !e.sure && !findTags(e.value, true).length && DM.codeLikeSecret(text, { ...e, value: e.value.slice(0, 200).replace(/[)\]},;]+$/, "") })) return false;
   return true;
@@ -180,5 +180,29 @@ async function scanLong(text, vault, allowed, settings, pause = async () => {}, 
   return { items, mask: () => apply(text, items.filter((i) => !i.hidden).map((i) => ({ ...i, to: vault.tagFor(i.type, i.value) }))) };
 }
 
-DM.plan = { DEFAULTS, plan, apply, detect, categoryOf, untitled, scanLong };
+/**
+ * Whether a value is one we hid before shows in what happens to it: it gets its old tag, and is hidden without its label too. A page
+ * could fill its box with a hundred thousand guesses and wait for the next press of Enter. Nobody types that much by hand: when a box
+ * holds much more than this that the user did not paste, nothing in it is compared with what was hidden before (see `strange` in plan).
+ * Words are counted however they are parted. A list of numbers can be put together from few different pieces, so those are counted
+ * each time they stand there.
+ */
+const GUESSES = 300, runs = (text) => without(text, findTags(text), " ").match(/[\p{L}\p{N}]+/gu) ?? [], FIGURE = /\p{N}/u;
+class Pasted {
+  constructor() { this.words = new Set(); this.sent(); }
+  add(text) {
+    if (this.words.size > 200000) this.words.clear();
+    for (const w of runs(text)) { this.words.add(w); this.all++; if (FIGURE.test(w)) this.figures++; }
+  }
+  sent() { this.all = this.figures = 0; }
+  crowded(text) {
+    if (text.length < GUESSES * 2) return false;
+    const strange = new Set();
+    let all = 0, figures = 0;
+    for (const w of runs(text)) if (++all > 5 * GUESSES + this.all || (FIGURE.test(w) && ++figures > GUESSES + this.figures) || (!this.words.has(w) && strange.add(w).size > GUESSES)) return true;
+    return false;
+  }
+}
+
+DM.plan = { DEFAULTS, plan, apply, detect, categoryOf, untitled, scanLong, Pasted };
 })();

@@ -481,3 +481,41 @@ test("a page can't ask nine hundred questions about one hidden value at once", (
   const v = new Vault("KQT");   // a real list is still read with its values
   assert.equal(hide(Array.from({ length: 30 }, (_, i) => `${i}. Call Mr Karim [NAME_ZZZ1]`).join("\n"), v).includes("Karim"), false);
 });
+
+// ---- found by the fifth review: papers of a payroll office
+test("the names in a list of salaries are hidden, whatever its columns are called", () => {
+  check("Nom\tNet\nMARTIN\t1 640,12\nBERNARD\t1 702,33\nLEROUX\t1 498,02", ["MARTIN", "BERNARD", "LEROUX"], ["Nom\tNet", "1 640,12"]);
+  check("Salarié\tHeures\nMASSON\t151,67\nTREMBLAY\t140", ["MASSON", "TREMBLAY"], ["151,67"]);
+  check("Nom & prénom;Ville\nMAHÉ Clothilde;Brest\nROUX Anaëlle;Nantes", ["MAHÉ", "Clothilde", "Anaëlle"], ["Brest"]);
+  check("Matricule\tNom\tPrénom\tNet à payer\n0021\tDUBOIS\tMartine\t1 911,36\n0022\tLEROY\tAxelle\t1 544,79", ["0021", "0022", "DUBOIS", "LEROY", "Axelle"], ["1 911,36"]);
+  check("LAMBERT Paul\t1 702,33\nMAHÉ Clothilde\t1 855,90\nN'GUESSAN Aya\t2 773,60", ["LAMBERT", "MAHÉ", "Clothilde", "GUESSAN"], ["1 855,90"]);
+  check("heures sup :\nMASSON 12h sup à 25%\nLEGOFF absent du 8 au 10", ["MASSON", "LEGOFF"], ["12h sup"]);
+  check("S21.G00.30.001,'2840975123456'\nS21.G00.30.002,'JOURDAIN'\nS21.G00.30.004,'Mickaël'", ["JOURDAIN", "Mickaël"], ["S21.G00.30.002"]);
+  for (const s of ["Name | Type | Default\nTimeout | int | 30\nRetries | int | 3", "NAME        STATUS   AGE\ndb-0        Running  5d", "Nom\tTaille\nrapport.pdf\t20 Ko\nphoto.png\t3 Mo"]) assert.equal(hide(s), s);
+});
+test("a name is found however it is spaced, and by its rare first name or its ordinary surname", () => {
+  for (const s of ["LEFEBVRE  Julien", "LEFEBVRE\u00a0Julien", "LEFEBVRE Julien(CDD)", "1.LEFEBVRE Julien", "VIR/LEFEBVRE JULIEN", "- LEFEBVRE Julien", "VIR SEPA SALAIRE NET NOVEMBRE LEFEBVRE JULIEN", "Lefebvre Julien", "GRAND Sophie", "JANVIER Marc", "MARTIN Jean-Claude", "DURAND Marie-France", "ROUSSEAU Claude"]) {
+    const m = hide(s); assert.ok(!/LEFEBVRE|Lefebvre|Julien|GRAND|JANVIER|Marc|MARTIN|DURAND|ROUSSEAU|France/u.test(m), m);
+  }
+  assert.ok(!/He|Le/.test(hide("LEFEBVRE He\u0301le\u0300ne")), "accents apart from their letters");
+  check("Corinne Roussillon a appelé.\nPour ROUSSILLON tu fais une avance, roussillon-le-petit.fr", ["Corinne", "ROUSSILLON"], ["roussillon-le-petit.fr"]);
+  for (const s of ["Or inside Claude Code: ok", "the Model Context Protocol", "JSON Claude sends", "article L1234-9 du Code du travail", "PRIME ASSIDUITÉ", "COMPTE DE RÉSULTAT SIMPLIFIÉ", "INDEMNITÉ KILOMÉTRIQUE", "CONTRAT SAISONNIER", "ABSENCE INJUSTIFIÉE", "SALAIRE NOV", "421000 PERSONNEL RÉMUNÉRATIONS DUES", "VIREMENT PERMANENT", "CONGÉS PAYÉS ACQUIS"]) assert.equal(hide(s), s);
+});
+test("amounts and dates on a payslip stay, streets and numbers of any kind go", () => {
+  const slip = "Sécurité sociale plafonnée   3 400,00   6,90   -234,60\nCSG déductible   2 415,30   6,80   -164,24\nNET À PAYER   1 744,79\nCNSS   1 640,12   -150,56\nPériode du 01/11/2026 au 30/11/2026, facture 2026-0219";
+  assert.equal(hide(slip), slip);
+  check("9 chemin des Vignes, 3 place Hoche, 12 bis rue des Tanneurs, 4 quai Voltaire", ["Vignes", "Hoche", "Tanneurs", "Voltaire"]);
+  check("Joignable au 0320557814. NI number QQ 12 34 56 C, claim ref CLM0098231", ["0320557814", "12 34 56", "0098231"]);
+  check("حامل الهوية رقم 29405118723، رقم بطاقة التأمين: 77-3380124، رمز الخزنة: 28-14-05", ["29405118723", "3380124", "28-14"]);
+  check("wifi maison : Lavande-2214-ouest\ncoffre bureau 7319\n- DB_PASS=blue sky lamp\nmdp net-entreprises toujours Compta2026!", ["Lavande", "7319", "blue", "lamp", "Compta2026"], ["wifi maison"]);
+  check("datadog key 3f9a1c77e2b84d05a6c1f0e98b7d2c46", ["3f9a1c77"], ["datadog key"]);
+});
+test("a list of guesses is known for what it is, however it is written", () => {
+  const { Pasted } = globalThis.DataMuzzle.plan, mine = new Pasted(), phone = (i) => String(20_000_000 + i * 7919).slice(0, 8);
+  for (const sep of [" ", "/", "·", ":", "،", "\u200b", ".", "_"]) assert.ok(new Pasted().crowded(Array.from({ length: 5000 }, (_, i) => phone(i)).join(sep) + "."), JSON.stringify(sep));
+  assert.ok(new Pasted().crowded(Array.from({ length: 2000 }, (_, i) => `${20 + (i % 70)} ${10 + (i % 89)} ${10 + (i % 83)} ${10 + (i % 79)}`).join("\n")), "few pieces, many numbers");
+  const table = Array.from({ length: 900 }, (_, i) => `Client${i}\t${phone(i)}\t${i},50`).join("\n");
+  mine.add(table);
+  assert.ok(!mine.crowded(`Which of these is late?\n${table}`), "a table of the user's own");
+  assert.ok(!new Pasted().crowded("I would like to know how this works in practice, and why. ".repeat(20)), "typed by hand");
+});

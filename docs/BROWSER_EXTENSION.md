@@ -65,17 +65,19 @@ On our own labelled sets, which we wrote ourselves and are therefore optimistic 
 | | hidden in full |
 |---|---|
 | phones, emails, IDs, bank details, secrets | 203 of 209 |
-| names of people | 314 of 384 |
-| messages with nothing private that were flagged anyway | 6 of 159 |
+| names of people | 315 of 384 |
+| messages with nothing private that were flagged anyway | 5 of 159 |
 
-A separate reviewer (an AI) wrote 41 texts that people really paste: exports of password managers, `.env` files, connection strings,
-chats, staff lists, medical notes. 200 of their 261 private values were hidden at first, 250 after the fixes that followed. Those
-texts are now a test, so the second number says how well the fixes worked, not how well new texts will do.
+We wrote those texts ourselves. The number to go by is for texts the rules have never seen. Four times a separate reviewer (an AI)
+wrote new ones before reading the code: exports of password managers, `.env` files, chats, payslips, salary lists, medical notes. Of
+their private values, 200 of 261, 381 of 477, 263 of 324 and 294 of 353 were hidden: about four in five. What a rule could catch was
+fixed after each round. Expect about that on your own texts, or a little better, and read before you send.
 
 Known limits:
 
 - **Rare names get through.** Read your message before you send it; that is what the underlines are for. French surnames in capitals
-  are found beside a common first name (LEFEBVRE Julien) or after a word about pay (la paie de MARTIN, 421000 MARTIN), not alone.
+  are found beside a common first name (LEFEBVRE Julien), after a word about pay (la paie de MARTIN, 421000 MARTIN), or in a column or
+  list of them, not alone in a sentence. A rare first name without a surname (Nadège, Clothilde) gets through.
 - **Illness, pregnancy, a garnished salary** and the like are not values, and nothing warns you about them. With the name hidden the
   site still reads them.
 - **Tables are read by their column titles.** Under a title such as Password, Phone, "Mot de passe" or "رقم الهاتف" every cell is hidden,
@@ -97,7 +99,7 @@ Known limits:
 - **Voice and live screen sharing** are not covered.
 - **The clipboard.** A site you once allowed to read your clipboard can read an answer you copy from the panel.
 - **A site that attacks its own users** can put guesses into its message box and learn, when you press Enter there or press its Send
-  button, whether one of them equals a value you hid earlier: up to 300 guesses with each press. While you type, it can learn the same about your private words, from what
+  button, whether one of them equals a value you hid earlier: a few hundred guesses with each press, more after you pasted a long text. While you type, it can learn the same about your private words, from what
   is underlined. It can do neither without your key press or click. In Firefox it can also cover the panel, and so
   get a click on "Let the site see it" that was meant for something else.
 - **Links in an answer keep their placeholders.** A real value filled into a web address would go out with one click, so
@@ -133,7 +135,7 @@ What it defends: real values must not reach the site unless you choose it, even 
 |---|---|
 | The site's scripts read a value shown on screen | Real values are drawn only in a page of the extension, in a frame. A closed shadow root is not enough: page scripts can search inside one with `window.find` or read it with "select all" |
 | The site covers or moves the panel to trick you into clicking "Let the site see it" | The panel sits in the browser's top layer, and goes back above anything the page opens there. Its buttons work only once it has been in plain view, unmoved, for a third of a second, and after each click the browser is asked again whether anything covers it (IntersectionObserver v2). Clicks made by scripts are ignored. Firefox has no such check: there only the top layer protects, and a page can get above it |
-| The site tests guesses against your hidden values or private words | Hiding starts only from a real key press or click, in a box that is on screen. The detector never reads what is behind a placeholder, only the text around it. A box with more than 300 words that you did not paste is not compared with values hidden before. How the guard reacts to the page's own events, and what it underlines or counts, never depends on hidden values, and on private words only right after your own key press |
+| The site tests guesses against your hidden values or private words | Hiding starts only from a real key press or click, in a box that is on screen. The detector never reads what is behind a placeholder, only the text around it. A box with much more text than you pasted or could type (300 new words, or 300 new numbers) is not compared with values hidden before. How the guard reacts to the page's own events, and what it underlines or counts, never depends on hidden values, and on private words only right after your own key press |
 | The site takes a file while you are still choosing | The file is taken out of the upload field at once and given back only after your choice. Upload fields an ordinary site never put on the page are covered too; a site that wants to can get round it |
 | The site rewrites its page to get ahead of the guard | The guard comes back, and a red alert says you are not protected there |
 | The site opens the panel's page in a frame or tab of its own | Each frame the extension opens carries a one-time ticket. A frame without one is told nothing |
@@ -148,8 +150,8 @@ What it defends: real values must not reach the site unless you choose it, even 
 One small script, [`content/inputs.js`](../extension/content/inputs.js), runs among the page's own scripts so that every upload
 field can be watched. It holds no value.
 
-Before the first release, two separate AI reviewers went through the code and found 31 points. They were fixed, most with a test, or
-are listed in the limits above. No person has audited it yet.
+Before the first release, separate AI reviewers went through the code and its security in several rounds, and each round found real
+leaks. They were fixed, most with a test, or are listed in the limits above. No person has audited it yet.
 
 Out of reach: malware on your device, other extensions with access to the same pages, and what the site does with what it
 receives. Found a way around it? [SECURITY.md](../SECURITY.md) says how to report it privately.
