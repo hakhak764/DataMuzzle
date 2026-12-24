@@ -338,7 +338,7 @@ function* paragraphs(doc) {
     const list = rows.map(([i]) => i).filter((i) => i >= 0), full = Math.max(12, 0.6 * list.reduce((n, i) => Math.max(n, doc.cells[i].length), 0));
     let run = [];
     for (const i of list) {
-      const cell = doc.cells[i], ends = (cell.length < full && !/(?:^|\s)(?:\p{Ll}{1,3}|n°)$/u.test(cell)) || (/\p{Lu}{3}/u.test(cell) && !/\p{Ll}/u.test(cell));   // no text ends with "est" or "le"; ATELIER COUPE is a title
+      const cell = doc.cells[i], ends = (cell.length < full && !/(?:^|\s)(?:\p{Ll}{1,3}|n°)$/u.test(cell)) || (list.length < 4 && cell.length < 40 && /\p{Lu}{3}/u.test(cell) && !/\p{Ll}/u.test(cell));   // no text ends with "est" or "le"; ATELIER COUPE is a title
       run.push(i);
       if (ends || run.length > 60) { if (run.length > 1) yield run; run = ends ? [] : [i]; }
     }
@@ -363,9 +363,12 @@ const MARK = /[:=：→…\n\t]|\.{3}|_{3}| [-–—] /, SIGN = /[:=：→\t]|\.
 const BY = /(?<!\p{L})(?:[Rr]epr[ée]sent[ée]e?s?|[ÉEée]tablie?|[Vv][ée]rifi[ée]e?|[Vv]alid[ée]e?|[Ss]ign[ée]e?|[Pp]r[ée]par[ée]e?|[Aa]pprouv[ée]e?|[Ss]uivie?|[Rr]e[çc]ue?)\s+par\s+(?:(?:M\.|Mr|Mme|Mlle|Monsieur|Madame|Mademoiselle)\s+)?(\p{Lu}[\p{L}'’-]+(?:\s\p{Lu}[\p{L}'’-]+){1,3})/gdu;   // "représentée par ZORVAN Milka"
 const LOGGED = /(?<!\p{L})(?:login|identifiant|utilisateur|user(?:name)?|المستخدم)(?!\p{L})/iu;
 /** A label and its number in a sentence: "affiliée à la CNSS sous le n° 162383-94", "sa date de naissance est le 01/06/1976". Yields [type, start, value]. */
-const FIGURES = /(?<![\p{L}\p{Nd}.,\/@-])(?:\p{Nd}{1,2}[\/.-]\p{Nd}{1,2}[\/.-](?:19|20)\p{Nd}{2}|\p{Nd}{2,}(?:[ .-]\p{Nd}{2,}){0,6}(?: ?[A-Z])?)(?![\p{L}\p{Nd}\/@])/gu;
+const FIGURES = /(?<![\p{L}\p{Nd}.,\/@-])(?:\p{Nd}{1,2}[\/.-]\p{Nd}{1,2}[\/.-](?:19|20)\p{Nd}{2}|\p{Nd}{2,}(?:[ .-]\p{Nd}{2,}){0,6}(?: ?[A-Z])?)(?![\p{L}\p{Nd}\/@]|(?:[ .]\p{Nd}{3})*[.,]\p{Nd})/gu;   // and no amount: "la cotisation CNSS est 52 560,125"
 const JOINS = new Set(["n°", "n", "no", "nº", "numéro", "numero", "est", "le", "sous", "au", "porte", "portant", "suivant", ":"]);
+/** "أن السيد ألفة البدراوي المولود في 07/01/1961": the detector gives the name up where a date of birth follows it. */
+const BORN = /(?<!\p{L})(?:ال)?(?:سيده?|سيدة|آنسة|انسة|مدعوة?|أجيرة?|عاملة?|موظفة?)[ \u00a0]+((?:\p{Script=Arabic}+[ \u00a0]+){1,5}?)(?=(?:ال)?(?:مولودة?|حاملة?)(?!\p{L})|صاحبة?[ \u00a0]+(?:ال)?بطاقة)/gdu;
 function* spoken(text, tick) {
+  for (const m of text.matchAll(BORN)) { const name = m[1].trim(); if (name.split(/\s+/).length > 1) yield ["PER", m.indices[1][0], name]; }
   for (const m of text.matchAll(FIGURES)) {
     if (digits(m[0]) < 5) continue;
     tick();
@@ -434,7 +437,7 @@ function* inGroups(doc, at, found, tick) {
   const whole = (type, i) => ({ type, start: at[i], end: at[i] + doc.cells[i].length, value: doc.cells[i], sure: true, titled: true });
   for (const [label, i] of doc.labels ?? []) { const kind = title(fieldName(label))?.kind, type = at[i] >= 0 && kind?.length > 1 && pick(kind, doc.cells[i]); if (type) yield whole(type, i); }
   const lonely = new Set();
-  for (const [i, cell] of doc.cells.entries()) if (at[i] >= 0 && cell.length > 12 && /\p{L}[^\p{L}]*\s\p{Nd}/u.test(cell)) for (const [type, start, value] of spoken(cell, tick)) yield { type, start: at[i] + start, end: at[i] + start + value.length, value, sure: true, titled: true };
+  for (const [i, cell] of doc.cells.entries()) if (at[i] >= 0 && cell.length > 12 && /\p{L}[^\p{L}]*\s\p{Nd}|مولود|حامل|صاحب/u.test(cell)) for (const [type, start, value] of spoken(cell, tick)) yield { type, start: at[i] + start, end: at[i] + start + value.length, value, sure: true, titled: true };
   for (const [i, cell] of doc.cells.entries()) if (at[i] >= 0 && cell.length < 4000 && (MARK.test(cell) || /\spar\s/.test(cell))) for (const [type, start, value] of inside(cell, i && doc.cells[i - 1].length < 200 ? doc.cells[i - 1] : "")) yield { type, start: at[i] + start, end: at[i] + start + value.length, value, sure: true, titled: true };
   let last = null, heading = false;   // last: the table before this one, and its titles
   for (const [g, given] of doc.groups.entries()) {

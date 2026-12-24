@@ -231,7 +231,7 @@ test("a PDF form reads as the page shows it; a row centred over two lines, a cel
 /** A PDF from what a program would draw, page by page: text in Helvetica of 10 points, where a digit is 5.56 wide. */
 function pdf(draw, page = "", means = {}) {   // means: { a: "ش" }, what a letter stands for in the font
   const pages = [draw].flat(), at = [], parts = ["<</Type/Catalog/Pages 2 0 R>>", `<</Type/Pages/Kids[${pages.map((_, n) => `${4 + 2 * n} 0 R`).join(" ")}]/Count ${pages.length}>>`, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding" + (Object.keys(means).length ? `/ToUnicode ${4 + 2 * [draw].flat().length} 0 R>>` : ">>"),
-    ...pages.flatMap((d, n) => [`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]${page}/Contents ${5 + 2 * n} 0 R/Resources<</Font<</F 3 0 R>>>>>>`, `<</Length ${d.length}>>stream\n${d}\nendstream`])];
+    ...pages.flatMap((d, n) => [`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]${page}/Contents ${5 + 2 * n} 0 R/Resources<</Font<</F 3 0 R/B<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>>>>>>>`, `<</Length ${d.length}>>stream\n${d}\nendstream`])];
   const hex = (c, n) => c.charCodeAt(0).toString(16).padStart(n, "0"), map = `1 begincodespacerange <00> <ff> endcodespacerange ${Object.keys(means).length} beginbfchar ${Object.entries(means).map(([c, u]) => `<${hex(c, 2)}> <${hex(u, 4)}>`).join(" ")} endbfchar`;
   if (Object.keys(means).length) parts.push(`<</Length ${map.length}>>stream\n${map}\nendstream`);
   let out = "%PDF-1.4\n";
@@ -322,6 +322,15 @@ test("an Arabic line in a PDF: a number drawn in two pieces, and the full stop a
   const line = (y, ...pieces) => { let x = 50; return pieces.map((s) => { const at = x; x += width(s); return put(at.toFixed(2), y, s); }).reverse().join(""); };   // drawn from right to left, as they are read
   const pieces = [drawn("في تونس") + " ", "0133", "2900", " " + drawn("رقم البطاقة")];
   assert.equal(text(await read(pdf(line(800, ...pieces, ".") + line(780, ".", ...pieces), "", means))), "رقم البطاقة 01332900 في تونس.\nرقم البطاقة 01332900 في تونس.");
+});
+test("a PDF: a word that turns bold halfway, and the last of several tables goes on over the page", async () => {
+  const turns = put(50, 800, "affili\\351e \\340 la CN") + put(50 + width("affiliée à la CN") + 0.5, 800, "SS sous le n\\260 162383-94 depuis 2019").replace("/F", "/B");
+  const { raw } = await mask(pdf(turns));
+  assert.match(raw, /^affiliée à la CNSS sous le n° \[\w+\] depuis 2019\s*$/);
+  const staff = (from, n) => Array.from({ length: n }, (_, k) => [[55, ["Zorvan Milka", "Feltane Ahmed", "Kchaou Anouar"][(from + k) % 3]], [155, `1${from + k}/09/1973`]]);
+  const wide = [["T\\351l\\351phone", "Matricule CNSS", "Emploi", "Lieu", "Agent"], ...Array(9).fill(["56191477", "29890100-42", "Coupeur", "Sfax", "Exemple"])].map((r) => r.map((v, n) => [55 + 100 * n, v]));
+  const two = await mask(pdf([lines([...wide, [], [[55, "Avances du mois"]], [[55, "B\\351n\\351ficiaire"], [155, "N\\351\\(e\\) le"]], ...staff(0, 2)], put), lines(staff(2, 3), put)]));
+  assert.ok(!/Zorvan|Feltane|Kchaou|1973/.test(two.raw) && two.raw.includes("Coupeur"), two.raw);
 });
 test("a PDF payroll book: the same titles above each department", async () => {
   const head = [[50, "MLE"], [80, "NOM"], [140, "DT NAISS"], [200, "N\\260 CIN"], [260, "NET"]], one = (n, name, born, cin) => [[50, n], [80, name], [140, born], [200, cin], [260, "1210.332"]];

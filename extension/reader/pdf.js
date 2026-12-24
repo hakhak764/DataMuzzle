@@ -107,7 +107,7 @@ function signs({ fnArray, argsArray }, { OPS, Util }, base, font) {
       case OPS.setWordSpacing: s.tw = a[0]; break;
       case OPS.setHScale: s.tz = a[0] / 100; break;
       case OPS.setTextRise: s.rise = a[0]; break;
-      case OPS.setFont: s.size = a[1]; s.unit = font(a[0])?.fontMatrix?.[0] || 0.001; break;
+      case OPS.setFont: s.font = a[0]; s.size = a[1]; s.unit = font(a[0])?.fontMatrix?.[0] || 0.001; break;
       case OPS.showText: {
         if (note || !Array.isArray(a[0])) break;
         const [ta, tb, tc, td, te, tf] = Util.transform(s.ctm, s.tm), at = (x) => [ta * x + tc * (s.y + s.rise) + te, tb * x + td * (s.y + s.rise) + tf];
@@ -115,7 +115,7 @@ function signs({ fnArray, argsArray }, { OPS, Util }, base, font) {
           if (typeof g === "number") { s.x -= g * s.size * s.tz / 1000; if (g < -100) moved ||= 1; continue; }
           if (typeof g?.unicode !== "string") continue;
           const w = g.width * s.unit * s.size * s.tz, [x0, y] = at(s.x), [x1] = at(s.x + w);
-          out.push({ wide: w * Math.hypot(ta, tb), s: plain(g.unicode), h: Math.abs(s.size) * Math.hypot(tc, td), x0: Math.min(x0, x1), x1: Math.max(x0, x1), y, moved });
+          out.push({ wide: w * Math.hypot(ta, tb), s: plain(g.unicode), h: Math.abs(s.size) * Math.hypot(tc, td), font: s.font, x0: Math.min(x0, x1), x1: Math.max(x0, x1), y, moved });
           s.x += w + (s.tc + (g.isSpace ? s.tw : 0)) * s.tz; moved = 0;
           if (g.isSpace) out.at(-1).x1 = at(s.x)[0];
         }
@@ -132,7 +132,7 @@ const plain = (s) => s.normalize("NFKC").replace(/[\s\p{Cf}]/gu, ""), sorted = (
 const CLOSES = /^[,.;:!?)»’']/u, OPENS = /[(«’']$/u;   // no cell starts or ends there: "son <b>12/04/1987</b>, à Sfax"
 const between = (last, g, space) => {
   if (space) return { room: true, cell: !!g.moved && g.x0 - space.x1 > (g.moved === 2 ? 0.12 : 0.3) * g.h };
-  const gap = g.x0 - last.x1, own = g.moved === 2 && !ARABIC.test(g.s) && !CLOSES.test(g.s) && !OPENS.test(last.s) && Math.abs(gap) > 0.012 * g.h, room = own || gap > 0.1 * g.h;
+  const gap = g.x0 - last.x1, own = g.moved === 2 && !ARABIC.test(g.s) && !CLOSES.test(g.s) && !OPENS.test(last.s) && Math.abs(gap) > (g.font === last.font ? 0.012 : 0.07) * g.h, room = own || gap > 0.1 * g.h;
   return { room, cell: room && !!(g.moved || (last.moved && ARABIC.test(g.s))) };
 };
 /**
@@ -431,7 +431,7 @@ function emit(rows, columns, doc) {
     doc.heads[doc.groups.length] = from.table.rows.map((r) => way(from.at.flatMap((ks) => (ks.length ? ks.map((k) => r[k] ?? -1) : [-1]))));
     if (from.at.some((ks) => ks.length > 1)) doc.views[doc.groups.length] = out.map((r) => way(r.flatMap((i, c) => Array(Math.max(1, from.at[c].length)).fill(i))));   // a cell that reaches into two columns stands in both
   }
-  remember(doc, columns, out.filter((r) => r.some((i) => i >= 0)), from);
+  remember(doc, columns, out, from);
   doc.group(out.map(way));
 }
 /**
@@ -470,13 +470,16 @@ function goesOn(doc, columns) {
       const free = table.columns.map((_, x) => x).filter((x) => x > lo && x < hi && !at.flat().includes(x)).sort((x, y) => far(x) - far(y))[0];
       if (free !== undefined) { best[c] = free; at[c] = [free]; }
     });
-    if (size > Math.max(1, table.columns.length / 2, found?.size ?? 0) && at.filter((ks) => !ks.length).length < 2) found = { table, at, size };
+    if (size > Math.max(1, table.used / 2, found?.size ?? 0) && at.filter((ks) => !ks.length).length < 2) found = { table, at, size };
   }
   return found;
 }
 /** The first rows of the last few tables, the latest first: the table as it goes on, and this part of it, which may be the titles of a new one. */
-function remember(doc, columns, rows, from) {
-  const own = { columns, rows: rows.slice(0, 8) };
+function remember(doc, columns, all, from) {
+  const some = (r) => r.some((i) => i >= 0), rows = all.filter(some);
+  // Several tables below each other can be one here. The last, below an empty line, is the one that goes on over the page; it may have fewer columns.
+  const last = all.slice(all.findLastIndex((r) => !some(r)) + 1), width = columns.filter((_, c) => last.some((r) => r[c] >= 0)).length;
+  const own = { columns, rows: rows.length > 8 ? [...rows.slice(0, 8), ...last.slice(0, 8).filter((r) => !rows.slice(0, 8).includes(r))] : rows, used: width > 1 ? width : columns.length };
   if (from) {
     const { table, at } = from;
     own.rows = [...table.rows.map((r) => at.map((ks) => ks.map((k) => r[k] ?? -1).find((i) => i >= 0) ?? -1)).filter((r) => r.some((i) => i >= 0)).slice(0, 12), ...own.rows];
