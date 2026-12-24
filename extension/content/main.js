@@ -217,9 +217,12 @@ function unsafe(el, e) {
     let full = byHand(e);
     if (!full && !gesture.used && performance.now() - gesture.at < 1000) full = gesture.used = true;   // the site's own way of sending, after a press we did not recognise: one full check, and only to stop it
     // Even then the answer says no more than the underlines do: nothing about values hidden earlier, or a page could try out its guesses.
-    return (byHand(e) ? look(wrap(el)) : lookAsStranger(wrap(el), full && el === box?.el && own ? active().terms : [])).edits.length > 0;
+    const p = byHand(e) ? look(wrap(el)) : null;
+    if (p && !p.compared && vault.byTag.size) tooLong();
+    return (p ?? lookAsStranger(wrap(el), full && el === box?.el && own ? active().terms : [])).edits.length > 0;
   } catch (err) { failure = err; return true; }
 }
+const tooLong = () => overlay.alert("long", vars(), [["alert.close"]], { ms: 9000 });   // it depends on how long the text is, and says nothing about what is in it
 function hold(e, el, resend, press) { stop(e); byHand(e) ? hideAndSend(el, resend, press) : stopped(el, resend, press); }
 
 function onKey(e) {
@@ -358,7 +361,7 @@ function onPaste(e) {
   if (!text && (!html || data.files.length)) return void files.handle(e);   // a file or a copied picture
   const parts = html ? takeApart(html) : null;
   text ||= parts.words;
-  const p = DM.plan.plan(text, vault, allowed, active(), true, meter), masked = DM.plan.apply(text, p.edits);
+  const earlier = vault.byTag.size, p = DM.plan.plan(text, vault, allowed, active(), true, meter), masked = DM.plan.apply(text, p.edits);
   if (!p.edits.length && !(parts && carriesMore(parts))) { files.handle(e); return soon(); }
   // Only the plain text goes in. Copying from Excel or Word also puts a picture of the cells on the clipboard: left out too.
   stop(e);                                          // the site never sees the real values
@@ -366,6 +369,7 @@ function onPaste(e) {
   if (el !== boxOf(target)) { el.focus(); wrap(el).caretToEnd?.(); }
   wrap(el).insert(masked);
   if (p.items.length) celebrate(p.items.length);
+  if (!p.compared && earlier) tooLong();
   soon();
 }
 
