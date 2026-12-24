@@ -157,7 +157,7 @@ async function hideThenSend(target, resend, press, round = 0) {
   const { button, sure = true } = press;
   const ed = wrap(target);
   let clean = false;
-  const n = (() => { try { return look(ed).items.length; } catch { return 0; } })();
+  const n = (() => { try { const p = look(ed); if (!p.compared && vault.byTag.size) tooLong(); return p.items.length; } catch { return 0; } })();
   try { clean = await hideAll(ed); } catch { clean = false; }
   soon(0);
   if (!clean) return stopped(target, resend, press);

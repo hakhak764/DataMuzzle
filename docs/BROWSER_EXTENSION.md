@@ -108,6 +108,8 @@ Known limits:
 - **Very long texts stand alone.** For the same reason, a text with more than 300 names, or 300 numbers of a kind, gets placeholders
   that no other text shares: ask about a long list by its row rather than by a name. After 10,000 words, in one text or
   in several within a few minutes (a number written in groups counts as several), a value hidden earlier is not recognised without its label; a note tells you.
+- **Short values need their label every time.** A PIN or a staff number of fewer than six characters is hidden beside its name, and not
+  when it comes back alone.
 - **What doesn't pass the message box** is not checked: a question sent through the address bar or a search shortcut, a voice message.
 - **Links in an answer keep their placeholders.** A real value filled into a web address would go out with one click, so
   `https://…?q=[PHONE_KQT1]` stays as it is, with a note. Commands and code are another matter: `curl https://… -d [PHONE_KQT1]` is

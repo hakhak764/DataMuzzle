@@ -583,6 +583,12 @@ test("one press counts a text once, and a password from a very long table is kno
   assert.ok(!apply("Et Soleil77x! alors ?", plan("Et Soleil77x! alors ?", w, new Set(), {}, true, m).edits).includes("Soleil"));
   assert.ok(new Meter(() => 0).words("!!??") && !new Meter(() => 0).words(Array.from({ length: 10500 }, (_, i) => "!?#*$%&@"[i % 8] + "#?!!").join(" ")));
 });
+test("a text that was too long to compare is compared again when there is room", () => {
+  let now = 0;
+  const meter = new Meter(() => now), text = Array.from({ length: 9000 }, (_, i) => `w${i}`).join(" ");
+  assert.ok(meter.words("a ".repeat(5000))); assert.ok(!meter.words(text)); assert.ok(!meter.words(text));
+  now = 600_000; assert.ok(meter.words(text));
+});
 test("how many names stand around a tag doesn't depend on whose name is behind it", () => {
   const ask = (name) => { const v = new Vault("KQT"), text = ["Mme [NAME_KQT1] Haddad", ...Array.from({ length: 300 }, (_, i) => `Mme ${["Leila", "Sonia", "Nadia"][i % 3]}${"abcdefghij"[i % 10]}${"klmnopqrst"[Math.floor(i / 30)]} Haddad`)].join("\n"); v.tagFor("PER", name); return apply(text, plan(text, v, new Set(), {}, true, new Meter(() => 0)).edits); };
   assert.equal(ask("Leilaak"), ask("Zohra"));

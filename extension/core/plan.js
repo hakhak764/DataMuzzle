@@ -130,9 +130,9 @@ class Meter {
   }
   /** May the words of this text be compared? A line that was compared before, in a paste for one, is not counted again: no value reaches over its end. */
   words(text) {
-    if (this.last?.text === text) return this.last.yes;   // one press looks at the box several times
+    if (this.last?.text === text && (this.last.yes || this.now() - this.last.at < 5000)) return this.last.yes;   // one press looks at the box several times
     const parts = linesOf(text), cost = parts.filter((p) => !this.paid.has(p)).reduce((n, p) => n + runs(p), 0);
-    this.last = { text, yes: this.take("words", cost, WORDS) };
+    this.last = { text, yes: this.take("words", cost, WORDS), at: this.now() };
     return this.last.yes;
   }
   /** Lines to remember, as they are after hiding: what a paste held before that is no business of the page. The last ones only: a page could try them again on every value that comes later. */
