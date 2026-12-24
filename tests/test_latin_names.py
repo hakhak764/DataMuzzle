@@ -51,6 +51,10 @@ def names(text):
     ("Mme LEBŒUF", "LEBŒUF"),
     ("Nom de jeune fille : PERRIN", "PERRIN"),
     ("Nom du père : KOWALSKI", "KOWALSKI"),
+    ("VIR SALAIRE MOHAMED ABDEL RAHMAN 1200,000", "MOHAMED ABDEL RAHMAN"),
+    ("PAYEE HODA ABDEL MONEIM SHAWKY SALARY NOV", "HODA ABDEL MONEIM SHAWKY"),
+    ("Hoda Abdel Moneim Shawky", "Hoda Abdel Moneim Shawky"),
+    ("EMPLOYEE NAME: FAISAL BIN TURKI BIN FAHD AL OTAIBI", "FAISAL BIN TURKI BIN FAHD AL OTAIBI"),
     ("Mme d'Ornano est absente", "d'Ornano"),
     ("Mme N'Diaye est absente", "N'Diaye"),
     # ordinary letters
@@ -72,6 +76,8 @@ def test_the_whole_name_is_hidden(text, name):
 @pytest.mark.parametrize("text, first, second", [
     ("MZOUGHI;NADIA;1200", "MZOUGHI", "NADIA"),
     ("MZOUGHI, Nadia", "MZOUGHI", "Nadia"),
+    ("PASSENGER NAME: TAZI/LOUBNA MRS", "TAZI", "LOUBNA"),
+    ("ABOU JAOUDE (Rita)", "JAOUDE", "Rita"),
     ("NADIA;MZOUGHI;1200", "MZOUGHI", "NADIA"),
     ("GHARSALLAH;MOHAMED AZIZ;1200", "GHARSALLAH", "MOHAMED AZIZ"),
     ("CHERNI      WIDED      1250,000", "CHERNI", "WIDED"),
@@ -98,7 +104,7 @@ def test_both_parts_are_hidden(text, first, second):
     "EXPORT TO PDF", "SELECT NAME FROM USERS", "API KEY", "JSON SCHEMA", "name = MAX_SIZE", "NAME=PATH", "SAINT DENIS CEDEX", "CLINIQUE LES OLIVIERS", "HOTEL YASMINE HAMMAMET",
     "TUBE INOX 20 MM ACIER GALVANISE", "TAILLE M NOIR", "DR INVENTORY 5,000", "CADEAUX NOEL", "BLEU MARINE", "CPAM NANCY", "HASSI MESSAOUD", "BEYROUTH LIBAN",
     "SALARIE DETACHE", "Max Retries: 5", "DB_NAME=ORDERS", "Project name: ATLAS", "Nom : Banque Zitouna", "Nom\tVille\tAge", "NOM   PRENOM   SALAIRE", "SFAX;TUNIS;SOUSSE",
-    "JEAN SLIM HOMME 40", "POLO MARINE XL", "Eid Al-Fitr", "Basel III", "Claude Desktop", "Max Tokens", "MAX ALLOWED PACKET", "REGLEMENT STE EL AMEL", "FOIRE DE SIDI THABET", "Masjid Al Haram", "MAITRE D'OUVRAGE DELEGUE", "Full Name: Required", "Prénom : Facultatif", "madame la présidente", "Madame, Monsieur,", "Christian et Chrétien", "Al-Qaeda", "Merci, Bonjour", "Salut !", "numéro de compte bancaire", "adresse de livraison client",
+    "JEAN SLIM HOMME 40", "POLO MARINE XL", "Eid Al-Fitr", "Basel III", "Claude Desktop", "Max Tokens", "MAX ALLOWED PACKET", "REGLEMENT STE EL AMEL", "FOIRE DE SIDI THABET", "Masjid Al Haram", "MONSIEUR LE RECEVEUR DES FINANCES", "MONSIEUR LE MAIRE", "M. LE PROCUREUR", "JORDAN KUWAIT BANK", "NAME=GATEWAY", "MAITRE D'OUVRAGE DELEGUE", "Full Name: Required", "Prénom : Facultatif", "madame la présidente", "Madame, Monsieur,", "Christian et Chrétien", "Al-Qaeda", "Merci, Bonjour", "Salut !", "numéro de compte bancaire", "adresse de livraison client",
 ])
 def test_ordinary_words_stay(text):
     assert find_latin_names(text) == []
@@ -111,7 +117,7 @@ def test_a_label_beside_a_name_stays():
     assert redact("HADDAD;AMINA;FEMALE")[0] == "[PER_1];[PER_2];FEMALE"
 
 
-@pytest.mark.parametrize("text", ["NET NADIA " * 6000, "A" * 60000, "A " * 30000, "NADIA " * 10000, "BEN " * 15000, "Nadia Ben " * 6000, "M. " * 20000, "Nom : " * 10000, "Aa-" * 20000, "A'" * 30000,
+@pytest.mark.parametrize("text", ["NET NADIA " * 6000, "CHEIKH " * 8571, "SIDI CHEIKH " * 5000, "BEN CHEIKH " * 5000, "ABDEL " * 10000, "MM. A et " * 6000, "NOM\t" * 15000, "TAZI/" * 12000, "A" * 60000, "A " * 30000, "NADIA " * 10000, "BEN " * 15000, "Nadia Ben " * 6000, "M. " * 20000, "Nom : " * 10000, "Aa-" * 20000, "A'" * 30000,
                                   "Al-" * 20000, "Aa Al-" * 10000, "rib de " * 8000, "Merci, " * 8000, "NADIA;" * 10000, "Aa bin " * 8000])
 def test_stays_fast(text):
     start = time.perf_counter()

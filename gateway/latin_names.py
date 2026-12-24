@@ -68,7 +68,7 @@ elena eliane elias eliott elisa elisabeth elise ella elodie emeline emile emilie
 fabien fabienne fabrice fanny felix fernand fernando flavie florence florent florian francine francis francisco franck francois francoise frederic frederique gabriel
 gabrielle gael gaelle gaetan genevieve georges georgette gerald geraldine gerard germaine ghislaine gilbert gilles ginette gisele gregory guillaume gustave guy gwenaelle
 helena helene henri henriette herve hubert hugo hugues ingrid irene isabelle isabel ivan jacqueline jacques jean jeanne jeannine jennifer jeremie jeremy jerome jessica jessie
-joan joel joelle johan johanna john jonathan jordan jorge jose joseph josette josiane josselin joyce juan jules julia julie julien juliette justine karen karine
+joan joel joelle johan johanna john jonathan jorge jose joseph josette josiane josselin joyce juan jules julia julie julien juliette justine karen karine
 katia kevin laetitia lara laura laure laurence laurent laurie lea leo leon leonard leonie leticia lionel lisa loic lola lorenzo louane louis louise luc lucas lucie lucien
 lucienne ludovic luis lydia lydie mael maelle maeva magali manon manuel marc marcel marcelle margaux margot marguerite maria marianne marie marielle marine marion marius marjorie marlene martha marthe martine maryse mateo matheo mathias mathieu mathilde mathis matteo matthias matthieu maud maurice max maxence maxime
 megane melanie melissa michael michel michele micheline mickael mireille miguel monique morgane myriam nadege nadine nancy natacha nathalie nathan nelly nicolas nicole
@@ -136,6 +136,8 @@ coupe droite droit delave manche manches court courte courtes longue longues lon
 senegalais senegalaise malien malienne ivoirien ivoirienne camerounais camerounaise nigerien nigerienne belge suisse espagnol espagnole italien italienne allemand allemande turc turque sudanais soudanais soudanaise koweitien qatarien emirien omanais yemenite somalien comorien djiboutien
 enfant enfants fraise fraises vanille chocolat basmati carrelage muret seche fourre porte cle cles pratique cas filet terre etui housse gant gants
 rdv planning soir ouverture fermeture arrivee tardive signed jacket oversize rope coiffure seminaire atelier reunion trio
+maire receveur procureur prefet gouverneur inspecteur inspectrice commissaire juge greffier huissier percepteur doyen recteur proviseur principal censeur consul ambassadeur colonel commandant capitaine lieutenant adjudant caporal
+sergent omda wali caid cadi cure imam conservateur tresorier tresoriere payeur ordonnateur liquidateur syndic mandataire administrateur administratrice rapporteur batonnier depute senateur chancelier intendant travaille scheduling
 army terminal retries retry timeout length width height limits rate biology science studies orders server host port version branch build release staging production
 tunis ariana manouba sfax sousse nabeul hammamet bizerte gabes gafsa kairouan kasserine kebili medenine monastir mahdia siliana tataouine tozeur zaghouan beja jendouba djerba tunisie
 alger oran constantine annaba blida setif batna tlemcen bejaia algerie casablanca rabat fes marrakech tanger agadir meknes oujda kenitra tetouan maroc tripoli benghazi misrata libye nouakchott nouadhibou mauritanie
@@ -158,7 +160,7 @@ PLACE_BEFORE = set("rue avenue av boulevard bd bvd place square allee impasse ro
 # "HOTEL YASMINE", but "FRAIS HOTEL ROUSSEL SOPHIE"
 SHOP_BEFORE = set("ste sté societe société ets etablissement etablissements établissements entreprise eau clinique boutique hotel cafe salle pharmacie restaurant patisserie complexe centre "
                   "fondation theatre cinema maison banque plage".split())
-PARTICLES = set("abd ben bin ibn abou abu aboul bou bel el al ait ould oum abi beni da de del della des di dos du la le van von der mc mac o d l san bint bent haj hadj hajj sidi cheikh dar".split())
+PARTICLES = set("abd abdel abdul ben bin ibn abou abu aboul bou bel el al ait ould oum abi beni da de del della des di dos du la le van von der mc mac o d l san bint bent haj hadj hajj sidi cheikh dar".split())
 SHORT = set("ba sy ly ka aw".split())   # family names of two letters: "BA MAMADOU"
 NOT_IN_CAPITALS = {"max", "liban", "basel", "nancy"}   # maximum, Lebanon, two towns
 LITTLE = set("de da del della des di dos du la le van von der d l si".split())
@@ -168,9 +170,9 @@ _TITLE = r"(?:[A-ZÀ-ÖØ-ÞŒŸ][a-zà-ÿœ]+|[A-Z]['’][A-ZÀ-Ý]?[a-zà-ÿœ
 _CELL = rf"(?:{_UP}|{_TITLE})(?: (?:{_UP}|{_TITLE})){{0,2}}"
 _RUN = re.compile(rf"(?<![\w&'’@./#\-])(?:{_UP}|{_TITLE})(?:[ \u00a0]{{1,2}}(?:{_UP}|{_TITLE}))*")
 _AFTER_CUE = re.compile(rf"(?:(?:de la|de|du|al|el|ben|bin|van|von)[ \u00a0]|d['’])?(?:{_UP}|{_TITLE})(?:[ \u00a0]{{1,2}}(?:{_UP}|{_TITLE}))*")
-_NEXT_CELL = r"(?:[\"']?[ \u00a0]?[,;|\t][ \u00a0]?[\"']?|[ \u00a0]{2,20}|</t[dh]>\s{0,9}<t[dh][^<>]{0,40}>)"
-_COLUMNS = re.compile(rf"(?<![\w&’@./#\-])(?<!\w')(?=({_CELL}){_NEXT_CELL}({_CELL})(?:[\"']?[ \u00a0]?(?:[,;|\t\n()]|$)|[ \u00a0]{{2}}|</t))")
-_FULL = re.compile(rf"(?<![\w&'’@./#\-])(?=({_TITLE})((?:[ \u00a0](?:(?:de|du|la|le|La|Le|De|ben|el|al|bin|van|von|ould|mint) ){{0,2}}{_TITLE}){{1,2}}))")
+_NEXT_CELL = r"(?:[\"']?[ \u00a0]?[,;|\t/][ \u00a0]?[\"']?|[ \u00a0]{2,20}|[ \u00a0]\(|</t[dh]>\s{0,9}<t[dh][^<>]{0,40}>)"
+_COLUMNS = re.compile(rf"(?<![\w&’@./#\-])(?<!\w')(?=({_CELL}){_NEXT_CELL}({_CELL})(?:[\"']?[ \u00a0]?(?:[,;|\t\n()]|$)|[ \u00a0]{{2}}|</t| (?:MR|MRS|MS|MISS|MME|MLLE)(?!\w)))")
+_FULL = re.compile(rf"(?<![\w&'’@./#\-])(?=({_TITLE})((?:[ \u00a0](?:(?:de|du|la|le|La|Le|De|Abdel|Abdul|Abu|Abou|Ben|Bin|Bou|Bel|El|Al|Ould|Ait|Aït|ben|el|al|bin|van|von|ould|mint) ){{0,2}}{_TITLE}){{1,2}}))")
 # "Dalal bint Hazza Al-Fadhli", "Cheikh Ould El Bechir"; "Kanaan Al-Shawwa"
 _AL = r"(?:(?:Al|El|AL|EL|al|el)(?:-|[ \u00a0]))"
 _SON_OF = re.compile(rf"(?<![\w&'’@./#\-])({_TITLE})((?:[ \u00a0]{_TITLE}){{0,2}})(?:[ \u00a0](?:bin|bint|ibn|ould|mint|wuld|Bin|Bint|Ibn|Ould|Mint|Wuld)[ \u00a0]{_AL}?{_TITLE}(?:[ \u00a0]{_AL}?{_TITLE}){{0,2}})+")
@@ -193,7 +195,7 @@ _LONG_TITLE = re.compile(r"(?<!\w)(?i:madame|monsieur|mademoiselle|docteur|ma[i�
 # "Nom : ", "Prénom      : ", "nom": "
 _NAMED = re.compile(r"(?<!\w)(?i:(?:noms?(?:[ ,]{1,2}(?:et )?pr[ée]noms?| de famille| de jeune fille| de naissance| d'usage| d'[ée]pouse| complet)?|pr[ée]noms?(?:[ ,]{1,2}(?:et )?noms?)?)(?: " + _SELF + r")?|"
                     r"(?:full|last|first|sur|family|employee)[ _]?names?)" + _IS)
-_LABELLED = re.compile(r"(?<!\w)(?i:(?<![^\W\d_] )names?|salari[ée]e?|employ[ée]e?|employee|[ée]poux|[ée]pouse|conjointe?|assur[ée]e?|patiente?|[ée]l[èe]ve|[ée]tudiante?)" + _IS)
+_LABELLED = re.compile(r"(?<!\w)(?i:(?<![^\W\d_] )names?(?=[\"']?[ \t]{0,30}:)|salari[ée]e?|employ[ée]e?|employee|[ée]poux|[ée]pouse|conjointe?|assur[ée]e?|patiente?|[ée]l[èe]ve|[ée]tudiante?)" + _IS)
 _NAMED_ROW = re.compile(rf"(?<![^\n])(?i:noms?|pr[ée]noms?)[ \u00a0]?\t({_CELL})(?=[ \u00a0]?(?:\n|$))")   # a table of two columns
 # "Titulaire : ", "Client : ": a person or a company, so one word is not enough
 _PARTY = re.compile(r"(?<![^\W_])(?i:titulaire(?: du compte| de la carte)?|b[ée]n[ée]ficiaire|beneficiary|account name|g[ée]rante?|signataire|signature(?: (?:du|de) [\w']{3,12})?|"
@@ -224,28 +226,35 @@ def _words(text: str, start: int, end: int) -> list[tuple[int, int, str]]:
     return [(start + m.start(), start + m.end(), m.group()) for m in _WORD.finditer(text[start:end])]
 
 
+def _given_at(words: list[tuple[int, int, str]], k: int) -> bool:
+    """A given name, or the second half of one: "ABDEL RAHMAN"."""
+    return _given(words[k][2]) or (k > 0 and _fold(words[k - 1][2]) in ("abdel", "abdul") and _free(words[k][2]))
+
+
 def _beside(words: list[tuple[int, int, str]], i: int) -> tuple[int, int]:
     """The family name around the given name words[i]: (first, last) word. One before it, "HONORAIRES GABSI MONCEF" has a label
     too, and one after it if there is none before."""
     first = last = i
-    k, family = i - 1, 0
+    k, family = i - 1, False
     while k >= 0 and i - k <= 4 and words[k][2].isupper():
-        given = _given(words[k][2])
-        if given or _free(words[k][2]) and not family:
+        given = _given_at(words, k)
+        if given or (_free(words[k][2]) and not family):
             first = k
-            family += not given
+            family = family or not given
         elif _fold(words[k][2]) not in PARTICLES:
             break
         k -= 1
     before = first < i
     # its particles: "BEN AMOR ZIED", "DE LA ROCHE HUGO"; "SALAIRE DE NADIA" has none
-    while first > 0 and words[first - 1][2].isupper() and _fold(words[first - 1][2]) in PARTICLES and (first < i or _fold(words[first - 1][2]) not in LITTLE):
-        first -= 1
+    k = first - 1
+    while k >= 0 and first - k <= 3 and words[k][2].isupper() and _fold(words[k][2]) in PARTICLES and (before or _fold(words[k][2]) not in LITTLE):
+        k -= 1
+    first = k + 1
     k, family = i + 1, before
     whole = i == 0 and len(words) == 3   # "MOHAMED SLAHEDDINE GHARSALLAH", not "WALID TRABELSI VALIDE LE 12/11"
-    while k < len(words) and k - i <= 4:
-        given = _given(words[k][2])
-        if given or _free(words[k][2]) and words[k][2].isupper() and (not family or whole):
+    while k < len(words) and k - i <= 9:   # "FAISAL BIN TURKI BIN FAHD AL OTAIBI"
+        given = _given_at(words, k)
+        if given or (_free(words[k][2]) and words[k][2].isupper() and (not family or whole)):
             last = k
             family = family or not given
         elif _free(words[k][2]) and not family and k + 1 < len(words) and words[k + 1][2].isupper() and _free(words[k + 1][2]):   # "Mohamed Slaheddine GHARSALLAH"
@@ -259,13 +268,13 @@ def _beside(words: list[tuple[int, int, str]], i: int) -> tuple[int, int]:
 
 def _name_end(text: str, start: int, end: int, least: int, capitals: bool) -> int:
     """After a label: where the name ends, 0 if the words are none. capitals: it must have a word in capitals."""
-    last = count = titles = 0
-    for _, e, w in _words(text, start, end)[:5]:
+    last = count = titles = families = 0
+    for _, e, w in _words(text, start, end)[:10]:
         if _fold(w) in PARTICLES and not _given(w):
             continue
-        if _fold(w) in WORDS or not (_free(w) or _given(w)) or capitals and titles and not _given(w):
+        if _fold(w) in WORDS or not (_free(w) or _given(w)) or (capitals and titles and not _given(w)) or (families > 1 and not _given(w)):
             break
-        last, count, titles = e, count + 1, titles + (not w.isupper())
+        last, count, titles, families = e, count + 1, titles + (not w.isupper()), families + (not _given(w))
     if count < least or capitals and not any(len(w) > 1 and w.isupper() for w in text[start:last].split()):
         return 0
     return last
@@ -317,7 +326,7 @@ def find_latin_names(text: str) -> list[tuple[int, int, bool]]:
             if all(w not in WORDS and w not in PLACE_BEFORE and w not in SHOP_BEFORE and (rx is _SON_OF or w not in PARTICLES) and w[:3] != "al-" and w[:4] != "ash-" for w in before):
                 out.append((m.start(), m.end(), True))
     for m in _COLUMNS.finditer(text):   # "MZOUGHI;NADIA;1200", "MZOUGHI, Nadia", "NADIA","MZOUGHI"
-        one, two = m.group(1).split(), m.group(2).split()
+        one, two = m.group(1).split(), [w for w in m.group(2).split() if _fold(w) not in ("mr", "mrs", "ms", "miss", "mme", "mlle")]   # "TAZI/LOUBNA MRS"
         if not any(len(w) > 1 and w.isupper() for w in one + two) or any(_fold(w) in WORDS and _fold(w) not in PARTICLES for w in one + two):
             continue
         if any(_given(w) for w in one + two) and _family(one) + _family(two) > 0:
@@ -328,7 +337,7 @@ def find_latin_names(text: str) -> list[tuple[int, int, bool]]:
             out.append((m.start(1), m.end(1), True))
     for cue, least, capitals in ((_TITLED, 1, False), (_LAWYER, 1, True), (_LONG_TITLE, 1, False), (_NAMED, 1, False), (_LABELLED, 1, True), (_PARTY, 2, True)):
         for m in cue.finditer(text):
-            run = _AFTER_CUE.match(text[m.end():m.end() + 100])
+            run = _AFTER_CUE.match(text[m.end():m.end() + 120])
             end = _name_end(text, m.end(), m.end() + run.end(), least, capitals) if run else 0
             if end:
                 out.append((m.end(), end, True))
