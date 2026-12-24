@@ -100,16 +100,51 @@ function grown(box, tag, value) {
   return whole ? { type: "PER", start: tag.start - from + whole.start, end: tag.end + whole.end - to, sure: true } : null;
 }
 /**
+ * Whether a value is one we hid before shows in what happens to it: it gets its old tag, and it is hidden without its label too. A page
+ * could fill its box or the clipboard with a hundred thousand guesses and wait for the next Enter or paste, or list the guesses first and
+ * wait for the value itself. So everything that is compared with the vault, in a box, a paste or a file, is counted here: the words of the
+ * text, however they are parted, and the values that get a tag, by kind. What is spent comes back slowly. When there is not enough left:
+ *   - words: values hidden before are found only as any others would be, not because they come back
+ *   - values: this text gets tags of its own, the same value the same one, and no later text gets them
+ */
+const WORDS = 600, VALUES = 300;   // at once; and then one word or value a second
+const runs = (text) => without(text, findTags(text), " ").match(/[\p{L}\p{N}]+/gu)?.length ?? 0, even = (text) => text.replace(/\s+/g, " ").trim();
+class Meter {
+  constructor(now = () => performance.now()) { this.now = now; this.left = new Map(); this.paid = []; }
+  take(kind, n, most) {
+    const now = this.now(), old = this.left.get(kind) ?? { n: most, at: now }, there = Math.min(most, old.n + (now - old.at) / 1000), enough = n <= there;
+    this.left.set(kind, { n: enough ? there - n : there, at: now });
+    return enough;
+  }
+  /** May the words of this text be compared? What was compared before, a paste for one, is not counted again. */
+  words(text) {
+    let rest = even(text);
+    for (const p of this.paid) rest = rest === p ? "" : p.length > 60 ? rest.split(p).join(" ") : rest;
+    if (!this.take("words", runs(rest), WORDS)) return false;
+    this.knows(text);
+    return true;
+  }
+  knows(text) { const t = even(text); this.paid = [t, ...this.paid.filter((p) => p !== t)].slice(0, 5); }
+  /** (type, value) => tag, for the values of one text. */
+  tags(vault, list) {
+    const kinds = new Map(), fresh = new Map(), name = (type) => KIND[type]?.[0];
+    for (const e of list) kinds.set(name(e.type), (kinds.get(name(e.type)) ?? new Set()).add(e.value));
+    const own = new Set([...kinds].filter(([kind, values]) => !this.take(kind, values.size, VALUES)).map(([kind]) => kind));
+    return (type, value) => vault.tagFor(type, value, own.has(name(type)) ? fresh : null);
+  }
+}
+
+/**
  * Compare the box with what it should hold. The detector reads the box as it stands, with the tags in it, and never what is behind them.
  *
  * items: everything hidden or about to be, in order: { tag, type, category, value, hidden, start, end } (offsets in `box`)
  * edits: the replacements still to make: { start, end, from, to }
  * real: the text with the values of this page back in it. boxAt, realAt: a place in the box as a place in it, and back.
  * commit = false only looks: a value being typed gets no placeholder yet (tag and `to` stay null).
- * strange = true: most of the text didn't come from the user's hands. It may be a list of guesses, so nothing shows that a value
- * was hidden before: it is found only as any other would be, and gets a tag of its own.
+ * meter: counts what is compared with the vault (see Meter); null: no limit.
  */
-function plan(box, vault, allowed = new Set(), settings = {}, commit = true, strange = false) {
+function plan(box, vault, allowed = new Set(), settings = {}, commit = true, meter = null) {
+  const compared = !meter || meter.words(box);
   const spans = [];   // the box cut in pieces, with their place in the real text
   let real = "", at = 0;
   const add = (b0, b1, text, more) => { spans.push({ b0, b1, start: b0, end: b1, r0: real.length, r1: (real += text).length, ...more }); at = b1; };
@@ -122,15 +157,16 @@ function plan(box, vault, allowed = new Set(), settings = {}, commit = true, str
   const mine = spans.filter((s) => s.tag);   // a tag of another page load, or one broken while editing, is not ours to fill in
   const realAt = (b, isEnd = true) => { const s = spans.find((x) => (isEnd ? b <= x.b1 : b < x.b1)); return !s ? real.length : s.tag ? (b === s.b0 ? s.r0 : s.r1) : s.r0 + (b - s.b0); };
 
-  let found = pieces(box, { settings, tags: findTags(box), allowed, known: strange || settings.repeats === false ? null : vault.repeats?.(), tables: settings.tables !== false });
+  let found = pieces(box, { settings, tags: findTags(box), allowed, known: compared && settings.repeats !== false ? vault.repeats() : null, tables: settings.tables !== false });
   const longer = settings.categories?.name === false ? [] : mine.filter((s) => s.v.type === "PER").map((s) => grown(box, s, s.v.value)).filter(Boolean);
   if (longer.length) found = join(found.concat(longer.map((e) => ({ ...e, value: box.slice(e.start, e.end) }))), box);
 
-  const items = [], edits = [], covered = new Set(), fresh = strange ? new Map() : null;
+  const items = [], edits = [], covered = new Set();
+  found = found.map((f) => ({ ...f, value: real.slice(realAt(f.start, false), realAt(f.end)) }));
+  const tagOf = !commit ? () => null : meter ? meter.tags(vault, found) : (type, value) => vault.tagFor(type, value);
   for (const f of found) {
     for (let i = firstAfter(mine, f.start); mine[i]?.start < f.end; i++) covered.add(mine[i]);
-    const { start, end } = f, from = box.slice(start, end), value = real.slice(realAt(start, false), realAt(end));
-    const tag = commit ? vault.tagFor(f.type, value, fresh) : null;
+    const { start, end, value } = f, from = box.slice(start, end), tag = tagOf(f.type, value);
     if (commit && value === from) for (const p of f.parts ?? []) vault.repeats().add(p.type, p.value);   // "BK445566" inside a longer find comes back alone
     items.push({ tag, type: f.type, value, hidden: false, start, end });
     edits.push({ start, end, from, to: tag });
@@ -139,6 +175,7 @@ function plan(box, vault, allowed = new Set(), settings = {}, commit = true, str
   for (const s of spans) if (s.tag && !covered.has(s)) items.push({ tag: s.tag, type: s.v.type, value: s.v.value, hidden: true, start: s.b0, end: s.b1 });
   items.sort((a, b) => a.start - b.start);
   for (const i of items) i.category = categoryOf(i);
+  if (meter && compared && commit) meter.knows(apply(box, edits));
   /** The place in the box that stands for a place in the real text: with realAt, it keeps the caret where it was. */
   const boxAt = (r) => { const s = spans.find((x) => r <= x.r1); return !s ? box.length : s.tag ? (r === s.r0 ? s.b0 : s.b1) : s.b0 + (r - s.r0); };
   return { items, edits, real, boxAt, realAt };
@@ -155,12 +192,13 @@ function apply(box, edits) {
  * never cut inside a value. pause() is awaited between slices. Tags are only given out when mask() is called.
  * What needs the whole text comes last: the titles of a table's columns, and values that come back further on.
  */
-async function scanLong(text, vault, allowed, settings, pause = async () => {}, slice = 12000, margin = 600) {
+async function scanLong(text, vault, allowed, settings, pause = async () => {}, slice = 12000, margin = 600, meter = null) {
+  const compared = !meter || meter.words(text);
   let items = [];
   const tags = findTags(text);   // those of another page load too
   for (let at = 0; at < text.length; ) {
     const from = Math.max(0, at - margin), to = Math.min(text.length, at + slice + margin);
-    const found = plan(text.slice(from, to), vault, allowed, { ...settings, tables: false }, false).items.map((i) => ({ ...i, start: i.start + from, end: i.end + from }));
+    const found = plan(text.slice(from, to), vault, allowed, { ...settings, tables: false, repeats: compared && settings.repeats !== false }, false).items.map((i) => ({ ...i, start: i.start + from, end: i.end + from }));
     let cut = Math.min(text.length, at + slice);
     for (let across; cut < text.length && (across = found.find((i) => i.start < cut && cut < i.end) ?? tags[firstAfter(tags, cut)]) && across.start < cut; ) {
       if (across.start <= at) { cut = across.end; break; }
@@ -173,36 +211,12 @@ async function scanLong(text, vault, allowed, settings, pause = async () => {}, 
     at = cut;
     await pause();
   }
-  const hidden = items.filter((i) => i.hidden), rest = pieces(text, { settings, tags, allowed, known: vault.repeats(), ready: items.filter((i) => !i.hidden) });
+  const hidden = items.filter((i) => i.hidden), rest = pieces(text, { settings, tags, allowed, known: compared ? vault.repeats() : null, ready: items.filter((i) => !i.hidden) });
   await pause();
   const real = (e) => vault.restore(text.slice(e.start, e.end), true).map((p) => p.text).join("");   // a file can hold our own tags: "[NAME_KQT1] Ben Salah" stands for the whole name
   items = hidden.concat(rest.map((e) => ({ ...e, value: real(e), hidden: false, category: categoryOf(e) }))).sort((a, b) => a.start - b.start);
-  return { items, mask: () => apply(text, items.filter((i) => !i.hidden).map((i) => ({ ...i, to: vault.tagFor(i.type, i.value) }))) };
+  return { items, mask: () => { const list = items.filter((i) => !i.hidden), tagOf = meter ? meter.tags(vault, list) : (type, value) => vault.tagFor(type, value); return apply(text, list.map((i) => ({ ...i, to: tagOf(i.type, i.value) }))); } };
 }
 
-/**
- * Whether a value is one we hid before shows in what happens to it: it gets its old tag, and is hidden without its label too. A page
- * could fill its box with a hundred thousand guesses and wait for the next press of Enter. Nobody types that much by hand: when a box
- * holds much more than this that the user did not paste, nothing in it is compared with what was hidden before (see `strange` in plan).
- * Words are counted however they are parted. A list of numbers can be put together from few different pieces, so those are counted
- * each time they stand there.
- */
-const GUESSES = 300, runs = (text) => without(text, findTags(text), " ").match(/[\p{L}\p{N}]+/gu) ?? [], FIGURE = /\p{N}/u;
-class Pasted {
-  constructor() { this.words = new Set(); this.sent(); }
-  add(text) {
-    if (this.words.size > 200000) this.words.clear();
-    for (const w of runs(text)) { this.words.add(w); this.all++; if (FIGURE.test(w)) this.figures++; }
-  }
-  sent() { this.all = this.figures = 0; }
-  crowded(text) {
-    if (text.length < GUESSES * 2) return false;
-    const strange = new Set();
-    let all = 0, figures = 0;
-    for (const w of runs(text)) if (++all > 5 * GUESSES + this.all || (FIGURE.test(w) && ++figures > GUESSES + this.figures) || (!this.words.has(w) && strange.add(w).size > GUESSES)) return true;
-    return false;
-  }
-}
-
-DM.plan = { DEFAULTS, plan, apply, detect, categoryOf, untitled, scanLong, Pasted };
+DM.plan = { DEFAULTS, plan, apply, detect, categoryOf, untitled, scanLong, Meter };
 })();

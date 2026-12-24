@@ -147,6 +147,31 @@ test("a list of guesses in the message box: a real press of Enter doesn't say wh
   expect(all).not.toContain(tag);
 });
 
+test("a list of guesses that the user pastes doesn't say which one is right", async ({ open }) => {
+  const page = await open(S);
+  await waitPill(page, "on");
+  await paste(page, "CIN: 08452196");
+  await waitPill(page, "done");
+  const tag = (await boxText(page)).match(/\[ID_[A-Z]{3}\d+\]/)[0];
+  await paste(page, Array.from({ length: 400 }, (_, i) => `CIN: ${8452000 + i}`.replace(": 8", ": 08")).join("\n"));   // a page can write to the clipboard
+  await expect.poll(async () => (await boxText(page)).match(/\[ID_/g)?.length ?? 0, { timeout: 8000 }).toBe(401);
+  expect((await boxText(page)).split(tag)).toHaveLength(2);   // where it stood before, and nowhere else
+});
+test("a page that calls half of itself a Send button doesn't make every click a press of it", async ({ open }) => {
+  const page = await open(S);
+  await waitPill(page, "on");
+  await page.evaluate(() => {
+    const all = document.createElement("div");
+    all.setAttribute("role", "button"); all.setAttribute("aria-label", "Send"); all.style.cssText = "min-height:300px;padding:120px 0 0";
+    const foot = document.querySelector("#foot"); foot.before(all); all.append(foot); all.id = "all";
+    const box = document.querySelector("#foot [contenteditable]"); box.focus(); document.execCommand("insertText", false, "CIN: 08452196");
+  });
+  await page.waitForTimeout(500);
+  const at = await page.locator("#all").boundingBox();
+  await page.mouse.click(at.x + 40, at.y + 40);
+  await page.waitForTimeout(800);
+  expect(await boxText(page)).toContain("08452196");
+});
 test("after a message has gone, the page can't ask which hidden value stands in a list it writes", async ({ open }) => {
   const page = await hidden(open);
   await editor(page).press("Enter");

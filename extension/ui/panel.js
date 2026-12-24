@@ -104,7 +104,7 @@ function draw() {
   $("main").className = m.view;
   fit();
 }
-const unique = (items) => items.filter((i, n) => items.findIndex((x) => x.value === i.value && x.hidden === i.hidden) === n);
+const unique = (items) => items.filter((i, n) => items.findIndex((x) => (x.tag || i.tag ? x.tag === i.tag : x.value === i.value)) === n);   // the page can count the rows: two tags stay two, whether or not they hold the same value
 
 function reply(parts) {
   const copy = button("panel.copy", async (b) => {

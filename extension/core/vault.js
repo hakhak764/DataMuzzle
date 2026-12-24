@@ -16,7 +16,7 @@ class Vault {
     this.onAdd = null;
   }
 
-  /** The placeholder for this value: the one it already has, or a new one. fresh: a map of its own to go by, for a text that mustn't show which values are known. */
+  /** The placeholder for this value: the one it already has, or a new one. fresh: a map of its own to go by, for a text that mustn't show which values are known; no later text gets a tag from it. */
   tagFor(type, value, fresh = null) {
     const name = KIND[type]?.[0] ?? "PRIVATE";
     const key = `${name}\n${value}`;
@@ -25,15 +25,16 @@ class Vault {
       let n = this.counters.get(name) ?? 0;
       do tag = `[${name}_${this.code}${++n}]`; while (this.byTag.has(tag));   // the same random code can come up again after a reload
       this.counters.set(name, n);
-      this.put(tag, value, type);
+      this.put(tag, value, type, !!fresh);
       fresh?.set(key, tag);
-      this.onAdd?.(tag, value, type);
+      this.onAdd?.(tag, value, type, !!fresh);
     }
     return tag;
   }
 
-  put(tag, value, type) {
-    this.byTag.set(tag, { value, type });
+  put(tag, value, type, apart = false) {
+    this.byTag.set(tag, { value, type, apart });
+    if (apart) return;
     this.index?.add(type, value);
     const key = `${KIND[type]?.[0] ?? "PRIVATE"}\n${value}`;
     if (!this.byValue.has(key)) this.byValue.set(key, tag);
@@ -41,7 +42,7 @@ class Vault {
 
   /** Values kept by the worker from before a reload. Placeholders made on this page win. */
   merge(entries) {
-    for (const [tag, value, type] of entries) if (!this.byTag.has(tag) && typeof value === "string" && KIND[type]) this.put(tag, value, type);
+    for (const [tag, value, type, apart] of entries) if (!this.byTag.has(tag) && typeof value === "string" && KIND[type]) this.put(tag, value, type, apart === "apart");
   }
 
   /** The known placeholders in `text`, in order. */
@@ -67,7 +68,7 @@ class Vault {
 
   /** An index of the values, to find one that comes back without the words that gave it away. */
   repeats() {
-    if (!this.index) { this.index = new DM.reading.Again(); for (const { value, type } of this.byTag.values()) this.index.add(type, value); }
+    if (!this.index) { this.index = new DM.reading.Again(); for (const { value, type, apart } of this.byTag.values()) if (!apart) this.index.add(type, value); }
     return this.index;
   }
 
