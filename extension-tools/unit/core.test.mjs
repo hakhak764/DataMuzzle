@@ -535,4 +535,16 @@ test("only so many words are compared with what was hidden, however they are par
   const mine = new Meter(() => 0), text = `${"Please look at this contract and tell me what it means. ".repeat(40)}\nclient Kestrel19`, masked = apply(text, plan(text, v, new Set(), {}, true, mine).edits);
   assert.ok(!masked.includes("Kestrel19"));
   assert.equal(found(`${masked}\nand what about Kestrel19 then?`, mine), 2, "a paste is not counted twice");
+  assert.equal(found(`${masked.replace("this contract and", "this long contract, then")}\nand Kestrel19 again?`, mine), 2, "nor when a word in it has changed");
+});
+
+// ---- found by the sixth review: titles and labels that only one half of the rules knew
+test("a title of a column is known by the same words as a label beside a value", () => {
+  check("Collaborateur\tCP restants\tRTT\nLEFEBVRE\t12\t3\nKERVELLA\t4\t1", ["LEFEBVRE", "KERVELLA"], ["CP restants\tRTT", "\t12\t3"]);
+  check("Employee ID | Date naiss. | Net\n--- | --- | ---\n40318 | 14/02/1979 | 1,540.20\n40322 | 30/08/1991 | 1,820.00", ["40318", "14/02/1979", "30/08/1991"], ["1,540.20", "Employee ID"]);
+  check("Personne\tMontant\nSALAÜN\t120,00\nTEIXEIRA\t80,00", ["SALAÜN", "TEIXEIRA"], ["120,00"]);
+  check("Nom de naissance : KERVELLA\nNom d'usage : BERTHELOT\nMme DUPONT née KERVELLEC\nKOUASSI épouse DIALLO", ["KERVELLA", "BERTHELOT", "DUPONT", "KERVELLEC", "KOUASSI", "DIALLO"], ["Nom de naissance"]);
+  check("Date et lieu de naissance : 14/02/1979 à Tunis. Né à Sousse le 05/12/1986.\nتاريخ ومكان الولادة: 03/09/1997 صحار", ["14/02/1979", "05/12/1986", "03/09/1997"]);
+  check("Rappeler au 02 98 44 17 63 ou 04.13.55.12.34, matr. 338, employee no. 40318, titre de séjour n° 9903084512, véhicule GH-418-ZT", ["02 98", "04.13", "338", "40318", "9903084512", "GH-418"]);
+  for (const s of ["Responsable\tService\nle siège\tAchats\nl'agence\tVentes", "30/11/26 641100 Salaires bruts 2 450,00\n30/11/26  421000  Personnel  1 911,36", "CNSS                9,18%      125,565\nIRPP                 230,410\nNET À PAYER 1 744,790", "CNSS : 125,565\nIRPP : 230,410", "Cher Client, le Service Social et le Crédit Mutuel"]) assert.equal(hide(s), s);
 });

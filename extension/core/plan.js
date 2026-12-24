@@ -13,7 +13,7 @@ const STREET = /\d|(?:rue|avenue|av\.|boulevard|bd|street|st\.|road|villa|apt|ap
 // become the same tag.
 const TITLE = /^(?:(?:Mrs|Ms|Mr|Miss|Mme|Mlle|Dr|MRS|MS|MR|MISS|MME|MLLE|DR|Prof|Eng|Monsieur|Madame|Mademoiselle|Sheikh)\.?|M\.|السيدة|السيد|الآنسة|الأستاذة|الأستاذ|الدكتورة|الدكتور|المهندسة|المهندس|الشيخة|الشيخ|الحاجة|الحاج)\s+(?=\S{2})/;
 const untitled = (e) => { const n = e.type === "PER" ? e.value.match(TITLE)?.[0].length ?? 0 : 0; return n ? { ...e, start: e.start + n, value: e.value.slice(n) } : e; };
-const YEARS = /^(?:19|20)\d\d\s*[-–/]\s*(?:19|20)\d\d$|^(?:0?[1-9]|[12]\d|3[01])([-/. ])(?:0?[1-9]|1[0-2])\1(?:19|20)\d\d$|^(?:19|20)\d\d-\d{4}$/;   // a period, a day, an invoice
+const YEARS = /^(?:19|20)\d\d\s*[-–/]\s*(?:19|20)\d\d$|^(?:0?[1-9]|[12]\d|3[01])([-/. ])(?:0?[1-9]|1[0-2])\1(?:19|20)\d\d$|^(?:19|20)\d\d-\d{4}$/, SHORT_DAY = /(?<!\d)\d{1,2}([\/.\-])\d{1,2}\1$/;   // a period, a day, an invoice; "30/11/26 641100" in an account book
 
 function categoryOf(e) {
   if (e.type === "LOC") return e.sure || STREET.test(e.read ?? e.value) ? "address" : "place";
@@ -25,7 +25,7 @@ function wanted(text, e, settings) {
   const cat = categoryOf(e);
   if (!cat || !(settings.categories?.[cat] ?? DEFAULTS[cat])) return false;
   if (e.type === "EMAIL" && /^(?:git|hg|svn)@|@\d+(?:\.\d+){1,2}$/.test(e.value)) return false;   // git clone git@host:path, rimraf@3.0.2
-  if (e.type === "PHONE" && !e.sure && YEARS.test(e.value)) return false;           // "2019-2024", "30/11/2026"
+  if (e.type === "PHONE" && !e.sure && (YEARS.test(e.value) || (/^\d\d\s/.test(e.value) && SHORT_DAY.test(text.slice(Math.max(0, e.start - 7), e.start))))) return false;           // "2019-2024", "30/11/2026"
   // "token = getToken()" in pasted code, or a plain word: hidden only when named.js or the title of a column says that it is a password
   if (e.type === "SECRET" && !e.sure && !findTags(e.value, true).length && DM.codeLikeSecret(text, { ...e, value: e.value.slice(0, 200).replace(/[)\]},;]+$/, "") })) return false;
   return true;
@@ -108,23 +108,23 @@ function grown(box, tag, value) {
  *   - values: this text gets tags of its own, the same value the same one, and no later text gets them
  */
 const WORDS = 600, VALUES = 300;   // at once; and then one word or value a second
-const runs = (text) => without(text, findTags(text), " ").match(/[\p{L}\p{N}]+/gu)?.length ?? 0, even = (text) => text.replace(/\s+/g, " ").trim();
+const runs = (text) => without(text, findTags(text), " ").match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
+const sentences = (text) => [...new Set(text.split(/[\r\n]+|(?<=[.!?؟]) /).map((p) => p.replace(/\s+/g, " ").trim()))];
 class Meter {
-  constructor(now = () => performance.now()) { this.now = now; this.left = new Map(); this.paid = []; }
+  constructor(now = () => performance.now()) { this.now = now; this.left = new Map(); this.paid = new Set(); }
   take(kind, n, most) {
     const now = this.now(), old = this.left.get(kind) ?? { n: most, at: now }, there = Math.min(most, old.n + (now - old.at) / 1000), enough = n <= there;
     this.left.set(kind, { n: enough ? there - n : there, at: now });
     return enough;
   }
-  /** May the words of this text be compared? What was compared before, a paste for one, is not counted again. */
+  /** May the words of this text be compared? A line or sentence that was compared before, in a paste for one, is not counted again: no value reaches over its end. */
   words(text) {
-    let rest = even(text);
-    for (const p of this.paid) rest = rest === p ? "" : p.length > 60 ? rest.split(p).join(" ") : rest;
-    if (!this.take("words", runs(rest), WORDS)) return false;
+    const parts = sentences(text), cost = parts.filter((p) => !this.paid.has(p)).reduce((n, p) => n + runs(p), 0);
+    if (!this.take("words", cost, WORDS)) return false;
     this.knows(text);
     return true;
   }
-  knows(text) { const t = even(text); this.paid = [t, ...this.paid.filter((p) => p !== t)].slice(0, 5); }
+  knows(text) { if (this.paid.size > 20000) this.paid.clear(); for (const p of sentences(text)) this.paid.add(p); }
   /** (type, value) => tag, for the values of one text. */
   tags(vault, list) {
     const kinds = new Map(), fresh = new Map(), name = (type) => KIND[type]?.[0];

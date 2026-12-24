@@ -218,7 +218,8 @@ function seen(text, terms) {
 const PRODUCT = /(?:^|\s)(?:Code|Config|Protocol|Privacy|Desktop|Studio|Cloud|API|Prompt|Context|Chat|Assistant|Mode|Settings|Menu|Browser|Extension|Plugin|Script|Framework|Library|Database|Workflow|Docs?)(?=\s|$)/;   // Claude Code, Model Context Protocol
 function isName(text, e) {
   if (e.type !== "PER") return false;
-  if (PRODUCT.test(e.value)) return true;
+  const words = e.value.split(/\s+/);
+  if (PRODUCT.test(e.value) || (/^\p{Script=Latin}/u.test(e.value) && words.some(DM.people.office) && !words.some(DM.people.isFirst) && !/\p{Lu}{2}/u.test(e.value))) return true;   // Cher Client, Service Social, Crédit Mutuel
   const label = (v) => !!(DM.named.kindOf(v) ?? DM.titleKind(v)) || /^(?:N[ée]e?|T[ée]l)$/.test(v);
   if (/^\p{L}+$/u.test(e.value) && (label(e.value) || /^(?:Mr|Mrs|Ms|Miss|Mme|Mlle|Dr|Prof|Monsieur|Madame|Mademoiselle|السيد|السيدة|الدكتور|الدكتورة|الأستاذ|الأستاذة)$/i.test(e.value))) return true;
   const rest = /^([^\n:：]{0,30})[:：]/.exec(text.slice(e.end, e.end + 32));

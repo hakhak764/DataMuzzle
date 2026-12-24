@@ -29,7 +29,12 @@ nathan nicholas nicola nicolas nicole nigel nikolai nina noah noel noemie norber
 piotr priscilla quentin rachel rafael ralph raphael raul raymond rebecca regine regis remi remy renaud rene renee ricardo richard robert roberta roberto robin rodrigue roger roland romain romuald ronald rosa rosalie ruben russell ruth ryan sabine sabrina
 samuel sandra sandrine sandy sara sarah scott sean sebastian sebastien serge sergio severine sharon sheila shirley sidonie simon simone solange solene sonia sophia sophie stacy stefan stefano stephane stephanie stephen steve steven stuart susan suzanne sven
 sybille sylvain sylvaine sylvie tamara tanya tatiana teresa thea theo theodore therese thibault thibaut thierry thomas tim timothy tobias tom tomasz tony tracy tristan ulrich ursula valentin valentine valerie vanessa veronique vincent violette virginie
-vladimir walter wendy werner wilfried william wolfgang xavier yann yannick yolande yves yvette yvonne zachary zoe`);
+vladimir walter wendy werner wilfried william wolfgang xavier yann yannick yolande yves yvette yvonne zachary zoe
+corentin tiphaine solenn enora gwenaelle rozenn titouan yannis maelle maelys nolwenn erwann ronan loick gwenola morgane malo ewen elouan briac goulven armel armelle annick soizic gaetan gaetane brieuc tanguy thibaud clovis basile anouk apolline celestine clotilde clothilde cyprien diane domitille edgar edmond elsa emile emilien eugenie felicie fernand florent flavien flavie gaston ghislain ghislaine gisele honorine hortense huguette
+jacky joachim jocelyn jocelyne jordane josette joris judicael justin kilian killian laetitia landry lilian liliane lise loane louna lucette lucille ludivine marceau marcelle marcelline marielle marjorie marylene mauricette mickael monique ninon noemi oceane ophelie paulette perrine pierrette raymonde rodolphe romane salome simeon stanislas suzette sylvette theophile timothe timothee ugo valery victor victorine vivien viviane wilfrid yoann yohan yohann zelie anais aymeric bastien
+rui joaquim manuela duarte goncalo tiago diogo nuno vasco fatima luis luisa mariana catarina rita teresa margarida helder vitor mamadou aminata fatou oumar ousmane moussa ibrahima cheikh aissatou mariama kofi kwame abdoulaye boubacar seydou issa salif adama bintou koumba ndeye babacar modou aya koffi yao akissi thierno chidinma ngozi chinedu oluwaseun
+hamish alistair angus callum fiona isla rhys gareth owen ewan iain graham gavin trevor clive desmond declan liam aidan sinead siobhan niamh aisling harriet imogen jocasta rosalind beatrice eleanor winifred abigail ella evelyn henrietta lucinda nora olivia penelope phoebe tabitha zara theodora marcus malcolm neil norman oscar quincy randall reginald rupert sidney stanley terence tobias vernon wallace warren winston elliot edmund felicity bartholomew
+priya priyanka arjun rahul ananya deepak sanjay anil sunil vikram amit neha pooja rohan kavita lakshmi pilar rocio encarnacion alvaro inigo iker jordi montserrat nuria giuseppe luigi chiara giorgia heike uwe birgit dieter gunter horst jorg katrin monika sigrid steffen torsten volker magnus soren kirsten solveig annika agnieszka krzysztof marek malgorzata wojciech ewa mateusz svetlana dmitry oksana olga natalia tatyana freya`);
 const known = new Map();
 /** Is this word a common first name? The detector knows the Arab ones. */
 function isFirst(word) {
@@ -40,7 +45,7 @@ function isFirst(word) {
   return known.get(w);
 }
 // First names that are more often something else: they count in a double name (Marie-France) and beside a surname in capitals (MARTIN Claude)
-const RARE = list("ange april bill claude fleur france grant hope jordan lou marin mark max noel paris pascale rose victoire violet virgile will yvon"), PART = list("ange claude france lou luce noel noelle paris rose yves");
+const RARE = list("ange april bill claude fleur florence france grant hope jordan lou marin marine mark max morgan noel paris pascale paulo rose sofia victoire violet virgile will yvon"), PART = list("ange claude france lou luce noel noelle paris rose yves");
 const first = (word, beside = false) => { const parts = word.split("-"); return parts.every((p) => p.length > 1 && (isFirst(p) || (parts.length > 1 && PART.has(fold(p))))) || (beside && RARE.has(fold(word))); };   // Jean-Pierre
 
 // Words in capitals on payslips, in account books and in headings, without their accents
@@ -148,6 +153,8 @@ const PLACED = [   // the first group is the name
   new RegExp(`(?<!\\p{L})(?:M(?:rs?|s|iss|me|lle|RS?|S|ME|LLE)?|D[rR]|Prof|Monsieur|Madame|Mademoiselle)\\.? ((?:\\p{Lu}[\\p{Ll}'’\\-]{1,30} ){0,2}\\p{Lu}{2}[\\p{Lu}'’\\-]{0,30}(?: ${CAP}){0,2})`, "dgu"),   // Mme DUBOIS Martine
   new RegExp(`(?<=^|["'\`>] ?)(?:[Hh]i|[Hh]ello|[Hh]ey|[Dd]ear|[Bb]onjour|[Ss]alut|[Cc]oucou|[Cc]h[eè]re?|[Hh]ola|[Hh]allo) (${CAP}(?: ${CAP}){0,2})(?=[ \\t]*[,!،:]?[ \\t]*$|,)`, "dgmu"),   // Hi Priyanka,
   new RegExp(`^(?:.{0,40} )?(?:[Ss]incerely|[Rr]egards|[Tt]hanks|[Tt]hank you|[Bb]est|[Cc]heers|[Yy]ours|[Ww]ishes|[Cc]ordialement|[Ss]alutations|[Rr]espectueusement|[Bb]ien [àa] (?:toi|vous)|[Mm]erci|[Bb]isous|[Gg]racias|[Ss]aludos|[Gg]r[uü](?:ß|ss)en?)[,.!]?[ \\t]*\\r?\\n(?:[ \\t]*\\r?\\n)?[ \\t]*(${CAP}(?: ${CAP}){0,2})(?=[ \\t]*(?:$|,))`, "dgmu"),   // Regards,\nColin
+  new RegExp(`(?<!\\p{L})(?:[Nn]ée?|NÉE?|[ÉEée]pouse|ÉPOUSE|EPOUSE|[ÉEée]pse|[Vv]euve|[Vv]ve)\\.? (${CAP}(?: ${CAP}){0,3})`, "dgu"),                                          // Mme DUPONT née KERVELLA
+  new RegExp(`(?<![\\p{L}\\p{N}])(${CAP}(?: ${CAP}){0,2})(?= (?:née?|NÉE?|[ée]pouse|ÉPOUSE|EPOUSE|[ée]pse|veuve|vve)\\.? \\p{Lu})`, "dgu"),
   new RegExp(`(?:[Rr]egards|[Tt]hanks|[Tt]hank you|[Cc]heers|[Cc]ordialement|[Mm]erci),? (${CAP} ${CAP})(?=[ \\t]*\\.?[ \\t]*$)`, "dgmu"),   // Thanks, Jocasta Pemberton
   new RegExp(`(?<!\\p{L})(?:[Ss]oussign[ée](?:\\(e\\)|e)?,?(?: (?:M\\.|Mme|Mlle))?|[Uu]ndersigned,?|[Mm]y name is|[Jj]e m['’]appelle|[Ii]ch hei(?:ß|ss)e|[Mm]e llamo|(?:[Cc]all|[Rr]ing|[Ee]mail|[Pp]hone|[Aa]sk|[Tt]ell|[Mm]eet|[Aa]ppelle[rz]?|[Cc]ontacte[rz]?|[Rr]appelle[rz]?|[Pp]r[eé]venir)(?: (?:M\\.|Mr|Mrs|Ms|Mme|Mlle|Dr)\\.?)?) (${CAP}(?: ${CAP}){1,2})`, "dgu"),   // call Marcus Ellingboe
 ];
@@ -157,7 +164,7 @@ const CARDS = /^(?:FN|N)(?:;[^:\n]{0,60})?:([^\r\n]{3,100})/dgm;   // the names 
 function people(text) {
   const out = [], push = (start, value) => { if (value.length > 1) out.push({ type: "PER", start, end: start + value.length, value, sure: true }); };
   for (const rule of [written, listed]) for (const p of rule(text)) for (const cell of text.slice(p.start, p.end).matchAll(/[^\t]+/g)) push(p.start + cell.index, cell[0]);
-  for (const [n, rule] of PLACED.entries()) for (const m of text.matchAll(rule)) if (!n || !(NOT_PERSON.test(m[1]) || m[1].split(" ").every((w) => CAPS.test(w) && office(w)))) push(m.indices[1][0], m[1].trimEnd());
+  for (const [n, rule] of PLACED.entries()) for (const m of text.matchAll(rule)) if (!n || !(NOT_PERSON.test(m[1]) || m[1].split(" ").every((w) => office(w) && !isFirst(w)))) push(m.indices[1][0], m[1].trimEnd());
   if (text.includes("BEGIN:VCARD")) for (const m of text.matchAll(CARDS)) push(m.indices[1][0], m[1].replace(/;+$/, ""));
   return out;
 }

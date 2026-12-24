@@ -66,18 +66,18 @@ On our own labelled sets, which we wrote ourselves and are therefore optimistic 
 |---|---|
 | phones, emails, IDs, bank details, secrets | 203 of 209 |
 | names of people | 315 of 384 |
-| messages with nothing private that were flagged anyway | 5 of 159 |
+| messages with nothing private that were flagged anyway | 4 of 159 |
 
-We wrote those texts ourselves. The number to go by is for texts the rules have never seen. Four times a separate reviewer (an AI)
+We wrote those texts ourselves. The number to go by is for texts the rules have never seen. Five times a separate reviewer (an AI)
 wrote new ones before reading the code: exports of password managers, `.env` files, chats, payslips, salary lists, medical notes. Of
-their private values, 200 of 261, 381 of 477, 263 of 324 and 294 of 353 were hidden: about four in five. What a rule could catch was
-fixed after each round. Expect about that on your own texts, or a little better, and read before you send.
+their private values, 200 of 261, 381 of 477, 263 of 324, 294 of 353 and 288 of 325 were hidden: four in five, in the last round nearly nine in ten. What a
+rule could catch was fixed after each round. Expect about that on your own texts, and read before you send.
 
 Known limits:
 
 - **Rare names get through.** Read your message before you send it; that is what the underlines are for. French surnames in capitals
   are found beside a common first name (LEFEBVRE Julien), after a word about pay (la paie de MARTIN, 421000 MARTIN), or in a column or
-  list of them, not alone in a sentence. A rare first name without a surname (Nadège, Clothilde) gets through.
+  list of them, not alone in a sentence. A first name without a surname gets through.
 - **Illness, pregnancy, a garnished salary** and the like are not values, and nothing warns you about them. With the name hidden the
   site still reads them.
 - **Tables are read by their column titles.** Under a title such as Password, Phone, "Mot de passe" or "رقم الهاتف" every cell is hidden,
@@ -91,8 +91,8 @@ Known limits:
   source code that mention passwords or tokens, half a percent of the characters were hidden. Click the pill to let a value through.
 - **While you type, the site can read its own box.** Hiding happens on paste and on send. Some sites save drafts or suggest
   endings while you type.
-- **Cities and countries stay visible** unless you turn that on: "restaurants in Tunis" has to stay a useful question. Street
-  addresses are hidden.
+- **Cities and countries stay visible** unless you turn that on: "restaurants in Tunis" has to stay a useful question. A small
+  town can still be taken for a name. Street addresses are hidden when they have a number and a usual kind of street.
 - **Files:** text files (CSV, TXT, JSON, code and similar, up to 1 MB) are checked and a masked copy is offered. Pictures, PDFs,
   Office files, RTF and saved mails with coded text are not read: they go up as they are, and a note says so. The name of a file is
   not changed, so `Payslip_Karim_Haddad.csv` still names him. Upload buttons that use the newer file-picker API can't be watched.
@@ -104,8 +104,8 @@ Known limits:
   without your key press or click. In Firefox it can also cover the panel, and so get a click on "Let the site see it" that was
   meant for something else.
 - **Very long texts stand alone.** For the same reason, a text with more than 300 names, or 300 numbers of a kind, gets placeholders
-  that no other message shares, and in a text of more than 600 words a value hidden earlier is not recognised without its label. Ask
-  about a long list in the message that holds it, by its row rather than by a name.
+  that no other text shares: ask about a long list by its row rather than by a name. And after 600 new words, in one text or several
+  in a row, a value hidden earlier is no longer recognised without its label for a few minutes.
 - **What doesn't pass the message box** is not checked: a question sent through the address bar or a search shortcut, a voice message.
 - **Links in an answer keep their placeholders.** A real value filled into a web address would go out with one click, so
   `https://…?q=[PHONE_KQT1]` stays as it is, with a note. Commands and code are another matter: `curl https://… -d [PHONE_KQT1]` is

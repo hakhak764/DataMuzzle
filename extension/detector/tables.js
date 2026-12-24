@@ -87,7 +87,7 @@ function tableSpans(text, found, message = false) {
   let n = 0;
   for (const [i, line] of lines(text, start)) {
     if (++n <= FIRST_LINES) first.add(i);
-    if (search(R._ANY, _plain(line)) || (message && NUMBERED.test(_plain(line)))) marked.add(i);
+    if (search(R._ANY, _plain(line)) || (message && ADDED.some(([, , rx]) => rx.test(_plain(line))))) marked.add(i);
   }
   if (!marked.size) return [];
   const names = found.filter((e) => e[0] === "PER").map((e) => e[1]).sort((a, b) => a - b);
@@ -110,14 +110,19 @@ function tableSpans(text, found, message = false) {
   return spans;
 }
 
-// message: the number of a person, as the title of a column
-const NUMBERED = /(?<![\p{L}\p{N}_])(?:matricules?|(?:employee|emp|staff|worker|payroll|personnel|member(?:ship)?|patient|student|insured|badge) ?(?:ids?|n(?:o|um|umber|r)?|code)|n(?:um[eé]ro)? (?:d |de )?(?:salari[eé]e?|employ[eé]e?|assur[eé]e?|adh[eé]rent|allocataire|dossier)|(?:ال)?رقم (?:ال)?(?:وظيفي|تاجير|ملف|انخراط))(?![\p{L}\p{N}_])/u;
-// message: a column called "Nom" or "Salarié" names people when the one beside it is about their pay, their work or their age
-const SOMEONE = /^(?:noms?(?: et| ou)? pr[eé]noms?|pr[eé]noms?(?: et| ou)? noms?|(?:first|last|full|family|given) names?|surnames?|(?:noms?|names?|liste)(?: (?:du|de la|des|de l|of))? ?)?(?:salari[eé]e?s?|employ[eé]e?s?|employees?|collaborat(?:eur|rice)s?|assur[eé]e?s?|patients?|intervenante?s?|stagiaires?|الموظف|المريض|الطالب|التلميذ)$/u;
+// message: titles the Python file doesn't know: [kind, the whole title, somewhere in a line]
+const ADDED = Object.entries({
+  NATID: String.raw`(?:matricules?|matr|(?:employee|emp|staff|worker|payroll|personnel|member(?:ship)?|patient|student|insured|badge) ?(?:ids?|n(?:o|um|umber|r)?|code)|n(?:um[eé]ro)? (?:d |de )?(?:salari[eé]e?|employ[eé]e?|assur[eé]e?|adh[eé]rent|allocataire|dossier)|titre de sejour|(?:ال)?رقم (?:ال)?(?:وظيفي|تاجير|ملف|انخراط))`,
+  DOB: String.raw`(?:dates? (?:de )?(?:naiss?(?:ance)?)|(?:dates?|jour) (?:et lieux? )?de naissance|naiss(?:ance)?|ddn|d d n|n[ée]e?(?: e)? le|birth ?(?:day|date)|date (?:and place )?of birth|born(?: on)?|dob|(?:تاريخ )?(?:ال)?(?:ميلاد|ولاده)|تاريخ ومكان (?:ال)?(?:ميلاد|ولاده))`,
+  PER: String.raw`(?:(?:(?:noms?|names?|liste)(?: et pr[eé]noms?)?(?: (?:du|de la|des|de l|of|d))? ?)?(?:salari[eé]e?s?|employ[eé]e?s?|employees?|collaborat(?:eur|rice)s?|assur[eé]e?s?|patiente?s?|intervenante?s?|stagiaires?|apprentie?s?|locataires?|chauffeurs?|conducteurs?|[eé]l[eè]ves?|[eé]tudiante?s?|allocataires?|ayants? droit)|noms?(?: et| ou)? pr[eé]noms?|pr[eé]noms?(?: et| ou)? noms?|noms? (?:de naissance|d usage|marital|de jeune fille|patronymique|d epouse?)|(?:first|last|full|family|given|maiden|birth|married) names?|surnames?|الموظف|المريض|الطالب|التلميذ)`,
+  "?": String.raw`(?:personnes?|identit[eé]s?|responsables?|managers?|g[eé]rante?s?|membres?|members?|participante?s?|participants?|attendees?|candidate?s?|vendeu(?:r|se)s?|technicien(?:ne)?s?|enseignante?s?|livreurs?|formateurs?|consultante?s?|agents?|students?|teachers?|drivers?|workers?|players?|tenants?|adh[eé]rente?s?|interlocuteurs?|signataires?|المسؤول|المشارك|المستخدم)`,
+}).map(([kind, words]) => [kind, new RegExp(`^${words}$`, "u"), new RegExp(`(?<![\\p{L}\\p{N}_])${words}(?![\\p{L}\\p{N}_])`, "u")]);
+const added = (title) => ADDED.find(([, whole]) => whole.test(title))?.[0] ?? null;
+// message: a column called "Nom" names people when the one beside it is about their pay or their work
 const ABOUT_THEM = /(?<![\p{L}\p{N}_])(?:net|brut|gross|salaires?|salary|wages?|pay|paie|paye|primes?|bonus|heures?|hours?|cong[eé]s?|absences?|cp|rtt|acomptes?|cotisations?|montants?|amount|virements?|poste|fonction|emploi|job|position|grade|âge|sexe|gender|embauche|hired?|contrat|cdd|cdi|moyenne|الراتب|الاجر|المبلغ|الصافي|الوظيفه|العمر)(?![\p{L}\p{N}_])/u;
 const AMOUNT = /^[-+(]?\p{Nd}{1,3}(?:[ .\u00a0\u202f]?\p{Nd}{3})*[.,]\p{Nd}{1,3}\)?(?: ?(?:€|%|\p{L}{1,3}))?$/u;   // message: "Sécurité sociale  3 400,00" is what was paid, not a number of insurance
 /** message: "1 640,12" holds no two cells. The same line with points, unless its commas stand between cells. */
-const pointed = (line) => (/\p{Nd}[ \u00a0\u202f]\p{Nd}{3},\p{Nd}{2}(?!\p{Nd})/u.test(line) || !/(?<!\p{Nd}),|,(?!\p{Nd}{1,2}(?!\p{Nd}))/u.test(line) ? line.replace(/(?<=\p{Nd}),(?=\p{Nd}{1,2}(?!\p{Nd}))/gu, ".") : line);
+const pointed = (line) => (/\p{Nd}[ \u00a0\u202f]\p{Nd}{3},\p{Nd}{2}(?!\p{Nd})/u.test(line) || !/(?<!\p{Nd}),|,(?!\p{Nd}{1,3}(?!\p{Nd}))/u.test(line) ? line.replace(/(?<=\p{Nd}),(?=\p{Nd}{1,3}(?!\p{Nd}))/gu, ".") : line);   // dinars have three decimals
 
 const _isShort = (value, most) => words(value).length <= most || (value.length <= 40 && 2 * times2(value) >= value.length - times(value, " "));
 const times2 = (value) => (value.match(DIGITS) ?? []).length;
@@ -301,12 +306,12 @@ function _titles(text, rows, n, delimiter, underTitles, ruled, first, message) {
   const next = row.cells.slice(1).filter(([a, b]) => a < b), spaced = delimiter === "," && next.length > 0 && next.every(([a]) => text[a - 1] === " ");
   if ((spaced && search(R._CALL, line)) || (delimiter === "\t" && "\t ".includes(line[0]) && search(R.TAB_CODE, line))) return NOTHING;
   const raw = row.cells.map(([a, b]) => text.slice(a, Math.min(b, a + 300))), titles = raw.map((t) => trim(_bare(t))), plain = titles.map(_plain);
-  let kinds = plain.map((p, i) => _kind(p) || _kind(_plain(raw[i])) || (message && NUMBERED.test(p) ? "NATID" : null));
+  let kinds = plain.map((p, i) => { const own = _kind(p) || _kind(_plain(raw[i])), more = message && (!own || own === "?") ? added(p) : null; return more && more !== "PER" ? more : own ?? (more && "?"); });   // "Employee ID" is no name
   if (!kinds.some(Boolean) || (message && (_isCode(text, rows, n, delimiter) || raw.some((c) => LABELLED.test(c))))) return NOTHING;
   const below = rows.slice(n + 1, n + 21).filter((r) => r.cells.some(([a, b]) => a < b) && !(delimiter === "|" && isSeparator(text, r)));
   if (!below.length) return NOTHING;
   const people = (i) => { const cells = below.map((r) => r.cells[i]).filter((c) => c && c[0] < c[1]).map(([a, b]) => text.slice(a, b)); return 2 * cells.filter((c) => c.length < 60 && /^(?:\p{Lu}[\p{L}\p{M}'’.\- ,]+|\p{Lo}[\p{L}\p{M} ]+)$/u.test(c)).length >= Math.max(1, cells.length); };
-  if (message) kinds = kinds.map((k, i) => (k === "?" && (SOMEONE.test(plain[i]) || plain.some((p, j) => j !== i && ABOUT_THEM.test(p))) && people(i) ? "PER" : k));
+  if (message) kinds = kinds.map((k, i) => (k === "?" && (added(plain[i]) === "PER" || plain.some((p, j) => j !== i && ABOUT_THEM.test(p))) && people(i) ? "PER" : k));
   if (plain.includes("pass") && plain.some((p) => full(R.TEST_RESULT, p))) {   // test results
     const i = plain.indexOf("pass");
     if (!below.some((r) => r.cells[i] && LETTER.test(text.slice(r.cells[i][0], Math.min(r.cells[i][1], r.cells[i][0] + 200))))) kinds[i] = null;
@@ -378,7 +383,7 @@ function _columns(text, table, names, message) {
 }
 
 function _isValue(kind, cell, message) {
-  if (message && kind !== "SECRET" && (R._SURE_KINDS.has(kind) ? !DIGIT.test(cell) || AMOUNT.test(cell) : kind === "PER" && !LETTER.test(cell))) return false;
+  if (message && kind !== "SECRET" && (R._SURE_KINDS.has(kind) ? !DIGIT.test(cell) || AMOUNT.test(cell) || (/^(?:NATID|TAXID)$/.test(kind) && /(?<![\p{L}\p{N}])\p{L}{4,}(?![\p{L}\p{N}])/u.test(cell)) : kind === "PER" ? !LETTER.test(cell) : kind === "DOB" && !DIGIT.test(cell))) return false;
   if (cell.length <= 9 && R._NO_VALUE.has(trim(sub(R.NOT_WORD, " ", cell)).toLowerCase())) return false;
   return ALNUM.test(cell) || (kind === "SECRET" && [...cell].some((c) => !" -–—_.".includes(c)));   // "!!??" is a password
 }
