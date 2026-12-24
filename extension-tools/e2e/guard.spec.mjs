@@ -488,7 +488,9 @@ test.describe("answers", () => {
     await expect((await panel(page)).locator(".text")).toContainText("+974 5512 3456");
     const stores = await ctx.worker.evaluate(async () => ({ disk: JSON.stringify(await chrome.storage.local.get(null)), memory: Object.keys(await chrome.storage.session.get(null)) }));
     clean(stores.disk);
-    expect(stores.memory).toEqual(["vault:chatgpt.com"]);
+    expect(stores.memory).toEqual(["meter:chatgpt.com", "vault:chatgpt.com"]);
+    const counts = await ctx.worker.evaluate(async () => (await chrome.storage.session.get("meter:chatgpt.com"))["meter:chatgpt.com"]);   // how much was compared: a kind and numbers, no text
+    for (const [kind, ...numbers] of counts) { expect(kind).toMatch(/^(?:words|[A-Z]+)$/); expect(numbers.every(Number.isFinite)).toBe(true); }
     // forget everything
     const options = await open(`chrome-extension://${ctx.extId}/ui/options.html`);
     await options.click("#forget");
