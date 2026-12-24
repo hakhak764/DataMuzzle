@@ -106,6 +106,12 @@ def test_found_whole_next_to_its_label(text, kind, value):
     "Attestation CNSS 2025/2026, RC 2025-26, الضمان الاجتماعي 2025/2026",
     "Salaire net NIS 4500, CR 1250000 DR 1250000",
     "IF amount >= 1000000 THEN",
+    "MF 1250000 DT, IF du mois : 125000 DH, CNSS 1250000 millimes, GOSI 1250000 SAR",
+    "assurance RC 1200, RC professionnelle 150000",
+    "La CNSS compte 2 300 000 affiliés, matricule 125 salariés",
+    "CNSS décret 2002-916, CNSS article 12345",
+    "n° de tva : déclaration 01/2026",
+    "تعود آخر الأرقام إلى 240 من السكان",
     "Le n° EMP n'est pas rempli, 20 lignes",
     "12345678 est le total de la colonne",
     "worker 1234 started, 350 employees, employee count 1200, staff: 200 people",
@@ -165,6 +171,52 @@ def test_other_columns_of_an_accountant_stay():
 ])
 def test_the_text_around_the_number_stays(text, masked):
     assert redact(text)[0] == masked
+
+
+@pytest.mark.parametrize("text, masked", [
+    # a label of capitals after the number is not its key letter
+    ("MF : 1234567\nCIN : AB123456", "MF : [TAXID_1]\n[NATID_1]"),
+    ("MF 1234567 DOB 12/05/1985", "MF [TAXID_1] [DOB_1]"),
+    ("MF 1234567 TEL 987 654 32", "MF [TAXID_1] TEL [PHONE_1]"),
+    ("IF 1234567 ICE 001 525 713 000 047", "IF [TAXID_1] ICE [COMPANYID_1]"),
+    ("MF 1234567 ABM 000", "MF [TAXID_1]"),
+    ("MF: 1234567a/b/m/000", "MF: [TAXID_1]"),
+    ("M.F. 1234567-A-M-000", "M.F. [TAXID_1]"),
+    # e-mail addresses, plates, IBANs and phones stay in one piece
+    ("matricule 4512@example.tn", "matricule [EMAIL_1]"),
+    ("Matricule véhicule 136 تونس 3518", "Matricule véhicule [PLATE_1]"),
+    ("matricule 136 TU 3518", "matricule [PLATE_1]"),
+    ("matricule 12345-A-67", "matricule [STAFFID_1]"),
+    ("MF / IBAN : FR76 3000 3036 2000 0202 1690 705", "MF / IBAN : [IBAN_1]"),
+    ("RIB 12345678901234567890 98 765 432", "RIB [RIB_1] [PHONE_1]"),
+    # something else after the number
+    ("SIREN 732829320 01/01/2024", "SIREN [COMPANYID_1] 01/01/2024"),
+    ("SIREN 732 829 320 150,00 €", "SIREN [COMPANYID_1] 150,00 €"),
+    ("Matricule 4512 1 enfant à charge", "Matricule [STAFFID_1] 1 enfant à charge"),
+    ("matricule 4512 01234567", "matricule [STAFFID_1] [NATID_1]"),
+    # lists
+    ("matricules 4512, 4513 et 4517", "matricules [STAFFID_1], [STAFFID_2] et [STAFFID_3]"),
+    ('{"matricules":[4512,4513,4514]}', '{"matricules":[[STAFFID_1],[STAFFID_2],[STAFFID_3]]}'),
+    ("الأرقام الوظيفية: 4512، 4513", "الأرقام الوظيفية: [STAFFID_1]، [STAFFID_2]"),
+    ("Numéros CNSS : 12345678-90, 12345679-91 et 3 autres", "Numéros CNSS : [SOCIALID_1], [SOCIALID_2] et 3 autres"),
+    ("matricule 4512, 1 250,000 DT, 26 jours", "matricule [STAFFID_1], 1 250,000 DT, 26 jours"),
+    # the hyphens of Word and PDF files, and a key set apart
+    ("CNSS 12345678\u201190", "CNSS [SOCIALID_1]"),
+    ("CNSS 12345678 \u2013 90", "CNSS [SOCIALID_1]"),
+    ("CNSS 12345678 clé 90", "CNSS [SOCIALID_1]"),
+    ("matricule TN-HR-4512", "matricule [STAFFID_1]"),
+    # the number first
+    ("732 829 320 RCS Paris", "[COMPANYID_1] RCS Paris"),
+    ("4512 (matricule)", "[STAFFID_1] (matricule)"),
+    # links
+    ("https://impots.example/?matriculeFiscal=1234567A&an=2026", "https://impots.example/?matriculeFiscal=[TAXID_1]&an=2026"),
+])
+def test_neighbours_lists_and_other_spellings(text, masked):
+    assert redact(text)[0] == masked
+
+
+def test_a_decimal_comma_is_not_the_comma_of_a_table():
+    assert table_spans("Matricule 4512 net 950,500 DT", "full", []) == []
 
 
 @pytest.mark.parametrize("text, hidden", [

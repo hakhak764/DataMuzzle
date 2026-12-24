@@ -6,13 +6,13 @@ the word beside them, in French, Arabic and English.
 
 | type | examples of labels | shape |
 |---|---|---|
-| `TAXID` | matricule fiscal, MF, المعرف الجبائي, IF, NIF, n° TVA, الرقم الضريبي, TRN | Tunisian `1234567/A/B/M/000`, with or without slashes and spaces, capitals only; French VAT number, also without a label when its key is right; else 6 to 20 digits |
+| `TAXID` | matricule fiscal, MF, المعرف الجبائي, IF, NIF, n° TVA, الرقم الضريبي, TRN | Tunisian `1234567/A/B/M/000`, with slashes, dots, hyphens, spaces or nothing between the parts; French VAT number, also without a label when its key is right; else 6 to 20 digits |
 | `COMPANYID` | SIREN, SIRET, RCS, RC, RNE, ICE, NIS, article d'imposition, السجل التجاري, trade licence | 4 to 15 digits; SIRET with spaces, ICE and the Algerian register number also without a label |
 | `SOCIALID` | CNSS, CNRPS, CNAS, CASNOS, URSSAF, n° de sécurité sociale, رقم الضمان الاجتماعي, رقم الانخراط | 6 to 20 digits |
-| `STAFFID` | matricule, employee number, badge, الرقم الوظيفي, المعرف الداخلي | 3 to 12 digits, or up to 4 letters and digits (`E-3845`) |
+| `STAFFID` | matricule, employee number, badge, الرقم الوظيفي, المعرف الداخلي | 3 to 12 digits, with letters before or after (`E-3845`, `4512-A`) |
 | `ACCOUNT`, `RIB` | RIB, CCP, compte, account number, رقم الحساب | 8 to 28 digits (10 after a bare "compte"); a RIB of 23 or 24 digits also without a label when it is divisible by 97; `name@instapay` |
 
-Only the number is replaced: `N° CNSS : 12345678-90` becomes `N° CNSS : [SOCIALID_1]`. The MCP server also reads these words as column titles.
+Lists count too: `matricules 4512, 4513 et 4517` hides all three. Only the number is replaced: `N° CNSS : 12345678-90` becomes `N° CNSS : [SOCIALID_1]`. The MCP server also reads these words as column titles.
 
 ## Before and after
 
@@ -21,16 +21,16 @@ and frozen before this change. Test part only. A value counts whatever type it g
 
 | kind | values | detector: before | after | with table reading: before | after |
 |---|---|---|---|---|---|
-| tax | 77 | 30 | 73 | 37 | 73 |
+| tax | 77 | 30 | 76 | 37 | 76 |
 | company | 78 | 29 | 68 | 32 | 71 |
-| social security | 146 | 40 | 97 | 67 | 131 |
+| social security | 146 | 40 | 97 | 67 | 134 |
 | employee | 63 | 0 | 15 | 11 | 60 |
 | bank account | 55 | 26 | 52 | 26 | 52 |
-| all kinds, names and salaries included | 2,337 | 741 | 921 | 1,007 | 1,234 |
+| all kinds, names and salaries included | 2,337 | 741 | 924 | 1,007 | 1,234 |
 | harmless lines with a false alarm | 136 | 25 | 25 | 26 | 26 |
 
 On the test set of the 22 Arab countries ([docs/27](27-arab-coverage.md)): tax 53 to 114 of 204, company 11 to 49 of 117, social security 61 to 92 of 169,
-bank account 27 to 88 of 179, employee number 0 to 15 of 47, and no new false alarm. On 25,519 real sentences of public corpora (news and the web, French,
+bank account 27 to 88 of 179, employee number 0 to 19 of 47, and no new false alarm. On 25,519 real sentences of public corpora (news and the web, French,
 Arabic, English and Turkish, 2.5 million characters) the new rules fire 0 times. On the outside set of Bayanat Labs nothing changes: 1,222 of 1,345.
 
 ## What still gets through
@@ -39,7 +39,8 @@ Arabic, English and Turkish, 2.5 million characters) the new rules fire 0 times.
 - **Pasted tables, in the gateway.** The label stands at the top of the column, and only the MCP server and the browser extension read it. This is the
   next step for the gateway.
 - **Columns made of spaces**, as in some payslips copied from a PDF.
-- **Amounts.** Salaries, bonuses and deductions stay visible (41 of 868 are hidden by accident, 94 with table reading). They are the next change for these offices.
+- **Amounts.** Salaries, bonuses and deductions stay visible (41 of 868 are hidden by accident, 88 with table reading). They are the next change for these offices.
+- Labels we don't know, or a label more than 24 characters away from its number.
 - Short employee numbers (one or two digits), and years: "matricule 2024" is read as a year.
 - Company names. Put your clients' names in the term list ([docs/15](15-secrets-terms-output-injection.md)).
 

@@ -10,11 +10,11 @@ import re
 _SEP = r"[\s.\-/|_·]{0,3}"      # up to 3 separator chars: "0551 - 234 - 567", "4111/1111/1111/1111", "0551_234_567"
 _SEP_P = r"[\s.\-/|_·,:]{0,3}"  # after an explicit phone prefix only, "," and ":" too ("0551,234,567"); elsewhere they are thousands/time/list separators
 # letters typed for digits: "055l234567", "O551234567" (O/o -> 0, I/l -> 1). 1 char -> 1 char; used for the number patterns only
-_LOOKALIKE = re.compile(r"(?<=\d)[OoIl](?=\d)|(?<!\w)[Oo](?=\d{3})")
+_LOOKALIKE = re.compile(r"(?<=\d)[OoIl](?=\d)|(?<!\w)[Oo](?=\d{3})|[\u2010-\u2015\u2212]")   # and the hyphens and dashes of Word and PDF files
 
 
 def _fold_lookalikes(s: str) -> str:
-    return _LOOKALIKE.sub(lambda m: "0" if m.group() in "Oo" else "1", s)
+    return _LOOKALIKE.sub(lambda m: "0" if m.group() in "Oo" else "1" if m.group() in "Il" else "-", s)
 
 
 _CC = r"(?:966|971|974|965|973|968|20|961|962|963|964|212|213|216|218|33|32|34|39|31|49|44|55|351|1)"  # Gulf, Egypt, Levant, Maghreb, + FR/EU/UK/US
@@ -35,7 +35,7 @@ PATTERNS = [  # order = priority when spans overlap
     ("NATID", re.compile(r"(?:\bCIN\b|\bCNIE\b|(?i:carte nationale|البطاقة الوطنية))\W{0,12}(?:(?i:n[°o]|numéro|رقم)\W{0,6})?[A-Z]{1,2}\s?\d{5,6}(?![\dA-Za-z])")),   # Morocco CIN/CNIE: 1-2 letters + digits, after its label
     ("DOB", re.compile(r"(?i:\bn[ée]e? le|date de naissance|date of birth|\bDOB\b|born on|تاريخ الميلاد|تاريخ الولادة|من مواليد|المولود في|المولودة في)\s*:?\s*"
                        r"(?:\d{1,2}[/.\-]\d{1,2}[/.\-](?:19|20)?\d{2}|(?:19|20)\d{2}-\d{2}-\d{2})(?!\d)")),   # date of birth, only after its label
-    ("PLATE", re.compile(r"(?i)(?<!\d)\d{1,4}\s*(?:تونس|TUN)\s*\d{1,4}(?!\d)")),   # Tunisian plate: serial, تونس / TUN, number
+    ("PLATE", re.compile(r"(?i)(?<!\d)\d{1,4}\s*(?:تونس|TUN?)\s*\d{1,4}(?!\d)")),   # Tunisian plate: serial, تونس / TUN / TU, number
     ("PLATE", re.compile(r"(?<![A-Za-z])RS\s*\d{5,6}(?!\d)")),   # régime suspensif plates
     ("IBAN", re.compile(r"\b" + _IBAN_CC + r"\d{2}(?:\s?[A-Z0-9]){11,30}\b", re.I)),
     # Brazil: CPF / CNPJ (check digits validated below), formatted first

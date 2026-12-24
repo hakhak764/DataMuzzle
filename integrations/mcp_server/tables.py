@@ -426,7 +426,7 @@ def _pair(text: str, row: Row, delimiter: str, header: bool) -> list[Span]:
     spans: list[Span] = []
     for i, (a, b, cell) in enumerate(filled[:-1]):
         sure = _sure_cell(cell) if b - a <= 60 and (i == 0 or (form and i % 2 == 0)) else 0
-        if not sure:
+        if not sure or (delimiter == "," and cell[-1:].isdigit()):   # "Matricule 4512 net 950,500 DT": a decimal comma
             continue
         values = filled[i + 1:i + 2] if form else filled[i + 1:]
         others = [_like_a_title(value) for _, _, value in values]

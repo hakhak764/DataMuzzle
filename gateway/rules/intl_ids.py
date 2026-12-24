@@ -14,7 +14,7 @@ Formats come from public descriptions of each document. All test values in this 
 """
 import re
 
-from .labelled_numbers import LABELLED_NUMBERS
+from .labelled_numbers import LABELLED_NUMBERS, more_numbers
 
 # ---------------------------------------------------------------- IBAN (every registry country, mod-97)
 # ISO 13616 lengths per country (SWIFT IBAN registry). A country missing here is not matched by the generic rule.
@@ -123,6 +123,8 @@ INTL_PATTERNS = [
     # IBAN: see find_intl_ids (cut at the country's registry length, then mod-97)
 ]
 
+LISTS = {"TAXID", "COMPANYID", "SOCIALID", "STAFFID"}   # "matricules 4512, 4513 et 4517"
+
 _IBAN_START = re.compile(r"(?<![A-Za-z0-9])(?P<cc>[A-Z]{2})\d{2}")
 
 
@@ -168,4 +170,6 @@ def find_intl_ids(text: str) -> list[tuple[str, int, int]]:
             s, e = m.span("v") if "v" in rx.groupindex else m.span()
             if check(text[s:e]):
                 add(etype, s, e)
+                for a, b in more_numbers(text, e, text[s:e]) if etype in LISTS else ():
+                    add(etype, a, b)
     return out
