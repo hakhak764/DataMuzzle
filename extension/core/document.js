@@ -335,22 +335,24 @@ function flatten(doc) {
 /** A PDF knows lines, not paragraphs. The runs of lines that were one text before it was cut to the width of the page, 60 at most. */
 function* paragraphs(doc) {
   for (const rows of doc.groups) if (rows.length > 1 && rows.every((r) => r.length === 1)) {
-    const list = rows.map(([i]) => i).filter((i) => i >= 0), full = Math.max(30, 0.6 * list.reduce((n, i) => Math.max(n, doc.cells[i].length), 0));
+    const list = rows.map(([i]) => i).filter((i) => i >= 0), full = Math.max(12, 0.6 * list.reduce((n, i) => Math.max(n, doc.cells[i].length), 0));
     let run = [];
     for (const i of list) {
+      const cell = doc.cells[i], ends = (cell.length < full && !/(?:^|\s)(?:\p{Ll}{1,3}|n°)$/u.test(cell)) || (/\p{Lu}{3}/u.test(cell) && !/\p{Ll}/u.test(cell));   // no text ends with "est" or "le"; ATELIER COUPE is a title
       run.push(i);
-      if (doc.cells[i].length < full || run.length > 60) { if (run.length > 1) yield run; run = doc.cells[i].length < full ? [] : [i]; }
+      if (ends || run.length > 60) { if (run.length > 1) yield run; run = ends ? [] : [i]; }
     }
     if (run.length > 1) yield run;
   }
 }
 /** What the detector sees when the end of one line and the start of the next are read together: "né / le 13/02/1973". */
-function overLines(doc, at, lines, settings) {
+function overLines(doc, at, lines, settings, tick) {
   const starts = [], out = [];
   let text = "";
-  for (const i of lines) { starts.push(text.length); text += `${doc.cells[i]} `; }
+  for (const i of lines) { starts.push(text.length); const cell = doc.cells[i]; text += /\S[-@_]$/u.test(cell) ? cell : `${cell} `; }
   const place = (n) => { let k = starts.length - 1; while (starts[k] > n) k--; return at[lines[k]] + Math.min(n - starts[k], doc.cells[lines[k]].length); };
-  for (const e of DM.reading.findings(text, settings.terms)) out.push({ ...e, start: place(e.start), end: place(e.end - 1) + 1 });
+  const said = [...spoken(text, tick)].map(([type, start, value]) => ({ type, start, end: start + value.length, value, sure: true, titled: true }));
+  for (const e of [...DM.reading.findings(text, settings.terms), ...said]) out.push({ ...e, start: place(e.start), end: place(e.end - 1) + 1 });
   return out;
 }
 
@@ -360,6 +362,23 @@ const MARK = /[:=：→…\n\t]|\.{3}|_{3}| [-–—] /, SIGN = /[:=：→\t]|\.
 /** Labels and their values in one cell: "Nom : Zorvan - Prénom : Milka", "Mot de passe" with the value on the next line. Yields [type, start, value]. */
 const BY = /(?<!\p{L})(?:[Rr]epr[ée]sent[ée]e?s?|[ÉEée]tablie?|[Vv][ée]rifi[ée]e?|[Vv]alid[ée]e?|[Ss]ign[ée]e?|[Pp]r[ée]par[ée]e?|[Aa]pprouv[ée]e?|[Ss]uivie?|[Rr]e[çc]ue?)\s+par\s+(?:(?:M\.|Mr|Mme|Mlle|Monsieur|Madame|Mademoiselle)\s+)?(\p{Lu}[\p{L}'’-]+(?:\s\p{Lu}[\p{L}'’-]+){1,3})/gdu;   // "représentée par ZORVAN Milka"
 const LOGGED = /(?<!\p{L})(?:login|identifiant|utilisateur|user(?:name)?|المستخدم)(?!\p{L})/iu;
+/** A label and its number in a sentence: "affiliée à la CNSS sous le n° 162383-94", "sa date de naissance est le 01/06/1976". Yields [type, start, value]. */
+const FIGURES = /(?<![\p{L}\p{Nd}.,\/@-])(?:\p{Nd}{1,2}[\/.-]\p{Nd}{1,2}[\/.-](?:19|20)\p{Nd}{2}|\p{Nd}{2,}(?:[ .-]\p{Nd}{2,}){0,6}(?: ?[A-Z])?)(?![\p{L}\p{Nd}\/@])/gu;
+const JOINS = new Set(["n°", "n", "no", "nº", "numéro", "numero", "est", "le", "sous", "au", "porte", "portant", "suivant", ":"]);
+function* spoken(text, tick) {
+  for (const m of text.matchAll(FIGURES)) {
+    if (digits(m[0]) < 5) continue;
+    tick();
+    const words = text.slice(Math.max(0, m.index - 90), m.index).trim().split(/\s+/), all = words.length;
+    while (words.length && JOINS.has(words.at(-1).toLowerCase())) words.pop();
+    if (/^\p{Lu}/u.test(words.at(-1) ?? "") && /^RCS$/i.test(words.at(-2) ?? "")) words.pop();           // RCS Lyon 398 614 115
+    else if (words.length === all && !/^RCS$/i.test(words.at(-1))) continue;
+    for (let k = Math.max(0, words.length - 6); k < words.length; k++) {
+      const t = title(words.slice(k).join(" ")), type = t?.head && t.sure && numbered(t.kind) && pick(t.kind, m[0]);
+      if (type) { if ((type === "DOB") === DAY.test(m[0])) yield [type, m.index, m[0]]; break; }
+    }
+  }
+}
 /** before: the cell or paragraph above, where "Login" may stand when this one says "Code". */
 function* inside(cell, before = "") {
   if (title(cell)?.sure) return;
@@ -393,7 +412,12 @@ function* inside(cell, before = "") {
       if (!type) continue;
       if (type === "PER") { text = text.split(/\s*(?:[,;(\t]|\s[-–—]\s)/u)[0]; if (text.split(/\s+/).length > 5) continue; }
       else if (type === "SECRET" && text.split(/\s+/).length > 5) text = text.split(/\s+/)[0];
-      else if (text.length > 120) text = text.slice(0, 120);
+      else {
+        // "CIN : 09123456, délivrée à Sfax et valable dix ans": the sentence goes on after the number
+        const goes = numbered(type) && /(?<=\p{Nd}(?: ?\p{Lu}(?:\/\p{L}){0,2}(?:\/\p{Nd}{3})?)?)[\s,;.()]+\p{Ll}[\p{L}'’]+\s/u.exec(text);
+        if (goes && digits(text.slice(0, goes.index)) > 5 && !/\p{Nd}(?:[ .-]?\p{Nd}){5}/u.test(text.slice(goes.index))) text = text.slice(0, goes.index);
+        text = text.slice(0, 120);
+      }
       if (text) yield [type, from + at + lead, text];
     }
     from += line.length + 1;
@@ -410,6 +434,7 @@ function* inGroups(doc, at, found, tick) {
   const whole = (type, i) => ({ type, start: at[i], end: at[i] + doc.cells[i].length, value: doc.cells[i], sure: true, titled: true });
   for (const [label, i] of doc.labels ?? []) { const kind = title(fieldName(label))?.kind, type = at[i] >= 0 && kind?.length > 1 && pick(kind, doc.cells[i]); if (type) yield whole(type, i); }
   const lonely = new Set();
+  for (const [i, cell] of doc.cells.entries()) if (at[i] >= 0 && cell.length > 12 && /\p{L}[^\p{L}]*\s\p{Nd}/u.test(cell)) for (const [type, start, value] of spoken(cell, tick)) yield { type, start: at[i] + start, end: at[i] + start + value.length, value, sure: true, titled: true };
   for (const [i, cell] of doc.cells.entries()) if (at[i] >= 0 && cell.length < 4000 && (MARK.test(cell) || /\spar\s/.test(cell))) for (const [type, start, value] of inside(cell, i && doc.cells[i - 1].length < 200 ? doc.cells[i - 1] : "")) yield { type, start: at[i] + start, end: at[i] + start + value.length, value, sure: true, titled: true };
   let last = null, heading = false;   // last: the table before this one, and its titles
   for (const [g, given] of doc.groups.entries()) {
@@ -438,7 +463,7 @@ function* inGroups(doc, at, found, tick) {
       for (const e of DM.reading.inTables(text, found.filter((x) => x.type === "PER" && x.start >= start && x.start < at[list.at(-1)] + doc.cells[list.at(-1)].length).map((x) => { let k = starts.length - 1; while (k > 0 && at[list[k]] > x.start) k--; return { ...x, start: starts[k] + x.start - at[list[k]], end: starts[k] + x.start - at[list[k]] + 1 }; }))) {
         for (let k = 0; k < list.length; k++) {
           const cell = doc.cells[list[k]], a = Math.max(0, e.start - starts[k]), b = Math.min(cell.length, e.end - starts[k]);
-          if (a < b && fits(e.type, cell.slice(a, b))) yield { ...e, titled: true, start: at[list[k]] + a, end: at[list[k]] + b, value: cell.slice(a, b) };
+          if (a < b && fits(e.type, cell.slice(a, b)) && !(e.type === "SECRET" && isTitle(cell) && /\S\s+\S/.test(cell))) yield { ...e, titled: true, start: at[list[k]] + a, end: at[list[k]] + b, value: cell.slice(a, b) };
         }
       }
     }
@@ -508,7 +533,7 @@ async function scan(doc, vault, allowed, settings, pause, meter = null) {
   const tick = () => { if (performance.now() > until) throw Object.assign(new Error("slow"), { reason: "slow" }); };
   const breathe = async () => { await pause(); tick(); };
   const broken = [];
-  if (doc.kind === "pdf") for (const lines of paragraphs(doc)) { broken.push(...overLines(doc, at, lines, settings)); await breathe(); }
+  if (doc.kind === "pdf") for (const lines of paragraphs(doc)) { broken.push(...overLines(doc, at, lines, settings, tick)); await breathe(); }
   const tables = (_, seen) => { const list = [...broken, ...inGroups(doc, at, seen, tick)]; for (const e of again(doc, at, [...seen, ...list])) list.push(e); return list; };
   const found = await DM.plan.scanLong(text, vault, allowed, settings, breathe, undefined, undefined, meter, tables);
   const order = inOrder(at), numbers = new Set(doc.numbers), amounts = new Set(doc.amounts);

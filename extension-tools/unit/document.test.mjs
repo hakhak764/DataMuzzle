@@ -215,6 +215,27 @@ test("a PDF letter: a value that the end of a line cut from its label, and a nam
   const { cells } = await scan(table("Cotisation|Taux|Base\nSécurité sociale plafonnée|13,7277|3 864,000"), new Vault("KQT"), new Set(), {}, async () => {});
   assert.deepEqual(cells(), []);
 });
+test("the end of a value, titles in two languages, and labels below each other", async () => {
+  const text = async (kind, ...lines) => hide({ cells: lines, numbers: [], groups: [lines.map((_, i) => [i])], kind });
+  assert.match(await text("word", "CIN : 09123456, délivrée à Sfax et valable dix ans"), /^CIN : \[\w+\], délivrée à Sfax et valable dix ans$/);
+  assert.match(await text("word", "SIRET : 398 614 115 00012, et dont l'effectif compte douze salariés pour 3 513,414 euros"), /^SIRET : \[\w+\], et dont .* 3 513,414 euros$/);
+  assert.ok(!/22 345|98 765/.test(await text("word", "Tél : 22 345 678 et aussi 98 765 432 le matin")));   // a second number: hidden to the end
+  await marked("المنتفع Bénéficiaire|المبلغ Montant\n~كريم الترشوني|1 197,282");
+  const form = await text("word", "Fiche de renseignements", "Mot de passe", "Tournesol!6957aB", "Nom et prénom", "Belkhodri Sonda");
+  assert.ok(!/Tournesol|Belkhodri/.test(form) && form.includes("Nom et prénom"), form);
+  const mail = await text("pdf", "Merci d'envoyer toute question par mail à zegloui.anis@cabinet-", "exemple.fr avant la fin du mois.");
+  assert.ok(!/zegloui|cabinet|exemple/.test(mail) && mail.includes("avant la fin du mois."), mail);
+  const narrow = await text("pdf", "Merci de garder la", "copie du passeport", "n° F143883 jusqu'à", "la fin du mois et", "de la rendre.");
+  assert.ok(!narrow.includes("F143883"), narrow);
+});
+test("a label and its number in a sentence", async () => {
+  for (const [line, value] of [["immatriculée au registre national des entreprises sous le n° 1234567B, représentée", "1234567B"], ["affiliée à la CNSS sous le n° 162383-94, dont", "162383-94"], ["société au RCS Lyon 398 614 115 au capital", "398 614 115"],
+    ["sa carte d'identité nationale n° 09 123 456 délivrée", "09 123 456"], ["dont la date de naissance est le 01/06/1976 et", "01/06/1976"], ["avec sa date de naissance le 01/06/1976", "01/06/1976"]]) {
+    const got = await hide({ cells: [line], numbers: [], groups: [[[0]]], kind: "word" });
+    assert.match(got.replace(line.split(value)[0], "…").replace(line.split(value)[1] || "¤", "…"), /^…\[\w+\]…?$/, got);
+  }
+  for (const line of ["La CNSS est de 9,18% soit 12500 dinars", "facture n° 2026-0142 du 20/12/2026", "loi n° 2016-1234 du 12/03/2016", "le compte 641100 est le 2026000", "la CNSS est à payer le 28/01/2027"]) assert.equal(await hide({ cells: [line], numbers: [], groups: [[[0]]], kind: "word" }), line);
+});
 test("forms with two labels in a row", async () => {
   await gone("Mot de passe :|tournesol|Service :|Paie", "tournesol");
   await gone("Nom et prénom :|ZORVAN Milka|Mode de paiement :|Virement", "ZORVAN");

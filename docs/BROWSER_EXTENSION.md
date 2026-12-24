@@ -156,7 +156,10 @@ What to know before you trust it:
 - **A PDF knows no tables.** Columns are found from where the letters stand. That works for the ways Excel, LibreOffice and most programs
   write a PDF. It can fail where a program draws no spaces and leaves less than the height of a letter between two columns, or prints a
   table as lines of typewriter text with one space between the columns: of our tables written that way, about 1 value in 20 stayed.
-- **Some things are not looked for:** vehicle plates, a place of birth, an address or a name that stands alone without a title.
+  In letters, a word that turns bold halfway can be cut in two, and the value beside it can be missed.
+- **Some things are not looked for:** vehicle plates, a place of birth, an address or a name that stands alone without a title, a login and
+  its password side by side without a word that says so.
+- **Arabic sentences are weaker than Arabic tables.** A name right before "المولود في" and a date can stay, while the date is hidden.
 - **Limits:** 25 MB, 1.5 million characters, 250,000 cells, 500 PDF pages, 40 seconds to read and 30 to check.
 
 ## How it was tested

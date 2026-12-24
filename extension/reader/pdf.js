@@ -129,9 +129,10 @@ const plain = (s) => s.normalize("NFKC").replace(/[\s\p{Cf}]/gu, ""), sorted = (
  * What lies between two signs beside each other. room: more than between two letters; cell: the pen was moved here and no space leads up to it
  * (Word draws one after each cell, too). A program that starts a piece of text for each cell may leave no room at all.
  */
+const CLOSES = /^[,.;:!?)»’']/u, OPENS = /[(«’']$/u;   // no cell starts or ends there: "son <b>12/04/1987</b>, à Sfax"
 const between = (last, g, space) => {
   if (space) return { room: true, cell: !!g.moved && g.x0 - space.x1 > (g.moved === 2 ? 0.12 : 0.3) * g.h };
-  const gap = g.x0 - last.x1, own = g.moved === 2 && !ARABIC.test(g.s) && Math.abs(gap) > 0.012 * g.h, room = own || gap > 0.1 * g.h;
+  const gap = g.x0 - last.x1, own = g.moved === 2 && !ARABIC.test(g.s) && !CLOSES.test(g.s) && !OPENS.test(last.s) && Math.abs(gap) > 0.012 * g.h, room = own || gap > 0.1 * g.h;
   return { room, cell: room && !!(g.moved || (last.moved && ARABIC.test(g.s))) };
 };
 /**
@@ -256,6 +257,7 @@ function layout(items, doc) {
   }
   const rtl = mostlyArabic(words.map((i) => i.str).join(""));   // the direction of the page: one line can hold more French than Arabic
   for (const l of lines) { l.rtl = rtl && ARABIC.test(l.items.map((i) => i.str).join("")); l.parts = parts(l); }
+  stretched(lines);
   centred(lines);
 
   tables(lines, doc);
@@ -272,6 +274,7 @@ function tables(lines, doc) {
   /** The columns with this line in them, or null: it has to leave no more than one part of each row in each column. */
   const joined = (l) => {
     if (columns.length === 1) return l.parts.length === 1 ? merge(columns, l.parts) : null;
+    if (l.parts.length === 1 && rows.every((r) => r.parts.length === 1)) return merge(columns, l.parts);   // a centred title above plain lines
     const cut = l.parts.flatMap((p) => split(p, columns));
     for (const list of cut.length > l.parts.length ? [cut, l.parts] : [l.parts]) {
       if (list.length === 1) { const own = columns.filter((c) => over(c, list[0])); if (own.length !== 1 || list[0].x1 - own[0].x1 > l.h) return null; }
@@ -287,7 +290,9 @@ function tables(lines, doc) {
   for (let n = 0; n < lines.length; n++) {
     const l = lines[n];
     if (rows.length && !near(rows.at(-1), l)) close();
-    const got = rows.length ? joined(l) : null;
+    let got = rows.length ? joined(l) : null;
+    // Below an empty line, a row without figures that needs a column more: the titles of another table.
+    if (got?.list && got.all.length > columns.length && rows.length > 2 && l.y - rows.at(-1).y > 1.8 * (rows.at(-1).y - rows.at(-2).y) && !l.parts.some((p) => /\p{Nd}{2}/u.test(p.str))) { close(); got = null; }
     if (got) { if (got.list) { l.parts = got.list; columns = got.all; } else columns = got; rows.push(l); continue; }
     if (columns.length > 1 && apart(l)) {
       let to = n;                                                          // the next line that fits
@@ -296,18 +301,35 @@ function tables(lines, doc) {
       if (goes || sum) { for (const x of sum ? [l] : lines.slice(n, to)) { x.across = true; rows.push(x); } if (goes) n = to - 1; continue; }
     }
     // The first rows of the next table can happen to fit into this one. They go with the lines below them: from a row without figures that
-    // stands apart from the row above, or has another number of cells.
-    let back = 0, held = [], own = l.parts.length > 1 ? merge([], l.parts) : null;
-    for (let k = 1; k < 7 && k < rows.length && own; k++) {
+    // stands apart from the row above or below a sum, or, close by, has another number of cells.
+    const after = l.parts.length === 1 && near(l, lines[n + 1]) ? lines[n + 1] : l;   // "Service Production", right below the titles
+    let back = 0, held = [], own = after.parts.length > 1 ? merge([], after.parts) : null;
+    for (let k = 1; k < 60 && k < rows.length && own; k++) {
       const r = rows.at(-k), up = rows.at(-k - 1), next = k > 1 ? rows.at(1 - k) : l;
-      if (r.across || !fit(own, r.parts) || !rows.slice(rows.length - k + 1).concat(l).every((x) => fit(merge(own, r.parts), x.parts))) break;
-      own = merge(own, r.parts);
-      if (r.parts.length > 1 && !r.parts.some((p) => /\p{Nd}{2}/u.test(p.str)) && (k === 1 || up.parts.length !== r.parts.length || r.y - up.y > 1.35 * (next.y - r.y))) back = k;
+      if (r.across && r.parts.length < 2) continue;                       // "Service Magasin"
+      if (!fit(own, r.parts)) break;
+      const all = merge(own, r.parts), fresh = r.parts.filter((p) => !own.some((c) => over(c, p))).length;
+      if (all.length !== own.length + fresh && !rows.slice(rows.length - k + 1).concat(after).every((x) => (x.across && x.parts.length < 2) || fit(all, x.parts))) break;
+      own = all;
+      if (r.parts.length > 1 && !r.parts.some((p) => /\p{Nd}{2}/u.test(p.str)) && (k === 1 || up.across || sums(up) || (k < 7 && up.parts.length !== r.parts.length) || r.y - up.y > 1.35 * (next.y - r.y))) back = k;
     }
-    if (back) { held = rows.splice(-back); columns = rows.reduce((c, r) => (r.across ? c : merge(c, r.parts)), []); }
-    close(); rows = [...held, l]; columns = rows.reduce((c, r) => merge(c, r.parts), []);
+    if (back) { held = rows.splice(-back); for (const r of held) r.across &&= r.parts.length < 2; l.across = after !== l; columns = rows.reduce((c, r) => (r.across ? c : merge(c, r.parts)), []); }
+    close(); rows = [...held, l]; columns = rows.reduce((c, r) => (r.across ? c : merge(c, r.parts)), []);
   }
   close();
+}
+/** A line of justified text can look like cells: four words or more with the same room between all of them, and no other row that stands in the same columns. */
+function stretched(lines) {
+  const even = ({ h, parts: list }) => {
+    if (list.length < 4 || list.length > 60 || list.some((p) => /\s/.test(p.str))) return false;
+    const gaps = list.slice(1).map((p, n) => p.x0 - list[n].x1), least = gaps.reduce((a, b) => Math.min(a, b)), most = gaps.reduce((a, b) => Math.max(a, b));
+    return least > 0.5 * h && most < 3 * h && most - least < 0.05 * h;
+  };
+  const row = (l, by) => by && by.parts.length > 1 && by.parts.every((p) => l.parts.filter((q) => over(p, q)).length === 1);
+  for (const l of lines.filter((l, n) => even(l) && !row(l, lines[n - 1]) && !row(l, lines[n + 1]))) {
+    const items = l.parts.flatMap((p) => p.items);
+    l.parts = [{ ...l.parts[0], x1: l.parts.at(-1).x1, items, str: joined(items, l.h, l.rtl) }];
+  }
 }
 /** In a row where one cell takes two lines and the others are centred beside it, the lines lie closer than text can and never above each other. They are one row. */
 function centred(lines) {
@@ -336,13 +358,23 @@ function parts({ h, rtl, items }) {
   return out.map((p) => ({ ...p, h, rtl, str: joined(p.items, h, rtl) }));
 }
 function joined(items, h, page) {
-  const text = items.map((i) => i.str).join(""), rtl = mostlyArabic(text) || (page && ARABIC.test(text)), list = rtl ? [...items].reverse() : items;
+  const text = items.map((i) => i.str).join(""), rtl = mostlyArabic(text) || (page && ARABIC.test(text)), list = rtl ? numbers([...items].reverse(), h) : items;
   let out = "";
   list.forEach((i, n) => {
     const p = list[n - 1], gap = p ? (rtl ? p.x - (i.x + i.w) : i.x - (p.x + p.w)) : 0;
     out += ((gap > 0.15 * h || gap < -0.5 * h) && !(p && p.run !== undefined && p.run === i.run && !i.cell && !/\s$/.test(i.str)) && !/\s$/.test(out) && !/^\s/.test(i.str) ? " " : "") + i.str;
   });
-  return out.trim();
+  return rtl ? out.trim().replace(/^([.،؛:!؟]+)(?=[^\s.])(.+)$/su, "$2$1") : out.trim();   // PDF.js puts the full stop of an Arabic line before its first word
+}
+/** From right to left, but a number that was drawn in pieces is still read from left to right. */
+function numbers(list, h) {
+  const part = (i) => i && /^[.,/-]?\p{Nd}[\p{Nd}.,/-]*$/u.test(i.str), out = [];
+  for (const i of list) {
+    const p = out.at(-1);
+    if (part(p) && part(i) && Math.abs(p.x - i.x - i.w) < 0.1 * h) out[out.length - 1] = { ...i, str: i.str + p.str, w: p.x + p.w - i.x };
+    else out.push(i);
+  }
+  return out;
 }
 /** A long word can come so close to the next column that both read as one part. The lines above know better. */
 function split(part, columns) {
