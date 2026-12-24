@@ -223,6 +223,11 @@ test("a PDF table cut by the end of the page, a sum or a line across it keeps it
   for (const s of ["Zribi", "Nabiha", "Ghozzi", "Hammami", "Zoubeir", "Mzoughi", "Khelifi", "Saidani", "Bejaoui", "tournesol", "caravane", "perroquet", "girafe", "noisette", "cannelle"]) assert.ok(!raw.includes(s), `${s} in ${raw}`);
   for (const s of ["N°\tNom\tPrénom\tMot de passe\tNet", "]\t1 410,000", "2 500,650", "Ventes de marchandises et prestations de services\t125 430,500", "Résultat net de l'exercice après impôt\t31 345,375"]) assert.ok(raw.includes(s), `${s} not in ${raw}`);
 });
+test("a PDF form reads as the page shows it; a row centred over two lines, a cell under two titles and two cells read as one word", async () => {
+  const { raw } = await mask(load("fiche-fr.pdf"));
+  for (const s of ["Ghozzi", "Hsouna", "tournesol", "caravane", "Zribi", "Nabiha", "544", "021 17", "123", "456 91", "Mzoughi", "Khelifi", "90 05", "91 11", "08005422058791589062", "143361"]) assert.ok(!raw.includes(s), `${s} in ${raw}`);
+  for (const s of [/Nom et prénom\t\[NAME/, /Mot de passe\t\[SECRET/, /Ville\tNabeul/, /☒ ?\t?CDI\t☐ ?\t?CDD/, /N° Sécurité sociale/, /1 785,70/, /1,825\.482\t\[BANK/]) assert.match(raw, s);
+});
 test("Excel: what stands outside the cells is named", async () => {
   const row = `<row r="1">${str("A1", "vu")}</row>`, one = async (o) => notes(await read(await book(row, o)));
   assert.deepEqual(await one({}), []);

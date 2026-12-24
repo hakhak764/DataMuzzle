@@ -204,6 +204,31 @@ def pdf_long():
     c.save()
 
 
+def pdf_form():
+    """A form whose fields have names that say nothing, a staff list whose rows take two lines and are centred, and columns too narrow for their text."""
+    c = canvas.Canvas(str(OUT / "fiche-fr.pdf"), pagesize=A4, invariant=1)
+    c.setFont("Helvetica", 10)
+    c.drawString(50, 800, "Fiche de renseignements")
+    for n, (y, label, value) in enumerate([(770, "Nom et prénom", "Ghozzi Hsouna"), (745, "Mot de passe", "tournesol"), (720, "Ville", "Nabeul"), (695, "N° CNSS", "")], 1):
+        c.drawString(50, y, label)
+        c.acroForm.textfield(name=f"Texte{n}", value=value, x=170, y=y - 5, width=200, height=18, fontSize=10)
+    c.acroForm.textfield(name="mdp_impots", value="caravane", x=170, y=665, width=200, height=18, fontSize=10)
+    for x, label, on in ((50, "CDI", True), (130, "CDD", False)):
+        c.acroForm.checkbox(name=label, x=x, y=640, size=12, checked=on); c.drawString(x + 18, 642, label)
+    c.setFont("Helvetica", 8)
+    def row(y, name, first, second, net):
+        c.drawString(50, y, name); c.drawString(170, y + 6, first); c.drawString(170, y - 6, second); c.drawString(330, y, net)
+    row(600, "Nom et prénom", "N° Sécurité", "sociale", "Net à payer")
+    row(570, "Zribi Nabiha", "2 74 06 38 544", "021 17", "1 785,70")
+    row(540, "Hammami Zoubeir", "1 85 03 75 123", "456 91", "2 243,98")
+    c.setFont("Helvetica", 10)
+    for x, v in ((50, "Salarié"), (110, "N° SS"), (150, "Contrat"), (230, "Brut"), (320, "RIB")):
+        c.drawString(x, 500, v)
+    for y, name, number, net, rib in ((484, "Mzoughi Dors", "2 90 05 69 CDI", "1,825.482", "08005422058791589062"), (468, "Khelifi Wassi", "1 91 11 38 CDD", "1,965.099", "08002230128916143361")):
+        c.drawString(50, y, name); c.drawString(108, y, number); c.drawString(230, y, f"{net} {rib}")
+    c.showPage(); c.save()
+
+
 def pdf_scan():
     c = canvas.Canvas(str(OUT / "scan.pdf"), pagesize=A4, invariant=1)
     c.drawImage(str(_picture()), 50, 500, 200, 100)
@@ -241,6 +266,6 @@ def by_libreoffice():
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for make in (payroll_fr, payroll_ar, clean, word_fr, word_ar, pdf_fr, pdf_long, pdf_scan, pdf_locked, by_libreoffice):
+    for make in (payroll_fr, payroll_ar, clean, word_fr, word_ar, pdf_fr, pdf_long, pdf_form, pdf_scan, pdf_locked, by_libreoffice):
         make()
     print("\n".join(f"{f.name}  {f.stat().st_size}" for f in sorted(OUT.iterdir())))

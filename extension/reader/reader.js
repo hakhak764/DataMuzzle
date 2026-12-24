@@ -9,7 +9,7 @@ const MAX_TEXT = 1_500_000;
 
 /** What was read: cells, and how they stand together (see core/document.js). notes: what the copy will not hold: Map of key -> { n, names }. */
 class Doc {
-  constructor(kind) { this.kind = kind; this.cells = []; this.numbers = []; this.amounts = []; this.groups = []; this.views = {}; this.heads = {}; this.notes = new Map(); this.changed = new Set(); this.size = 0; this.counted = new Set(); }
+  constructor(kind) { this.kind = kind; this.cells = []; this.numbers = []; this.amounts = []; this.groups = []; this.views = {}; this.heads = {}; this.labels = []; this.notes = new Map(); this.changed = new Set(); this.size = 0; this.counted = new Set(); }
   add(text, number = false) {
     if ((this.size += text.length) > MAX_TEXT) throw new Refused("large");
     if (number) this.numbers.push(this.cells.length);
@@ -78,6 +78,6 @@ globalThis.addEventListener?.("message", async (e) => {
   const answer = async (work) => { try { port.postMessage(await work()); } catch (err) { port.postMessage({ refused: err instanceof Refused ? err.reason : "damaged" }); } };
   let doc = null;
   port.onmessage = ({ data }) => { if (doc && data?.type === "write") answer(async () => write(doc, data.changes)); };
-  await answer(async () => { doc = await read(new Uint8Array(e.data.bytes)); const { kind, cells, numbers, amounts, groups, views, heads, notes } = doc; return { kind, cells, numbers, amounts, groups, views, heads, notes: [...notes.values()] }; });
+  await answer(async () => { doc = await read(new Uint8Array(e.data.bytes)); const { kind, cells, numbers, amounts, groups, views, heads, labels, notes } = doc; return { kind, cells, numbers, amounts, groups, views, heads, labels, notes: [...notes.values()] }; });
 });
 })();

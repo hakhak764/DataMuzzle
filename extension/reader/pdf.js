@@ -24,17 +24,16 @@ async function read(bytes, doc, author) {
     doc.pages = []; doc.tables = [];
     let letters = 0, unknown = 0;
     for (let n = 1; n <= pdf.numPages; n++) {
-      const page = await pdf.getPage(n), from = doc.groups.length, size = doc.size;
+      const page = await pdf.getPage(n), from = doc.groups.length, view = page.getViewport({ scale: 1 });
       const { items } = await page.getTextContent();
       if (items.some((i) => ARABIC.test(i.str))) mend(items, await page.getOperatorList(), lib.OPS);
-      layout(items.map((i) => placed(i, lib.Util.transform(page.getViewport({ scale: 1 }).transform, i.transform))), doc);
+      if (!items.some((i) => i.str.trim())) doc.leave("pages", String(n));
+      layout([...items.map((i) => placed(i, lib.Util.transform(view.transform, i.transform))), ...typed(await page.getAnnotations(), view, doc)], doc);
       if (n === 1 && info?.IsXFAPresent && /please wait|patienter/i.test(doc.cells.join(" "))) throw new Refused("format");   // a form of another kind inside the PDF
       const text = doc.cells.slice(doc.first ?? 0).join("");
       if (UNKNOWN.test(text)) doc.leave("letters", String(n));
       letters += (text.match(LETTERS) ?? []).length; unknown += (text.match(NO_LETTER) ?? []).length;
       doc.first = doc.cells.length;
-      if (doc.size === size) doc.leave("pages", String(n));
-      fields(await page.getAnnotations(), doc);
       doc.pages.push([from, doc.groups.length]);
       page.cleanup();
     }
@@ -83,6 +82,10 @@ const mostlyArabic = (s) => (s.match(/\p{Script=Arabic}/gu) ?? []).length * 2 > 
 
 function layout(items, doc) {
   const seen = new Set(), words = items.filter((i) => i.str.trim() && (i.w || i.str.length > 1) && !(seen.has(`${i.str}|${Math.round(i.x)}|${Math.round(i.y)}`) || !seen.add(`${i.str}|${Math.round(i.x)}|${Math.round(i.y)}`)));   // fake bold: the same word drawn twice
+  for (let n = 0; n < words.length; n++) {
+    const i = words[n], cut = i.level && !i.field && twoIn(i.str), first = cut ? i.str.slice(0, cut).trimEnd() : "", wide = i.w / i.str.length;
+    if (cut) words.splice(n, 1, { ...i, str: first, w: wide * first.length }, { ...i, str: i.str.slice(cut).trimStart(), x: i.x + wide * cut, w: wide * (i.str.length - cut) });
+  }
   const lines = [];
   for (const i of words.filter((x) => x.level).sort((p, q) => p.y - q.y || p.x - q.x)) {
     const last = lines.at(-1);
@@ -90,6 +93,7 @@ function layout(items, doc) {
   }
   const rtl = mostlyArabic(words.map((i) => i.str).join(""));   // the direction of the page: one line can hold more French than Arabic
   for (const l of lines) { l.rtl = rtl && ARABIC.test(l.items.map((i) => i.str).join("")); l.parts = parts(l); }
+  centred(lines);
 
   // Lines whose parts stand below each other are rows of a table. A part that reaches into two columns ends it.
   let rows = [], columns = [];
@@ -105,13 +109,29 @@ function layout(items, doc) {
   const turned = words.filter((x) => !x.level);   // text on its side
   if (turned.length) doc.group(turned.map((i) => [doc.add(i.str)]));
 }
-const AMOUNT_ENDS = /(?:^|\s)-?\p{Nd}[\p{Nd} \u00a0\u202f]*[.,]\p{Nd}{2,3}$/u;
+/** In a row where one cell takes two lines and the others are centred beside it, the lines lie closer than text can and never above each other. They are one row. */
+function centred(lines) {
+  for (let n = 0; n < lines.length; n++) {
+    const band = [lines[n]];
+    while (lines[n + 1] && lines[n + 1].y - band.at(-1).y < 0.9 * Math.min(lines[n + 1].h, band.at(-1).h) && !lines[n + 1].parts.some((p) => band.at(-1).parts.some((q) => over(p, q)))) band.push(lines[++n]);
+    if (band.length < 2) continue;
+    const all = band.flatMap((l) => l.parts), columns = merge([], all), rtl = band.some((l) => l.rtl), h = band[0].h;
+    const row = { y: band[0].y, h, rtl, items: band.flatMap((l) => l.items), parts: columns.map((c) => { const own = all.filter((p) => over(c, p)); return { ...c, h, rtl, items: own.flatMap((p) => p.items), str: own.map((p) => p.str).join(" ") }; }), rows: true };
+    n -= band.length - 1; lines.splice(n, band.length, row);
+  }
+}
+/** "1,825.482 08005422058791589062", "1 250 450,751 185 200,10": PDF.js reads two cells that come close as one word. Where does the second one start? */
+const AMOUNT = (n) => `-?(?:\\d{1,3}(?:[ \u00a0\u202f]\\d{3})+|\\d{1,3}(?:[.,]\\d{3})+|\\d+)[.,]\\d{${n}}`, TWO = [2, 3].map((n) => new RegExp(`^(${AMOUNT(n)}\\s*)(?:${AMOUNT(n)}\\s*)+$`)), NUMBER_AFTER = new RegExp(`^(${AMOUNT("2,3")}\\s+)\\d{8,}`);
+const twoIn = (s) => { if (!/\d[.,]\d/.test(s) || s.length > 80) return 0; const m = TWO.map((rx) => s.match(rx)).filter(Boolean); return (m.length === 1 ? m[0] : m.length ? null : s.match(NUMBER_AFTER))?.[1].length ?? 0; };
+const AMOUNT_ENDS = /(?:^|\s)-?(?:\p{Nd}[\p{Nd} \u00a0\u202f]*|\p{Nd}{1,3}(?:[.,]\p{Nd}{3})+)[.,]\p{Nd}{2,3}$/u;
 /** The words of a line, joined where they are close. An amount with its decimals is complete: a digit after it is the next column, however close. */
 function parts({ h, rtl, items }) {
   const out = [];
   for (const i of items.sort((p, q) => p.x - q.x)) {
-    const last = out.at(-1);
-    if (last && i.x - last.x1 <= h && !(/^\s*-?\p{Nd}/u.test(i.str) && i.x - last.x1 > -0.5 * h && AMOUNT_ENDS.test(last.items.at(-1).str))) { last.items.push(i); last.x1 = Math.max(last.x1, i.x + i.w); } else out.push({ x0: i.x, x1: i.x + i.w, items: [i] });
+    const last = out.at(-1), before = last?.items.at(-1);
+    const covers = before && i.w > h && before.w > h && i.x - before.x > h && i.x < last.x1 - 0.2 * h && before.str !== i.str;   // a cell too narrow for its text, with the next one drawn over its end
+    if (covers) last.x1 = i.x;
+    if (last && !covers && !i.field && !before.field && i.x - last.x1 <= h && !(/^\s*-?\p{Nd}/u.test(i.str) && i.x - last.x1 > -0.5 * h && AMOUNT_ENDS.test(last.items.at(-1).str))) { last.items.push(i); last.x1 = Math.max(last.x1, i.x + i.w); } else out.push({ x0: i.x, x1: i.x + i.w, items: [i] });
   }
   return out.map((p) => ({ ...p, h, rtl, str: joined(p.items, h, rtl) }));
 }
@@ -146,10 +166,11 @@ function fit(columns, parts) {
 
 function emit(rows, columns, doc) {
   const say = (text) => (text ? doc.add(text) : -1);
-  const one = () => doc.group(rows.map((r) => [say(joined(r.items, r.h, r.rtl))]));
+  const label = (i, items) => { for (const { field } of items) if (field && i >= 0 && doc.labels.length < 20_000) for (const name of field) doc.labels.push([name.slice(0, 200), i]); return i; };
+  const one = () => doc.group(rows.map((r) => [label(say(r.rows ? r.parts.map((p) => p.str).join(" ") : joined(r.items, r.h, r.rtl)), r.items)]));
   if (columns.length < 2) return one();
   const from = goesOn(doc, columns);
-  if (!from && rows.length === 1 && !rows[0].parts.some((p, i, all) => i && p.x0 - all[i - 1].x1 > 2 * p.h)) return one();
+  if (!from && rows.length === 1 && !rows[0].parts.some((p, i, all) => i && (p.x0 - all[i - 1].x1 > 2 * p.h || p.items[0].field || all[i - 1].items[0].field))) return one();
   const cells = rows.map((r) => columns.map((c) => r.parts.filter((p) => over(c, p)).map((p) => p.str).join(" "))), turned = mostlyArabic(cells.flat().join(""));
   const texts = columns.map((_, c) => cells.map((r) => r[c]).filter(Boolean)), prose = (list) => list.length > 3 && list.reduce((n, s) => n + s.length, 0) / list.length > 24 && list.filter((s) => /\p{L}{2}.*\p{L}{2}/u.test(s)).length > list.length * 0.8;
   if (rows.length > 4 && texts.every(prose)) {   // two columns of text, not a table: one after the other
@@ -157,45 +178,61 @@ function emit(rows, columns, doc) {
     return;
   }
   const out = [], step = rows.slice(1).map((r, i) => r.y - rows[i].y).sort((a, b) => a - b)[rows.length >> 1] ?? 0;
-  rows.forEach((r, i) => { if (i && r.y - rows[i - 1].y > 1.6 * step) out.push(Array(columns.length).fill(-1)); out.push(cells[i].map(say)); });
+  rows.forEach((r, i) => { if (i && r.y - rows[i - 1].y > 1.6 * step) out.push(Array(columns.length).fill(-1)); out.push(cells[i].map((s, c) => label(say(s), r.parts.filter((p) => over(columns[c], p)).flatMap((p) => p.items)))); });
   const way = (r) => (turned ? [...r].reverse() : r);
-  if (from) doc.heads[doc.groups.length] = from.table.rows.map((r) => way(from.at.map((k) => r[k] ?? -1)));
+  if (from) {
+    doc.heads[doc.groups.length] = from.table.rows.map((r) => way(from.at.flatMap((ks) => (ks.length ? ks.map((k) => r[k] ?? -1) : [-1]))));
+    if (from.at.some((ks) => ks.length > 1)) doc.views[doc.groups.length] = out.map((r) => way(r.flatMap((i, c) => Array(Math.max(1, from.at[c].length)).fill(i))));   // a cell that reaches into two columns stands in both
+  }
   remember(doc, columns, out.filter((r) => r.some((i) => i >= 0)), from);
   doc.group(out.map(way));
 }
 /** The end of the page, a sum or a line across the table cuts it in two. The titles stand above the first part only: which earlier table has the same columns? */
 function goesOn(doc, columns) {
+  let found = null;
   for (const table of doc.tables) {
-    const at = columns.map((c) => { let best = 0, own = -1; table.columns.forEach((o, k) => { const w = Math.min(o.x1, c.x1) - Math.max(o.x0, c.x0); if (w > best) { best = w; own = k; } }); return own; });
-    if (new Set(at.filter((k) => k >= 0)).size > Math.max(1, table.columns.length / 2) && at.filter((k) => k < 0).length < 2) return { table, at };
+    const shared = columns.map((c) => table.columns.map((o) => Math.min(o.x1, c.x1) - Math.max(o.x0, c.x0))), best = shared.map((w) => { const most = Math.max(...w); return most > 0 ? w.indexOf(most) : -1; });
+    const at = shared.map((w, c) => w.flatMap((x, k) => (k === best[c] || (!best.includes(k) && x > 0.3 * (table.columns[k].x1 - table.columns[k].x0)) ? [k] : [])));   // a cell that reaches under a title that no other column has
+    const size = new Set(best.filter((k) => k >= 0)).size;
+    if (size > Math.max(1, table.columns.length / 2, found?.size ?? 0) && at.filter((ks) => !ks.length).length < 2) found = { table, at, size };
   }
-  return null;
+  return found;
 }
-/** The first rows of the last few tables, the latest first. */
+/** The first rows of the last few tables, the latest first: the table as it goes on, and this part of it, which may be the titles of a new one. */
 function remember(doc, columns, rows, from) {
-  const table = from?.table ?? { columns, rows: [] };
-  if (from) for (const r of rows.slice(0, 3)) { const row = Array(table.columns.length).fill(-1); from.at.forEach((k, c) => { if (k >= 0 && r[c] >= 0) row[k] = r[c]; }); table.rows.push(row); }
-  else table.rows = rows.slice(0, 8);
-  if (table.rows.length > 40) table.rows.splice(8, 3);
-  doc.tables = [table, ...doc.tables.filter((t) => t !== table)].slice(0, 6);
+  const own = { columns, rows: rows.slice(0, 8) };
+  if (from) {
+    const { table, at } = from;
+    own.rows = [...table.rows.map((r) => at.map((ks) => ks.map((k) => r[k] ?? -1).find((i) => i >= 0) ?? -1)).filter((r) => r.some((i) => i >= 0)).slice(0, 12), ...own.rows];
+    for (const r of rows.slice(0, 3)) { const row = Array(table.columns.length).fill(-1); at.forEach((ks, c) => { if (r[c] >= 0) for (const k of ks) row[k] = r[c]; }); table.rows.push(row); }
+    if (table.rows.length > 40) table.rows.splice(8, 3);
+  }
+  doc.tables = [own, ...(from ? [from.table] : []), ...doc.tables.filter((t) => t !== from?.table)].slice(0, 8);
 }
 
-/** What was typed into a form, or onto the page. */
-function fields(list, doc) {
-  const rows = [];
+/** What was typed into a form, or onto the page, as words that stand where the page shows them. field: what the form calls it, which can be the only label. */
+function typed(list, view, doc) {
+  const out = [];
+  const put = (a, lines, field) => {
+    const [x0, y0] = spot(view.transform, a.rect[0], a.rect[1]), [x1, y1] = spot(view.transform, a.rect[2], a.rect[3]), top = Math.min(y0, y1), tall = Math.abs(y1 - y0), wide = Math.abs(x1 - x0);
+    const size = a.defaultAppearanceData?.fontSize, h = Math.max(4, Math.min(size > 0 ? size : 10, tall / lines.length || 10)), start = lines.length > 1 || a.multiLine ? top + h : top + tall / 2 + 0.35 * h;
+    lines.forEach((str, n) => { if (str.trim()) out.push({ str, x: Math.min(x0, x1), y: start + n * 1.2 * h, w: Math.min(wide || 1, str.length * 0.6 * h), h, level: true, field }); });
+  };
   for (const a of list) {
     const value = [a.fieldValue].flat().filter((v) => typeof v === "string" && v.trim()).join(", ");
     if (a.subtype === "Widget") {
       if (a.fieldType === "Sig" || a.options?.length > 1) doc.leave("other", null, "other");   // what a signature shows; what else could have been chosen
+      if (a.checkBox || a.radioButton) { if (!a.hidden) put(a, [value && value !== "Off" && value === (a.checkBox ? a.exportValue : a.buttonValue) ? "☒" : "☐"], []); continue; }
       if (!value || a.fieldType === "Btn" || a.fieldType === "Sig") continue;
-      if (a.hidden || a.password) doc.leave("hiddenText"); else rows.push([doc.add(a.alternativeText || a.fieldName || "-"), doc.add(value)]);
-    } else if (a.subtype === "FreeText") { const s = (a.textContent?.join("\n") || a.contentsObj?.str || "").trim(); if (s) rows.push([doc.add(s), -1]); }
+      if (a.hidden || a.password) doc.leave("hiddenText"); else put(a, value.split(/\r\n?|\n/), [a.alternativeText, a.fieldName].filter((s) => typeof s === "string" && s));
+    } else if (a.subtype === "FreeText") { const lines = a.textContent?.length ? a.textContent : (a.contentsObj?.str ?? "").split(/\r\n?|\n/); if (lines.some((s) => s.trim())) put(a, lines); }
     else if (a.subtype === "FileAttachment") doc.leave("files");
     else if (a.subtype === "Link") { if (a.url || a.unsafeUrl) doc.leave("links"); }
     else { if (a.contentsObj?.str?.trim()) doc.leave("comments"); if (a.subtype === "Stamp") doc.leave("pictures"); }
   }
-  doc.group(rows);
+  return out;
 }
+const spot = ([a, b, c, d, e, f], x, y) => [a * x + c * y + e, b * x + d * y + f];
 
 // ---------------------------------------------------------------- writing
 async function write({ pages, groups, cells }) {

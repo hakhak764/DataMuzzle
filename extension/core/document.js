@@ -2,10 +2,11 @@
 // What is private in a spreadsheet, a Word file or a PDF. The reader (reader/) takes the file apart into cells; this file says what
 // to hide in them. Pure functions: no page, no browser API.
 //
-// doc = { cells: ["Nom", "Trabelsi", ...], numbers: [index, ...], groups: [[[index, index, -1], ...], ...], views: {}, heads: {} }
+// doc = { cells: ["Nom", "Trabelsi", ...], numbers: [index, ...], groups: [[[index, index, -1], ...], ...], views: {}, heads: {}, labels: [] }
 // A group is a table (rows of cells, -1 where one is empty) or a run of paragraphs (rows of one cell). numbers: cells that hold a
-// number and not text; amounts: those shown as an amount, 12 500 000 or 25 DT. views[n]: group n as the detector should see it: a title over two columns stands in both, hidden titles are
-// there. heads[n]: the first rows of the table that group n may go on from, after a page or a line across it.
+// number and not text; amounts: those shown as an amount, 12 500 000 or 25 DT. views[n]: group n as the detector should see it: a title
+// over two columns stands in both, hidden titles are there. heads[n]: the first rows of the table that group n may go on from, after a
+// page or a line across it. labels: [name, index], what a form calls the field that this cell was typed into.
 "use strict";
 (() => {
 const DM = globalThis.DataMuzzle ??= {};
@@ -27,7 +28,7 @@ const FORMS = [
 ];
 // Titles that say nothing private. After "Nom et prénom" they are the next title, not a name.
 const ORDINARY = new RegExp(`^(?:${["noms?|pr[ée]noms?|name|الاسم|اللقب|fonctions?|qualification|poste|emploi|grade|[ée]chelon|cat[ée]gorie|service|d[ée]partement|sexe|genre|matricule|situation|contrat|type|nature|statut|site|ville|localit[ée]|commune|pays|code postal|cp|agence|banque|bic|swift|montant|d[ée]bit|cr[ée]dit|solde|total|base|taux|quantit[ée]|qt[ée]|prix|salaire|brut|net(?: [àa] payer)?|jours?|heures?|p[ée]riode|mois|ann[ée]e|date|libell[ée]|d[ée]signation|rubriques?|observations?|remarques?|signature|n[°o](?: ?d['’ ]ordre)?|rang|r[ée]f(?:[ée]rence)?|position|job(?: title)?|department|gender|sex|city|amount|salary|status|notes?|clients?|adresse",
-  "question(?: secr[èe]te)?|raison sociale|d[ée]nomination(?: sociale)?|soci[ée]t[ée]|entreprise|employeur|[ée]tablissement|lieu de naissance|nationalit[ée]|anciennet[ée]|entr[ée]e|embauche|sortie|convention(?: collective)?|coefficient|paiement(?: le)?|pay[ée] le|identifiant|login|utilisateur|portail|application|url|lien",
+  "(?:(?:solde|exercice|montant|total|net|brut|cumul) )?n ?- ?\\d|question(?: secr[èe]te)?|raison sociale|d[ée]nomination(?: sociale)?|soci[ée]t[ée]|entreprise|employeur|[ée]tablissement|lieu de naissance|nationalit[ée]|anciennet[ée]|entr[ée]e|embauche|sortie|convention(?: collective)?|coefficient|paiement(?: le)?|pay[ée] le|identifiant|login|utilisateur|portail|application|url|lien",
   "(?:(?:salaire|montant|total|solde|mois de) )?(?:janv|f[ée]vr?|mars|avr|mai|juin|juil|ao[ûu]t|sept?|oct|nov|d[ée]c)(?:ier|r|il|let|embre|obre)?(?: \\d{2,4})?",
   "(?:sous-?total|total|totaux|net|brut|revenus?|r[ée]mun[ée]ration|versement|charges?|emploi|salaire|montant|solde|prix|taux|nombre|nbre|nb|dates?|codes?|type|nature|cumuls?|part|base|retenues?|cotisations?|indemnit[ée]s?|primes?|heures|jours|situation) [^\\d:]{2,40}",
   "الوظيفة|الصفة|الجنس|الرتبة|القسم|المصلحة|المدينة|البنك|المبلغ|المدين|الدائن|الرصيد|المجموع|الراتب|الأجر|الأجر الخام|الأجر الصافي|الصافي|التاريخ|الشهر|السنة|البيان|الملاحظات|ملاحظات|الإمضاء|التوقيع|العدد|الرقم|ع\\/ر"].join("|")})$`, "iu");
@@ -149,8 +150,11 @@ function titled(cells, rows, isNumber, isName) {
     const kinds = new Map(), wrapped = before && at[0] > before.first;
     let label = null, count = 0;
     at.forEach((c, n) => {
-      const i = row[c], value = cells[i], u = under[c], t = T(i), next = at[n + 1], follows = next !== undefined && !T(row[next]);
-      const kind = u?.strong && u.kind.length > 1 && (!aside || NUMBERED.has(u.kind)) ? u.kind : null;
+      const i = row[c], value = cells[i], t = T(i), next = at[n + 1], follows = next !== undefined && !T(row[next]);
+      const says = (v) => (v?.strong && v.kind.length > 1 && (!aside || NUMBERED.has(v.kind)) ? v.kind : null);
+      let u = under[c];
+      for (let k = c + 1; row[k] === i && !(says(u) && fits(says(u), value, isNumber(i))); k++) if (says(under[k])) u = under[k];   // a cell over two columns
+      const kind = says(u);
       if (t && (!kind || (t.sure && t.kind.length > 1 && follows && fits(t.kind, cells[row[next]], isNumber(row[next]))))) {
         const own = t.kind === "?" ? (personal || (follows && isName(row[next])) ? "PER" : "") : t.kind;
         label = own ? { kind: own, many: [r - 1, r + 1].some((k) => rows[k] && T(rows[k][c])) } : null; count = 0;
@@ -199,12 +203,15 @@ function flatten(doc) {
 
 const inOrder = (at) => [...at.keys()].filter((i) => at[i] >= 0).sort((a, b) => at[a] - at[b]);
 
+/** The name of a field in a PDF form: "nom_salarie", "txtMotDePasse". */
+const fieldName = (s) => s.replace(/(?<=\p{Ll})(?=\p{Lu})|[_.\-[\]]+/gu, " ").replace(/^(?:txt|text|champ|field|topmostSubform|Page\p{Nd}*)\s+/giu, "").replace(/\s*\p{Nd}+$/u, "").trim();
 /** What stands under the title of a column or beside a label: titled. found: what the detector saw. */
 function* inGroups(doc, at, found) {
   const numbers = new Set(doc.numbers), order = inOrder(at), names = new Set();
   let n = 0;
   for (const e of found.filter((x) => x.type === "PER").sort((a, b) => a.start - b.start)) { while (n + 1 < order.length && at[order[n + 1]] <= e.start) n++; if (order.length) names.add(order[n]); }
   const whole = (type, i) => ({ type, start: at[i], end: at[i] + doc.cells[i].length, value: doc.cells[i], sure: true, titled: true });
+  for (const [label, i] of doc.labels ?? []) { const t = title(fieldName(label)); if (t?.kind.length > 1 && at[i] >= 0 && fits(t.kind, doc.cells[i])) yield whole(t.kind, i); }
   for (const [g, given] of doc.groups.entries()) {
     const group = [...(doc.heads?.[g] ?? []), ...(doc.views?.[g] ?? given)];
     if (group.some((r) => r.length > 1)) {
