@@ -28,31 +28,36 @@ def _label(latin: str, exact: str, arabic: str) -> str:
 
 
 _NOT_A_LAW = r"(?!\s+(?:(?i:d[ée]cret|art\.|article|loi|circulaire|arr[êe]t[ée])|فصل|الفصل|قانون|المادة|منشور|مرسوم))"
-_COIN = (r"(?:[€$%]|(?i:[km]?dt|tnd|[km]?dhs?|mad|[km]?da|dzd|k?eur|usd|sar|aed|egp|qar|kwd|bhd|omr|lyd|iqd|jod|lbp|euros?|dinars?|dirhams?|millimes?|riyals?|ll|f\s?cfa|fcfa|xof|xaf)(?![^\W\d_])|"
-         r"دينار|درهم|دج|أورو|اورو|يورو|مليم|ريال|جنيه|ليرة|د(?![^\W_])|[دلجر]\.\s?[تمجكأإالسقع])")
-_COUNT = (r"(?:(?i:j|h|jours?|heures?|mois|ans?|days?|hours?|months?|enfants?|children|salari[ée]s|employ[ée]s|agents|personnes|affili[ée]s|assur[ée]s|employees|"
-          r"workers|people|lignes|rue|avenue|av\.|bd|boulevard|route|impasse|place|street|road)(?![^\W_])|شارع|نهج|طريق|يوم|أيام|ايام|ساع|شهر|أشهر|اشهر|أبناء|ابناء|أطفال|عامل|موظف|أجير)")
+_COIN = (r"(?:[€$%](?!\d)|[kKmM]?(?:DA|da)(?![^\W\d_])|(?i:[km]?dt|tnd|[km]?dhs?|mad|dzd|k?eur|usd|sar|aed|egp|qar|kwd|bhd|omr|lyd|iqd|jod|lbp|euros?|dinars?|dirhams?|millimes?|riyals?|ll|f\s?cfa|fcfa|xof|xaf)(?![^\W\d_])|"
+         r"دينار|درهم|دج|أورو|اورو|يورو|مليم|ريال|جنيه|ليرة|د(?![^\W_]|\.\s?[^\W_])|[دلجر]\.\s?[تمجكأإالسقع](?![^\W_]))")
+_COUNT = (r"(?:[jJhH](?![^\W_]|\.|\s+[A-ZÀ-Þ])|(?i:jours?|heures?|mois|ans?|days?|hours?|months?|enfants?|children|salari[ée]s|employ[ée]s|agents|personnes|affili[ée]s|assur[ée]s|employees|"
+          r"workers|people|lignes)(?![^\W_])|يوم|أيام|ايام|ساع|شهر|أشهر|اشهر|أبناء|ابناء|أطفال|عامل|موظف|أجير)")
 # " 1 250,000", " 900 DT", " 26 jours", " 01/01/2026": what may follow a number on a payslip
 _AMOUNT = (rf"(?: {{1,3}}|/)(?:(?:(?!0\d)\d{{1,3}}(?:[ .]?\d{{3}}){{0,2}}|000(?:[ .]?000){{0,2}})(?:[.,]\d|\s?(?:{_COIN}|{_COUNT}))|"
            r"\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}(?!\d)|(?:19|20)\d\d-\d\d-\d\d(?!\d))")
 # a phone as people space it: "0661 23 45 67", "0612 345 678", "(212) 555-0147"; and a card or an account in groups of four
-_PHONE = r"(?:0\d{1,3}(?:[ .\-]\d\d){3,4}|0\d{3}[ .\-]\d{3}[ .\-]\d{3}|\d\d \d{3} \d{3}|\d{3}\)?[ .\-]\d{3}[ .\-]\d{4})(?![ .\-]?\d)"
+_PHONE = r"(?:0\d{3}[ .\-]\d{6}|0\d{1,3}(?:[ .\-]\d\d){3,4}|0\d{3}[ .\-]\d{3}[ .\-]\d{3}|\d\d \d{3} \d{3}|\d{3}\)?[ .\-]\d{3}[ .\-]\d{4})(?![ .\-]?\d)"
 _NOT_A_DATE = (r"(?!\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}(?!\d))(?!(?:19|20)\d\d[/.\-]\d{1,2}[/.\-]\d{1,2}(?!\d))"
                r"(?!(?:19|20)\d\d\s?[/\-]\s?(?:(?:19|20)\d\d|\d\d)(?!\d))(?!(?:0?[1-9]|1[0-2])/(?:19|20)\d\d(?!\d))(?!(?:0?[1-9]|[12]\d|3[01]) (?:0?[1-9]|1[0-2]) (?:19|20)\d\d(?! ?\d))")   # nor "2025/2026", "01/2026"
+_STREET = r"(?:(?i:bis|ter|rue|avenue|av\.|bd|boulevard|route|impasse|place|cit[ée]|chemin|quai|all[ée]e|r[ée]sidence|street|road)(?![^\W_])|شارع|نهج|طريق|زنقة|حي\s)"
 _NOT_AFTER_COIN = r"(?<![€$£])(?<![€$£] )(?<!(?:SAR|AED|QAR|KWD|BHD|OMR|LBP|EGP|LYD|IQD|JOD|TND|MAD|DZD|EUR|USD) )"
 # "N° CNSS du salarié : 1234", or the value on the next line. Not "compte eg1837...": letters that touch the digits belong to them. Not
 # "MF non reçu, RIB 1234" or "RC et RIB : 08 006 ...": there another label begins.
 _OTHER = r"(?!(?<![^\W\d_])(?:(?i:rib|iban|t[ée]l(?:[ée]phone)?|gsm|phone|mobile|passeport|passport)(?![^\W_])|(?:ال)?(?:[آأا]يبان|هاتف|جواز)))"
 _GAP = rf"(?:(?:{_OTHER}[^\d\n,;،]|[,;،](?!\s*(?:[A-Z]{{2}}|رقم|(?:ال)?(?:حساب|بطاقة|هاتف|جواز)))){{0,24}}?[^\dA-Za-z_\n]|[ \t:]*\r?\n(?:[^\d\n]{{0,5}}?[^\dA-Za-z\n])??)??"
 # After the number: no letter, no address ("4512@example.com"), no decimals and no currency: an amount is not a number of this kind.
-_END = rf"(?![^\W_])(?![\w.+\-]{{0,40}}@)(?![.,]\d{{1,3}}(?!\d))(?!\s?(?:{_COIN}|{_COUNT}))"
+_END = rf"(?![^\W_])(?![\w.+\-]{{0,40}}@)(?![.,]\d{{1,3}}(?!\d))(?!\s?(?:{_COIN}|{_COUNT}))(?!,?\s?{_STREET})"
 _SHORT = rf"(?:(?={_AMOUNT})|(?![ .,/\-]?\d))"                                          # three digits may be the start of "412 350"
+
+
+# another number right after: a phone, a tax number
+_NEIGHBOUR = rf"/{_PHONE}| 0\d(?: \d\d){{4}}(?!\d)| {{1,2}}\d{{7}} ?/?[A-Za-z](?![A-Za-z])"
 
 
 def _digits(least: int, most: int, marks: str = r"[.\-/]") -> str:
     """So many digits, perhaps in groups. The groups never reach into an amount, and stop at the last one when they can."""
-    groups = rf"\d(?:(?!{_AMOUNT}|/{_PHONE}| 0\d(?: \d\d){{4}}(?!\d))(?:{marks}|[/\-] | [/\-]| {{0,2}})\d){{{least - 1},{most - 1}}}"
-    return _NOT_A_DATE + _NOT_AFTER_COIN + rf"(?<![\d.,])(?:{groups}(?:(?={_AMOUNT}|/{_PHONE}| 0\d(?: \d\d){{4}}(?!\d))|(?![ .\-/]?\d))|{groups})"
+    groups = rf"\d(?:(?!{_AMOUNT}|{_NEIGHBOUR})(?:{marks}|[/\-] | [/\-]| {{0,2}})\d){{{least - 1},{most - 1}}}"
+    return _NOT_A_DATE + _NOT_AFTER_COIN + rf"(?<![\d.,])(?:{groups}(?:(?={_AMOUNT}|{_NEIGHBOUR})|(?![ .\-/]?\d))|{groups})"
 
 
 def _first(least: int, most: int, separators: str = r"[ .\-/]") -> str:
@@ -119,8 +124,8 @@ _NOT_IBAN = r"(?![A-Za-z]{2}\d\d ?(?:[\dA-Z]{4} ?){3})"
 _NOT_YEAR = r"(?!(?:19|20)\d\d(?![ ./\-]?\d))"
 # Employee numbers: 412, 4512, E-3845, TN-HR-4512, 4512-A. "Matricule" is also the plate of a car: 12345-A-67 whole, "136 تونس 3518" is a plate.
 _BADGE = (r"(?!\d{1,3}\s?(?:تونس|(?i:tun?)(?![a-zA-Z]))\s?\d)" + _NOT_YEAR + _NOT_A_DATE + rf"(?!{_PHONE}|\d{{4}}(?: \d{{4}}){{3,4}}(?!\d))(?<![^\W_])(?:\d{{3}}{_SHORT}|"
-          rf"(?=[A-Za-z\-/]{{0,9}}\d[\dA-Za-z\-/]{{0,9}}\d|[A-Z]{{1,3}} \d\d)(?!\d{{1,3}}(?![\dA-Za-z\-/]))(?:[A-Za-z]{{1,5}}[\-/]){{0,2}}[A-Za-z]{{0,5}} ?\d{{1,12}}[A-Za-z]{{0,2}}"
-          rf"(?:(?!{_AMOUNT}|/{_PHONE})[\-/](?:\d{{1,8}}[A-Za-z]{{0,2}}|[A-Za-z]{{1,2}}(?![A-Za-z]|\. [A-Z]))){{0,3}}(?: ?[ء-ي] ?\d{{1,2}}(?![\d/]))?)")
+          rf"(?=[A-Za-z\-/]{{0,9}}\d[\dA-Za-z\-/]{{0,9}}\d|[A-Z]{{1,3}} \d\d)(?!\d{{1,3}}(?![\dA-Za-z\-/])|[A-Z]{{1,3}} \d{{1,3}} \d{{3}}[.,]\d)(?:[A-Za-z]{{1,5}}[\-/]){{0,2}}[A-Za-z]{{0,5}} ?{_NOT_A_DATE}\d{{1,12}}[A-Za-z]{{0,2}}"
+          rf"(?:(?!{_AMOUNT}|/{_PHONE})[\-/](?:\d{{1,8}}[A-Za-z]{{0,2}}|[A-Za-z]{{1,2}}(?![A-Za-z]|\.? [A-Z][a-z]))){{0,3}}(?: ?[ء-ي] ?\d{{1,2}}(?![\d/]))?)")
 
 
 def _luhn(value: str) -> bool:
@@ -143,7 +148,7 @@ def _any(_value: str) -> bool:
 
 LABELLED_NUMBERS = [
     # these shapes speak for themselves
-    ("CARD", re.compile(r"(?<![\w.,])(?<!\d[ \-])(?P<v>\d{4}[ \-]\d{4}[ \-]\d{4}[ \-]\d{4})(?![ \-]?\d)"), _luhn),                       # "matricule et carte 4532 ..."
+    ("CARD", re.compile(r"(?<![\w.,])(?<!\d[ \-])(?P<v>\d{4}[ \-]\d{4}[ \-]\d{4}[ \-]\d{4})(?!\d|[ \-]\d{4}(?!\d))"), _luhn),                       # "matricule et carte 4532 ..."
     ("TAXID", re.compile(rf"(?<![^\W_])(?P<v>{_VAT_FR})(?!\d)"), _vat_fr),
     ("COMPANYID", re.compile(r"(?<![\d.,])(?P<v>\d{3} \d{3} \d{3} \d{5})(?!\d)"), _luhn),                              # SIRET as printed
     ("COMPANYID", re.compile(r"(?<![\d.,])(?P<v>00\d{13})(?!\d)"), _mod97),                                             # Moroccan ICE
@@ -192,11 +197,11 @@ def more_numbers(text: str, start: int, end: int) -> list[tuple[int, int]]:
     """ "matricules 4512, 4513 et 4517": the numbers that follow a labelled one in a list, as long as they have about as many digits. After a
     label in the singular, "matricule 4512, 1850" is an employee and a salary: there a list of short numbers needs "et", "/" or "-"."""
     digits, spans = len(re.sub(r"\D", "", text[start:end])), []
-    joined = digits > 8 or _LISTED.search(text[max(0, start - 30):start]) is not None
+    joined = _LISTED.search(text[max(0, start - 30):start]) is not None
     m = _NEXT.match(text[end:end + 60])
     while m and m.start("v") > 0 and digits - 2 < len(re.sub(r"\D", "", m.group("v"))) < digits + 2:
         between, same = text[end:end + m.start("v")], text[start] == m.group("v")[0]          # "4512 / 4513", not "RC 12345 - 75001 Paris"
-        joined = joined or re.search(r"[^\W\d_&]|&", between) is not None or (same and re.search(r"[/\-]", between) is not None)
+        joined = joined or re.search(r"[^\W\d_&]|&", between) is not None or (same and re.search(r"[/\-]", between) is not None) or (digits > 8 and between.strip() != "")
         spans.append((end + m.start("v"), end + m.end("v")))
         end += m.end("v")
         m = _NEXT.match(text[end:end + 60])

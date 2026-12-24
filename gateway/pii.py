@@ -31,8 +31,9 @@ class Entity:
 _B64 = re.compile(r"(?<![A-Za-z0-9+/_\-])[A-Za-z0-9+/_\-]{16,}={0,2}(?![A-Za-z0-9+/_\-])")
 _HEX = re.compile(r"(?<![0-9A-Fa-f])(?:[0-9A-Fa-f]{2}){8,}(?![0-9A-Fa-f])")
 _PCT = re.compile(r"(?:%[0-9A-Fa-f]{2}[\w.\-@+]*){4,}")
-_OPEN = re.compile(r"[^\W_]*\d(?:[^\ue000\n]*[^\W_])?")   # what an older rule hides and the new spans leave open
-_GLUE = re.compile(r"\s{0,3}|[.\-/]")   # between two parts of one number
+_OWN_SHAPE = {"EMAIL", "PLATE"}   # no label can be right about a part of these
+_OPEN = re.compile(r"(?<![^\W_])(?=[^\ue000\n]*\d)[^\W_](?:[^\ue000\n]*[^\W_])?")   # what an older rule hides and the new spans leave open
+_GLUE = re.compile(r"\)?\s{0,3}|[.\-/]")   # between two parts of one number
 
 
 def _decoded_candidates(norm: str):
@@ -66,6 +67,13 @@ def _number_spans(numtext: str, taken: list[bool], older: bool = False) -> list[
     """International IDs (checksum-validated, or label-gated where the format has no checksum), then the generic number patterns. `older`
     leaves out the office numbers that only a label gives away. Marks what it finds in `taken`."""
     spans = []
+    for etype, rx in PATTERNS:
+        for m in rx.finditer(numtext) if etype in _OWN_SHAPE and not older else ():
+            s, e = m.span()
+            if not any(taken[s:e]):
+                for i in range(s, e):
+                    taken[i] = True
+                spans.append((etype, s, e))
     for etype, s, e in find_intl_ids(numtext, older):
         if any(taken[s:e]):
             continue
@@ -99,6 +107,10 @@ def _number_spans(numtext: str, taken: list[bool], older: bool = False) -> list[
 def _keep_older(numtext: str, spans: list[tuple[str, int, int]], older: list[tuple[str, int, int]], taken: list[bool]) -> list[tuple[str, int, int]]:
     """A label never uncovers what the older rules hide: "Salarié n° 0661 234567" is a phone, not employee 0661. An amount, a date, or a number
     set apart from the labelled one stays."""
+    owner, gone = [-1] * len(numtext), [False] * len(spans)
+    for n, x in enumerate(spans):
+        for i in range(x[1], x[2]):
+            owner[i] = n
     for etype, s, e in older:
         for m in _OPEN.finditer("".join("\ue000" if taken[i] else numtext[i] for i in range(s, e))):
             a, b = s + m.start(), s + m.end()
@@ -110,13 +122,17 @@ def _keep_older(numtext: str, spans: list[tuple[str, int, int]], older: list[tup
             touches = (left >= s and _GLUE.fullmatch(numtext[left + 1:a])) or (right < e and _GLUE.fullmatch(numtext[b:right]))
             if not touches or amount_or_date(numtext, a):
                 continue
-            inside = [x for x in spans if x[1] < e and s < x[2]]
-            if all(s <= x[1] and x[2] <= e for x in inside):
-                a, b, spans = s, e, [x for x in spans if x not in inside]
+            inside = [owner[i] for i in range(s, e) if owner[i] >= 0]
+            if all(s <= spans[n][1] and spans[n][2] <= e for n in inside):
+                a, b = s, e
+                for n in inside:
+                    gone[n] = True
             for i in range(a, b):
                 taken[i] = True
+                owner[i] = len(spans)
             spans.append((etype, a, b))
-    return spans
+            gone.append(False)
+    return [x for n, x in enumerate(spans) if not gone[n]]
 
 
 def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: list[str] | None = None, _depth: int = 0) -> list[Entity]:
