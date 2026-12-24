@@ -11,7 +11,7 @@
 (() => {
 const DM = globalThis.DataMuzzle ??= {};
 const digits = (v) => (v.match(/\p{Nd}/gu) ?? []).length;
-const AMOUNTS = /(?<![\p{Nd}.,])\p{Nd}{1,3}(?:[ \u00a0\u202f']?\p{Nd}{3})*[.,\u066b]\p{Nd}{1,3}(?![\p{Nd}.,])/gu;   // 1850.5, 1 520,250
+const AMOUNTS = /(?<![\p{Nd}.,])(?:\p{Nd}{1,3}(?:[ \u00a0\u202f']?\p{Nd}{3})*[.,\u066b]\p{Nd}{1,3}|\p{Nd}{1,2}[.,]\p{Nd}{4})(?![\p{Nd}.,])/gu;   // 1850.5, 1 520,250, a rate of 13,7277
 const ARABIC = /\p{Script=Arabic}/u;
 const NUMBERED = new Set(["NATID", "ACCOUNT", "CARD", "PASSPORT", "TAXID", "PHONE", "DOB"]);
 
@@ -273,7 +273,7 @@ function titled(cells, rows, isNumber, isName, heading = false, tick = () => {})
         if (!t.kind && label && !count && follows && (label.kind === "SECRET" || numbered(label.kind))) return;   // "Mot de passe ; nouveau ; tournesol"
         if (open >= 0) lonely.add(open);
         open = t.kind === "SECRET" && !t.sure ? i : -1;
-        const own = t.kind === "?" ? (personal || (follows && isName(row[next])) ? "PER" : "") : t.kind;
+        const own = t.kind === "?" ? (personal || (follows && isName(row[next])) || (next === undefined && COLON.test(value) && PEOPLE.test(cells[rows[r + 1]?.[c]] ?? "")) ? "PER" : "") : t.kind;
         label = own ? { kind: own, many: [r - 1, r + 1].some((k) => rows[k] && T(rows[k][c])) } : null; count = 0; boxes = 0;
         if (label) { let k = n + 1; while (k < at.length && /^[\p{L}\p{Nd}]{1,2}$/u.test(cells[row[at[k]]].trim())) k++; if (k - n > 4) boxes = k - n - 1; }   // one letter or figure to a box
         if (own && (t.sure || t.head) && speaks(r, c, own).yes) under[c] = { kind: own, strong: true, row: r };
@@ -330,6 +330,28 @@ function flatten(doc) {
     text += "\n";
   }
   return { text, at };
+}
+
+/** A PDF knows lines, not paragraphs. The runs of lines that were one text before it was cut to the width of the page, 60 at most. */
+function* paragraphs(doc) {
+  for (const rows of doc.groups) if (rows.length > 1 && rows.every((r) => r.length === 1)) {
+    const list = rows.map(([i]) => i).filter((i) => i >= 0), full = Math.max(30, 0.6 * list.reduce((n, i) => Math.max(n, doc.cells[i].length), 0));
+    let run = [];
+    for (const i of list) {
+      run.push(i);
+      if (doc.cells[i].length < full || run.length > 60) { if (run.length > 1) yield run; run = doc.cells[i].length < full ? [] : [i]; }
+    }
+    if (run.length > 1) yield run;
+  }
+}
+/** What the detector sees when the end of one line and the start of the next are read together: "né / le 13/02/1973". */
+function overLines(doc, at, lines, settings) {
+  const starts = [], out = [];
+  let text = "";
+  for (const i of lines) { starts.push(text.length); text += `${doc.cells[i]} `; }
+  const place = (n) => { let k = starts.length - 1; while (starts[k] > n) k--; return at[lines[k]] + Math.min(n - starts[k], doc.cells[lines[k]].length); };
+  for (const e of DM.reading.findings(text, settings.terms)) out.push({ ...e, start: place(e.start), end: place(e.end - 1) + 1 });
+  return out;
 }
 
 const inOrder = (at) => [...at.keys()].filter((i) => at[i] >= 0).sort((a, b) => at[a] - at[b]);
@@ -465,8 +487,10 @@ function* again(doc, at, found) {
 
 const LIMIT = 30_000;
 const DECIMAL = /^\s*-?(?:\p{Nd}{1,3}(?:[ \u00a0\u202f,]?\p{Nd}{3})*[.,]\p{Nd}{1,3}|\p{Nd}{3,}[.,]\p{Nd}+)\s*$/u;
+const NO_NAME = /^\s*(?:cordialement|bien à vous|iban|rib|bic|banques?|l['’]int[ée]ress[ée]e?|du mois|signature)\s*[,.:]?\s*$/iu;
 /** What the detector takes for something else because it doesn't know that it reads a cell. */
 function mistaken(e, cell, number, amount) {
+  if (e.type === "PER" && NO_NAME.test(e.value)) return true;
   if (e.titled) return false;
   if (amount && NUMBERED.has(e.type)) return true;
   number = (number && cell.includes(".")) || DECIMAL.test(cell);
@@ -483,7 +507,9 @@ async function scan(doc, vault, allowed, settings, pause, meter = null) {
   const { text, at } = flatten(doc), until = performance.now() + LIMIT;
   const tick = () => { if (performance.now() > until) throw Object.assign(new Error("slow"), { reason: "slow" }); };
   const breathe = async () => { await pause(); tick(); };
-  const tables = (_, seen) => { const list = [...inGroups(doc, at, seen, tick)]; for (const e of again(doc, at, [...seen, ...list])) list.push(e); return list; };
+  const broken = [];
+  if (doc.kind === "pdf") for (const lines of paragraphs(doc)) { broken.push(...overLines(doc, at, lines, settings)); await breathe(); }
+  const tables = (_, seen) => { const list = [...broken, ...inGroups(doc, at, seen, tick)]; for (const e of again(doc, at, [...seen, ...list])) list.push(e); return list; };
   const found = await DM.plan.scanLong(text, vault, allowed, settings, breathe, undefined, undefined, meter, tables);
   const order = inOrder(at), numbers = new Set(doc.numbers), amounts = new Set(doc.amounts);
   let n = 0, c = 0;

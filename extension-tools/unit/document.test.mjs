@@ -205,6 +205,16 @@ test("a manual with a chapter about access stays readable", async () => {
   for (const s of ["tournesol", "olivier"]) assert.ok(!got.includes(s), got);
   for (const s of ["Le bureau ouvre tôt", "Congés", "Quinze jours par an", "Parking au sous-sol"]) assert.ok(got.includes(s), got);
 });
+test("a PDF letter: a value that the end of a line cut from its label, and a name below \"Client :\"", async () => {
+  const pdf = async (lines) => hide({ cells: lines, numbers: [], groups: [lines.map((_, i) => [i])], kind: "pdf" });
+  const letter = await pdf(["Nous soussignés certifions que notre collaborateur, né", "le 13/02/1973 à Nabeul et titulaire du passeport n°", "A677221, travaille dans notre société depuis dix ans et", "que son RIB auprès de la banque est le 08 006 01234567", "89012 17 comme indiqué.", "Cordialement,"]);
+  for (const s of ["13/02/1973", "A677221", "08 006", "89012"]) assert.ok(!letter.includes(s), `${s} in\n${letter}`);
+  for (const s of ["notre collaborateur, né\nle [", "travaille dans notre société depuis dix ans et\n", "Cordialement,"]) assert.ok(letter.includes(s), `${s} not in\n${letter}`);
+  assert.ok(!(await pdf(["Client :", "Ouertanou Sonda", "Facture du mois"])).includes("Ouertanou"));
+  await marked("Exemple Conseil SARL|Client :\nMF : 6977542|~Ouertanou Sonda");
+  const { cells } = await scan(table("Cotisation|Taux|Base\nSécurité sociale plafonnée|13,7277|3 864,000"), new Vault("KQT"), new Set(), {}, async () => {});
+  assert.deepEqual(cells(), []);
+});
 test("forms with two labels in a row", async () => {
   await gone("Mot de passe :|tournesol|Service :|Paie", "tournesol");
   await gone("Nom et prénom :|ZORVAN Milka|Mode de paiement :|Virement", "ZORVAN");

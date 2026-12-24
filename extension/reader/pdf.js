@@ -282,6 +282,8 @@ function tables(lines, doc) {
   };
   const near = (a, b) => b && b.y - a.y <= 5 * b.h;
   const apart = (l) => { const own = l.parts.map((p) => columns.flatMap((c, k) => (over(c, p) ? [k] : []))).flat(); return new Set(own).size === own.length; };
+  /** "Sous-total Production ; 12 850,500 ; 9 320,125": words, and then figures that each stand in one column. */
+  const sums = (l) => !/\p{Nd}/u.test(l.parts[0].str) && l.parts.slice(1).every((p) => /\p{Nd}/u.test(p.str) && !/\p{L}{3}/u.test(p.str) && columns.filter((c) => over(c, p)).length === 1);
   for (let n = 0; n < lines.length; n++) {
     const l = lines[n];
     if (rows.length && !near(rows.at(-1), l)) close();
@@ -290,10 +292,20 @@ function tables(lines, doc) {
     if (columns.length > 1 && apart(l)) {
       let to = n;                                                          // the next line that fits
       while (to < n + 4 && near(lines[to], lines[to + 1])) { to++; if (lines[to].parts.length > 1 && joined(lines[to])) break; if (!apart(lines[to])) { to = n; break; } }
-      const goes = to > n && lines[to].parts.length > 1 && joined(lines[to]), sum = !goes && l.parts.length > 1 && (!near(l, lines[n + 1]) || lines[n + 1].parts.length < 2);
+      const goes = to > n && lines[to].parts.length > 1 && joined(lines[to]), sum = !goes && l.parts.length > 1 && (!near(l, lines[n + 1]) || lines[n + 1].parts.length < 2 || sums(l));
       if (goes || sum) { for (const x of sum ? [l] : lines.slice(n, to)) { x.across = true; rows.push(x); } if (goes) n = to - 1; continue; }
     }
-    close(); rows = [l]; columns = merge([], l.parts);
+    // The first rows of the next table can happen to fit into this one. They go with the lines below them: from a row without figures that
+    // stands apart from the row above, or has another number of cells.
+    let back = 0, held = [], own = l.parts.length > 1 ? merge([], l.parts) : null;
+    for (let k = 1; k < 7 && k < rows.length && own; k++) {
+      const r = rows.at(-k), up = rows.at(-k - 1), next = k > 1 ? rows.at(1 - k) : l;
+      if (r.across || !fit(own, r.parts) || !rows.slice(rows.length - k + 1).concat(l).every((x) => fit(merge(own, r.parts), x.parts))) break;
+      own = merge(own, r.parts);
+      if (r.parts.length > 1 && !r.parts.some((p) => /\p{Nd}{2}/u.test(p.str)) && (k === 1 || up.parts.length !== r.parts.length || r.y - up.y > 1.35 * (next.y - r.y))) back = k;
+    }
+    if (back) { held = rows.splice(-back); columns = rows.reduce((c, r) => (r.across ? c : merge(c, r.parts)), []); }
+    close(); rows = [...held, l]; columns = rows.reduce((c, r) => merge(c, r.parts), []);
   }
   close();
 }

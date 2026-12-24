@@ -276,6 +276,17 @@ test("a PDF payslip: a column that is empty on a page keeps its place, and a pag
   const side = (x, y, s) => `BT /F 10 Tf 0 1 -1 0 ${800 - y + 60} ${x} Tm (${s}) Tj ET\n`;
   for (const file of [pdf(lines(first, side)), pdf(lines(first, put), "/Rotate 90"), pdf(lines(first, put), "/Rotate 270")]) { const turned = text(await read(file)); assert.ok(turned.includes("Code|Rubrique|Base|Taux|Gain|Retenue\n" + want[0]), turned); }
 });
+test("a PDF with a second table whose titles happen to fit into the first, and two sums below each other", async () => {
+  const costs = ["Loyer", "Eau", "Gaz", "Poste", "Papier", "Encre", "Timbres", "Taxi", "Divers"].map((s, n) => [[50, `C${n + 1}`], [80, s], right(300, "120,500")]);
+  const rows = [[[50, "Code"], [80, "Charge"], [262, "Montant"]], ...costs, [], [[98, "Salari\\351"], [204, "N\\351 le"], [262, "CIN"]], [[52, "Oumaima Gharsallah"], [190, "12/04/1987"], [255, "2846091"]], [[52, "Wided Ouertanou"], [190, "03/11/1979"], [255, "4718825"]]];
+  const { raw } = await mask(pdf(lines(rows, put)));
+  for (const s of ["Gharsallah", "Ouertanou", "12/04/1987", "03/11/1979", "2846091", "4718825"]) assert.ok(!raw.includes(s), `${s} in ${raw}`);
+  assert.ok(raw.includes("Salarié\tNé le\tCIN") && /C9\tDivers\t+120,500/.test(raw), raw);
+  const book = [[[50, "Mat."], [90, "Nom"], [170, "Qualification"], [282, "Brut"], [366, "Net"]], ...["11", "12", "13"].map((n) => [[50, n], [90, "Zetaxel"], [170, "Agent"], right(300, "1 850,250"), right(380, "1 500,100")]),
+    [[50, "Sous-total Production du mois"], right(300, "5 550,750"), right(380, "4 500,300")], [[50, "Total de la soci\\351t\\351 du mois"], right(300, "9 990,125"), right(380, "8 880,375")]];
+  const got = text(await read(pdf(lines(book, put))));
+  for (const s of ["Sous-total Production du mois|||5 550,750|4 500,300", "Total de la société du mois|||9 990,125|8 880,375"]) assert.ok(got.includes(s), got);
+});
 test("a PDF payroll book: the same titles above each department", async () => {
   const head = [[50, "MLE"], [80, "NOM"], [140, "DT NAISS"], [200, "N\\260 CIN"], [260, "NET"]], one = (n, name, born, cin) => [[50, n], [80, name], [140, born], [200, cin], [260, "1210.332"]];
   const { raw } = await mask(pdf(put(50, 830, "ATELIER COUPE du mois") + lines([head, one("100", "ZOUAGHI", "12/04/1987", "9412783"), [[50, "TOTAL"], [260, "1210.332"]], [[50, "ATELIER MONTAGE"]], head, one("101", "MZOUGHI", "09/09/1968", "2957314")], put)));
