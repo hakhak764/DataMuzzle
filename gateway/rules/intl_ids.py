@@ -128,6 +128,9 @@ LISTS = {"TAXID", "COMPANYID", "SOCIALID", "STAFFID"}   # "matricules 4512, 4513
 _IBAN_START = re.compile(r"(?<![A-Za-z0-9])(?P<cc>[A-Z]{2})\d{2}")
 
 
+_DASH = re.compile(r"[\u2010-\u2015\u2212]")
+
+
 def _find_ibans(text: str):
     """IBANs of any registry country, written grouped or not. The length comes from the country code, so a following
     uppercase word ("... 9268 19 BEFORE") is not swallowed; the mod-97 check rejects look-alikes."""
@@ -154,6 +157,7 @@ def _find_ibans(text: str):
 
 def find_intl_ids(text: str) -> list[tuple[str, int, int]]:
     """(type, start, end) for every international identifier found; earlier patterns win overlaps."""
+    text = _DASH.sub("-", text)   # also with spaces around: "12345678 – 90"
     taken = [False] * len(text)
     out = []
 

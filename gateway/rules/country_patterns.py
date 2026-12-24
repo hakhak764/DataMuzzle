@@ -10,7 +10,7 @@ import re
 _SEP = r"[\s.\-/|_·]{0,3}"      # up to 3 separator chars: "0551 - 234 - 567", "4111/1111/1111/1111", "0551_234_567"
 _SEP_P = r"[\s.\-/|_·,:]{0,3}"  # after an explicit phone prefix only, "," and ":" too ("0551,234,567"); elsewhere they are thousands/time/list separators
 # letters typed for digits: "055l234567", "O551234567" (O/o -> 0, I/l -> 1). 1 char -> 1 char; used for the number patterns only
-_LOOKALIKE = re.compile(r"(?<=\d)[OoIl](?=\d)|(?<!\w)[Oo](?=\d{3})|[\u2010-\u2015\u2212]")   # and the hyphens and dashes of Word and PDF files
+_LOOKALIKE = re.compile(r"(?<=\d)[OoIl](?=\d)|(?<!\w)[Oo](?=\d{3})|(?<=[^\W_])[\u2010-\u2015\u2212](?=[^\W_])")   # and the hyphens and dashes of Word and PDF files
 
 
 def _fold_lookalikes(s: str) -> str:

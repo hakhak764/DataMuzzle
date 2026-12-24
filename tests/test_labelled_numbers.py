@@ -242,6 +242,29 @@ def test_the_text_around_the_number_stays(text, masked):
     ("matricule 4512-Salaire 1200", "matricule [STAFFID_1]-Salaire 1200"),
     ("matricule 4512-A", "matricule [STAFFID_1]"),
     ("732829320 (SIREN)", "[COMPANYID_1] (SIREN)"),
+    # two labels before one number, more lists
+    ("Mon matricule et ma carte 4532 0151 1283 0366", "Mon matricule et ma carte [CARD_1]"),
+    ("SIRET et carte : 4532 0151 1283 0366", "SIRET et carte : [CARD_1]"),
+    ("4512 est mon matricule, 4532 0151 1283 0366 est ma carte", "[STAFFID_1] est mon matricule, [CARD_1] est ma carte"),
+    ("4512 هو الرقم الوظيفي و 4532 0151 1283 0366 بطاقتي", "[STAFFID_1] هو الرقم الوظيفي و [CARD_1] بطاقتي"),
+    ("RC et RIB : 08 006 0123456789012 34", "RC et RIB : [RIB_1]"),
+    ("RC et IBAN : FR76 3000 6000 0112 3456 7890 189", "RC et IBAN : [IBAN_1]"),
+    ("رقم الموظف ورقم الهاتف 98123456", "رقم الموظف ورقم الهاتف [PHONE_1]"),
+    ("Les matricules 4512, 4513 et 4517 sont absents", "Les matricules [STAFFID_1], [STAFFID_2] et [STAFFID_3] sont absents"),
+    ("CNSS 123456789 et 123456780 sont à jour", "CNSS [SOCIALID_1] et [SOCIALID_2] sont à jour"),
+    ("أرقام الموظفين 4512 و 4513 غائبون", "أرقام الموظفين [STAFFID_1] و [STAFFID_2] غائبون"),
+    ("matricules => [4512, 4513]", "matricules => [[STAFFID_1], [STAFFID_2]]"),
+    ("matricule 4512 / 4513", "matricule [STAFFID_1] / [STAFFID_2]"),
+    ("ICE 001234567000045, 001234568000046", "ICE [COMPANYID_1], [COMPANYID_2]"),
+    ("MF 1926773 T M.F\t0290028T", "MF [TAXID_1] M.F\t[TAXID_2]"),
+    ("MF 1926773T ب.ت.و 08123456", "MF [TAXID_1] ب.ت.و [NATID_1]"),
+    ("CNSS 1234567890 1 250 د", "CNSS [SOCIALID_1] 1 250 د"),
+    ("03/11/2024 – 5 211 DT", "03/11/2024 – 5 211 DT"),
+    ("10.09.2026 – 7808,32 EUR", "10.09.2026 – 7808,32 EUR"),
+    ("Tél 71‑234‑567", "Tél [PHONE_1]"),
+    ("MF 1234567A/M/123", "MF [TAXID_1]"),
+    ("MF 1448221/M/DM/000", "MF [TAXID_1]"),
+    ("CNSS 12345678 - 90.", "CNSS [SOCIALID_1]."),
     # links
     ("https://impots.example/?matriculeFiscal=1234567A&an=2026", "https://impots.example/?matriculeFiscal=[TAXID_1]&an=2026"),
 ])
@@ -304,3 +327,13 @@ def test_two_things_on_one_line_never_cut_each_other():
         if any(map(str.isdigit, shown.replace(rest, "", 1) if amount else shown)):
             wrong.append((text, masked))
     assert not wrong, (len(wrong), wrong[:12])
+
+
+def test_in_code_only_values_written_beside_their_label():
+    from integrations.agent_core import find
+    for text in ("matricule varchar(255), nom varchar(100)", "if (matricule.length > 4096)", "MATRICULE_MAX = 9999", "matricule not found, retry in 3000 ms",
+                 "employee id lookup took 4512 ms", "SIRET check failed at offset 123456", "cnss batch 1234567 rows done", "VALUES (10001, 20000)", "build 12345 (RC)"):
+        assert not find(text, "dev"), text
+    for text in ("matricule 4512", "siret = 73282932000074", "WHERE matricule IN (4512, 4513, 4517)", '"cnss": "1234567890"', "# SIRET client Dupont: 73282932000099",
+                 "matricule fiscal n° 1234567", "registre de commerce n° 326084", "employee_id: 20931", "رقم الحساب: 1985007903"):
+        assert not any(c.isdigit() for c in "".join(ch for i, ch in enumerate(text) if not any(e.start <= i < e.end for e in find(text, "dev")))), text
