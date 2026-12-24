@@ -118,9 +118,9 @@ test("the page can't guess hidden values by feeding the guard boxes and keys of 
       const form = document.createElement("form"), area = document.createElement("textarea"), go = document.createElement("button");
       area.style.cssText = style; go.textContent = "Send"; go.id = "go"; form.append(area, go); document.body.prepend(form);
       const label = document.createElement("label"); label.htmlFor = "go"; form.append(label);   // the browser itself then clicks the button
+      form.addEventListener("submit", (e) => e.preventDefault());
       go.addEventListener("click", (e) => { window.__trusted = e.isTrusted; }, { once: true });
       label.click();   // with nothing to hide it goes through
-      form.addEventListener("submit", (e) => e.preventDefault());
       for (const act of [() => area.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", keyCode: 13, bubbles: true, cancelable: true, composed: true })), () => go.click(), () => label.click(), () => form.requestSubmit()]) {
         area.value = guesses.map((g) => `Phone: ${g}`).join("\n"); act(); await wait(350); got.push(area.value);
       }

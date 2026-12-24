@@ -147,12 +147,15 @@ function apply(box, edits) {
  */
 async function scanLong(text, vault, allowed, settings, pause = async () => {}, slice = 12000, margin = 600) {
   let items = [];
+  const tags = findTags(text);   // those of another page load too
   for (let at = 0; at < text.length; ) {
     const from = Math.max(0, at - margin), to = Math.min(text.length, at + slice + margin);
     const found = plan(text.slice(from, to), vault, allowed, { ...settings, tables: false }, false).items.map((i) => ({ ...i, start: i.start + from, end: i.end + from }));
     let cut = Math.min(text.length, at + slice);
-    const across = cut < text.length && found.find((i) => i.start < cut && cut < i.end);
-    if (across) cut = across.start > at ? across.start : across.end;
+    for (let across; cut < text.length && (across = found.find((i) => i.start < cut && cut < i.end) ?? tags[firstAfter(tags, cut)]) && across.start < cut; ) {
+      if (across.start <= at) { cut = across.end; break; }
+      cut = across.start;
+    }
     for (const i of found) {
       const start = Math.max(i.start, at), end = Math.min(i.end, cut);
       if (start < end) items.push({ ...i, value: i.hidden || (start === i.start && end === i.end) ? i.value : text.slice(start, end), start, end });
@@ -160,7 +163,7 @@ async function scanLong(text, vault, allowed, settings, pause = async () => {}, 
     at = cut;
     await pause();
   }
-  const hidden = items.filter((i) => i.hidden), rest = pieces(text, { settings, tags: findTags(text), allowed, known: vault.repeats(), ready: items.filter((i) => !i.hidden) });
+  const hidden = items.filter((i) => i.hidden), rest = pieces(text, { settings, tags, allowed, known: vault.repeats(), ready: items.filter((i) => !i.hidden) });
   await pause();
   const real = (e) => vault.restore(text.slice(e.start, e.end), true).map((p) => p.text).join("");   // a file can hold our own tags: "[NAME_KQT1] Ben Salah" stands for the whole name
   items = hidden.concat(rest.map((e) => ({ ...e, value: real(e), hidden: false, category: categoryOf(e) }))).sort((a, b) => a.start - b.start);

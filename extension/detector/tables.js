@@ -127,7 +127,7 @@ function _labels(text) {
   return spans;
 }
 
-const NO_TITLE = /_[A-Z]{3}\d+\]|\p{Nd}{3}/u;   // message: "PIN: 4821" and "password: [SECRET_KQT1]" have their value beside them, not below
+const NO_TITLE = /_[A-Z]{3}\d+\]|\p{Nd}{3}|=\s*$/u;   // message: "PIN: 4821" and "password: [SECRET_KQT1]" have their value beside them, not below, and "API_KEY=" has none
 function _oneColumn(text, message) {
   const spans = [];
   let kind = null, rows = 0, n = -1;
@@ -184,7 +184,7 @@ function _tables(text, rows, delimiter, first, marked, message) {
       [kinds, sure] = _titles(text, rows, n, delimiter, under.has(width), ruled, inFirst, message);
       const framed = ruled || above > 0 || inFirst || (table !== null && table.ruled);
       if ((delimiter === "|" && !framed && sure < 2) || (delimiter === "," && !inFirst && (loose || !sure))) { kinds = null; sure = 0; }
-      if (!loose) for (const p of _pair(text, row, delimiter, sure > 0 && !under.has(width))) pairs.push(p);
+      if (!loose && !(message && search(CODE_LINE, text.slice(row.start, Math.min(row.end, row.start + 400))))) for (const p of _pair(text, row, delimiter, sure > 0 && !under.has(width))) pairs.push(p);
     }
     const noNumbers = !filled.some(([a, b]) => DIGIT.test(text.slice(a, Math.min(b, a + 200)))), underBefore = under.has(width);
     if (noNumbers && filled.length > 1) under.add(width);

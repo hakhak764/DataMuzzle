@@ -332,8 +332,10 @@ test("a file masked before keeps its tags, and long texts stay fast", async () =
   const r = await scanLong("Site,Password\nGmail,[SECRET_BCD1]\nFB,[SECRET_BCD2]\nX,tournesol\n", new Vault("KQT"), new Set(), {});
   assert.equal(r.items.length, 1);
   assert.match(r.mask(), /\[SECRET_BCD1\][^]*\[SECRET_BCD2\]/);
+  const one = "License key: AB12-CD34T8[SECRET_ZZZ2]3GX and more words";
+  for (let slice = 1; slice < 60; slice++) assert.ok((await scanLong(one, new Vault("KQT"), new Set(), {}, undefined, slice, 5)).mask().includes("[SECRET_ZZZ2]"), `cut every ${slice} characters`);
   const v = new Vault("KQT"), csv = "login;nom;tel;password\n" + Array.from({ length: 2000 }, (_, i) => `user${i};Karim Haddad;${20000000 + i};tournesol${i}`).join("\n"), masked = hide(csv, v);
-  for (const text of [masked, "password: " + "aGVsbG8gd29ybGQ".repeat(7000)]) { const t = performance.now(); plan(text, v, new Set(), {}); assert.ok(performance.now() - t < 1000, `${text.length} characters took ${Math.round(performance.now() - t)} ms`); }
+  for (const text of [masked, "password: " + "aGVsbG8gd29ybGQ".repeat(7000), "née le " + " ".repeat(98000), "sk-".repeat(33000), "-eyJ".repeat(25000), "Abc-".repeat(25000)]) { const t = performance.now(); plan(text, v, new Set(), {}); assert.ok(performance.now() - t < 1000, `${text.length} characters took ${Math.round(performance.now() - t)} ms`); }
 });
 
 // ---- found by the third independent review: values beside their name, code, addresses
@@ -350,7 +352,7 @@ test("forty pastes written by a reviewer: what is private in them is hidden", ()
   }
   assert.equal(all, 261);
   // what still gets through, so that a change for better or worse is seen
-  assert.deepEqual(missed, ["bitwarden csv: 1234-5678", "bitwarden csv: 4821", "whatsapp fr: 4821A", "whatsapp ar: tournesol", "fr secu: 1234567", "medical: 45821", "listing FR: 1234", "code hardcoded: chocolat", "code hardcoded: lundi", "net use: tournesol", "net use: chocolat"]);
+  assert.deepEqual(missed, ["bitwarden csv: 1234-5678", "bitwarden csv: 4821", "whatsapp ar: tournesol", "fr secu: 1234567"]);
 });
 test("a password is hidden in every way people and programs write one down", () => {
   const P = "Xk29!fqLm", ways = ["<password>X</password>", '<add key="DbPassword" value="X" />', '<property name="db.password">X</property>', "define('DB_PASSWORD', 'X');", "os.environ['DB_PASSWORD'] = 'X'", "$config['db_password'] = 'X';", "IDENTIFIED BY 'X'", "tool --password X", "redis://:X@host",
@@ -371,6 +373,19 @@ test("dates of birth, cards and numbers beside their name", () => {
   check("First Name: Mary\nLast Name: Lopez\nPhone: 415-555-0132", ["Mary", "Lopez"], ["Last Name:", "Phone:"]);
   check("الاسم\tالموبايل\nنادية\t01001234567", ["نادية", "01001234567"], ["الموبايل"]);
   check("[12/11/2024, 10:14] Nadia Trabelsi: ok", ["Nadia"]);
+});
+test("a value right after its name, below it, or named somewhere else in the line", () => {
+  for (const [x, values] of [
+    ["door code 4471#", ["4471#"]], ["cryptogramme 731", ["731"]], ["Digicode immeuble : 47B12", ["47B12"]], ["le code du portail c'est 3390B", ["3390B"]], ["رمز البوابة ٤٤٧١", ["٤٤٧١"]], ["pw Harbour!Sea9", ["Harbour"]],
+    ["carte d'identité n° 881031C00457", ["881031"]], ["Permis n° 971234100567", ["971234"]], ["رقم الحساب 0130045678901", ["01300"]], ["tel. 612 345 678", ["612", "678"]], ["Dial +91 98765 43210", ["98765", "43210"]],
+    ["wifi: Casa_Bella / limoncello77", ["limoncello"]], ["The credentials are admin/Kestrel_19 for the router", ["Kestrel"]], ["I changed my password from Raspberry1 to Raspberry2 and", ["Raspberry1", "Raspberry2"]], ["set the pin to 4408", ["4408"]],
+    ["GitHub recovery codes:\nf3a91-7bc20\n08de4-19ac7", ["f3a91", "08de4"]], ["Seed phrase:\nwitch collapse practice feed shame open despair creek road again ice least", ["witch", "least"]],
+    ["db_password: |\n    delphinium", ["delphinium"]], ["- name: DB_PASSWORD\n  value: anemone", ["anemone"]], ['{"key":"password","value":"cuttlefish"}', ["cuttlefish"]], ['val password: String = "honeysuckle"', ["honeysuckle"]],
+    ["docker login registry.example.com -u ci -p hK2n9Lq7Wz", ["hK2n9"]], ["username admin privilege 15 password 0 lighthouse", ["lighthouse"]], ['ConvertTo-SecureString "Magnolia!7" -AsPlainText', ["Magnolia"]], ['session.auth = ("svc", "Mimosa#2025")', ["Mimosa"]],
+    ["Mme DUBOIS Martine", ["DUBOIS", "Martine"]], ["MR ANTON DVORAK", ["ANTON", "DVORAK"]], ["Ophelia Drummond <o@example.com>", ["Ophelia", "Drummond"]], ["Lucia Marchetti  9:43 AM\nhello", ["Lucia"]], ["Salarié : GHARBI Sameh", ["GHARBI", "Sameh"]], ["BEGIN:VCARD\nFN:Mathilde Delacroix\nEND:VCARD", ["Mathilde"]],
+  ]) check(x, values);
+  for (const x of ["API_KEY=\nDB_HOST=localhost\nDB_NAME=shop", "Token\nexpires in 3 days", "getPassword() { return password; }", '<label>Password:</label> <input type="password">', "SECRET_REGION=eu-west-1", "AWS_SECRET_NAME=prod/db", "token_endpoint_auth_method: client_secret_basic", "password_encryption = scram-sha-256", "  --password PASS   the password to use",
+    "The password must have 12 characters", "password since 2019", "The error code is 4040", "status code 404 and exit code 1", "Name: Build project", "Login: read / write access", "\tpassword_cnt              uint64"]) assert.equal(hide(x), x);
 });
 test("source code stays readable", () => {
   for (const x of ["async function login(\n\temail,\n\tpassword\n) {\n\tconst user = await db.find(email);\n\tif (!user) {\n\t\treturn null;\n\t}\n}", 'import (\n\t"go/token"\n\t"fmt"\n)\n\nfunc main() {\n\tx := 1\n\tfmt.Println(x)\n}', "- Security\n\t- Password\n\t- Users\n\t- Roles",

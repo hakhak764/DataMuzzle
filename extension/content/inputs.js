@@ -3,29 +3,35 @@
 //
 // Many sites open the file window from an <input type="file"> they never put on the page, or take off it at once. The events of
 // such an input reach nobody but the site, so the guard could not check the file. Here it is placed on the page, out of sight,
-// for as long as the file window is open.
+// for as long as the file window is open, together with whatever it stands in: a <label> opens only an input that is still its own.
 "use strict";
 (() => {
 const { apply } = Reflect;
 const open = new WeakSet();
+/** The outermost thing around an input that is not on the page. */
+function outermost(node) {
+  for (let up; (up = node.parentNode ?? node.host) && (up instanceof Element || up instanceof ShadowRoot); ) node = up;
+  return node;
+}
 function follow(input) {
   if (!(input instanceof HTMLInputElement) || input.type !== "file" || open.has(input)) return;
   open.add(input);
-  const style = input.getAttribute("style");
-  let placed = false;
+  const placed = new Map();   // what was put on the page, with the style it had
   const place = () => {
     if (input.isConnected || !document.documentElement) return;
-    placed = true;
-    input.style.display = "none";
-    document.documentElement.append(input);
+    const top = outermost(input);
+    if (!placed.has(top)) placed.set(top, top.getAttribute("style"));
+    top.style.display = "none";
+    document.documentElement.append(top);
   };
   const watch = new MutationObserver(place);
   const leave = () => {
     watch.disconnect();
     open.delete(input);
-    if (!placed) return;
-    if (input.parentNode === document.documentElement) input.remove();
-    style === null ? input.removeAttribute("style") : input.setAttribute("style", style);
+    for (const [top, style] of placed) {
+      if (top.parentNode === document.documentElement) top.remove();
+      style === null ? top.removeAttribute("style") : top.setAttribute("style", style);
+    }
   };
   place();
   watch.observe(document, { childList: true, subtree: true });
