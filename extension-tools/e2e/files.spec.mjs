@@ -69,7 +69,7 @@ test("the question says what the copy leaves out, by name", async ({ open }) => 
   const page = await ready(open);
   await upload(page, ["paie-fr.xlsx", load("paie-fr.xlsx")]);
   const left = (await question(page)).locator(".left");
-  for (const s of ["Hidden sheets: Prêts Dupont, Archives", "Comments and notes", "Headers and footers", "Author or company: Olfa Jlassi", "Formulas; their results stay"]) await expect(left).toContainText(s);
+  for (const s of ["Hidden sheets: Prêts Dupont, Archives", "Comments and notes", "Headers and footers", "Author, title and other properties: Olfa Jlassi", "Formulas; their results stay"]) await expect(left).toContainText(s);
 });
 for (const [name, reason] of [["scan.pdf", "Its pages are pictures"], ["verrouille.pdf", "locked with a password"], ["ancien.xls", "Save it as .xlsx, .docx or PDF"], ["tva.ods", "Save it as .xlsx, .docx or PDF"], ["casse.xlsx", "It is damaged"]]) test(`${name} can't be checked: it stays here until the user says so`, async ({ open }) => {
   const page = await ready(open);

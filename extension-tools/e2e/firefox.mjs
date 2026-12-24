@@ -79,6 +79,11 @@ try {
   // Files: the question is asked before the site has anything, and the copy it gets holds none of the values.
   const files = () => driver.executeScript("return window.__files.map((f) => ({ name: f.name, text: f.text, bytes: f.bytes }))");
   const inside = async (f) => { if (!f.bytes) return f.text; const zip = new Zip(new Uint8Array(Buffer.from(f.bytes, "base64"))); return (await Promise.all(zip.names(/./).map(async (n) => new TextDecoder().decode(await zip.unpack(n))))).join("\n"); };
+  /** What the panel sees of itself, for a failure. */
+  const inPanel = () => driver.executeAsyncScript(`const done = arguments[arguments.length - 1], w = window.wrappedJSObject ?? window, out = { body: document.body.className, title: document.getElementById("title").textContent, buttons: document.querySelectorAll("button").length, size: [innerWidth, innerHeight], hidden: document.hidden, known: "isVisible" in IntersectionObserverEntry.prototype };
+    new IntersectionObserver((list) => { out.seen = list.map((e) => [e.target.id, e.isIntersecting, e.isVisible, e.intersectionRatio, e.boundingClientRect.height]); }).observe(document.getElementById("title"));
+    try { w.chrome.tabs.getCurrent().then((t) => { out.tab = t && [typeof t.id, t.status]; }, (e) => { out.tab = String(e); }); } catch (e) { out.tab = String(e); }
+    setTimeout(() => done(out), 800);`);
   for (const [name, copy, secrets, kept] of [["paie-fr.xlsx", "paie-fr.xlsx", ["Trabelsi", "8452196", "tournesol"], "Salaire brut"], ["contrat-fr.docx", "contrat-fr.docx", ["Trabelsi", "07123455"], "Salaire"],
     ["bulletin-fr.pdf", "bulletin-fr.txt", ["Trabelsi", "08452196", "tournesol"], "Salaire de base\t1 850,500"], ["ajour-ar.pdf", "ajour-ar.txt", ["نجلاء", "08452196"], "الاسم"], ["scan.pdf", null, [], ""], ["ancien.xls", null, [], ""]]) await check(name, async () => {
     await driver.get(`https://chatgpt.com:8443/`); await driver.sleep(700);
@@ -90,7 +95,7 @@ try {
       for (const n of [0, 1]) { await driver.switchTo().defaultContent(); if (await driver.switchTo().frame(n).then(() => true, () => false) && (await driver.findElements(By.id("title"))).length) return true; }
       return false;
     }, 5000, "the question is on the page");
-    const button = await driver.wait(until.elementLocated(By.css(".armed .row button")), 5000);   // the first is the safe one
+    const button = await driver.wait(until.elementLocated(By.css(".armed .row button")), 5000).catch(async (e) => { throw new Error(`${e.message}\n     panel ${JSON.stringify(await inPanel())}`); });   // the first is the safe one
     const says = await driver.findElement(By.id("title")).getText();
     assert.match(says, copy ? /holds \d+ private values$/ : /could not be checked$/);
     await button.click().catch(() => {});   // the frame closes under the click
