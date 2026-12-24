@@ -54,6 +54,8 @@ def names(text):
     ("VIR SALAIRE MOHAMED ABDEL RAHMAN 1200,000", "MOHAMED ABDEL RAHMAN"),
     ("PAYEE HODA ABDEL MONEIM SHAWKY SALARY NOV", "HODA ABDEL MONEIM SHAWKY"),
     ("Hoda Abdel Moneim Shawky", "Hoda Abdel Moneim Shawky"),
+    ("MOHAMED OULD SIDI\nTél : 98 123 456", "MOHAMED OULD SIDI"),
+    ("Given names: BENOÎT", "BENOÎT"),
     ("EMPLOYEE NAME: FAISAL BIN TURKI BIN FAHD AL OTAIBI", "FAISAL BIN TURKI BIN FAHD AL OTAIBI"),
     ("Mme d'Ornano est absente", "d'Ornano"),
     ("Mme N'Diaye est absente", "N'Diaye"),

@@ -160,7 +160,7 @@ PLACE_BEFORE = set("rue avenue av boulevard bd bvd place square allee impasse ro
 # "HOTEL YASMINE", but "FRAIS HOTEL ROUSSEL SOPHIE"
 SHOP_BEFORE = set("ste sté societe société ets etablissement etablissements établissements entreprise eau clinique boutique hotel cafe salle pharmacie restaurant patisserie complexe centre "
                   "fondation theatre cinema maison banque plage".split())
-PARTICLES = set("abd abdel abdul ben bin ibn abou abu aboul bou bel el al ait ould oum abi beni da de del della des di dos du la le van von der mc mac o d l san bint bent haj hadj hajj sidi cheikh dar".split())
+PARTICLES = set("abd abdel abdul mint ben bin ibn abou abu aboul bou bel el al ait ould oum abi beni da de del della des di dos du la le van von der mc mac o d l san bint bent haj hadj hajj sidi cheikh dar".split())
 SHORT = set("ba sy ly ka aw".split())   # family names of two letters: "BA MAMADOU"
 NOT_IN_CAPITALS = {"max", "liban", "basel", "nancy"}   # maximum, Lebanon, two towns
 LITTLE = set("de da del della des di dos du la le van von der d l si".split())
@@ -194,7 +194,7 @@ _AND = re.compile(rf"[ \u00a0]?(?:,|et|&)[ \u00a0]({_UP})")
 _LONG_TITLE = re.compile(r"(?<!\w)(?i:madame|monsieur|mademoiselle|docteur|ma[iî]tre)[ \u00a0]{1,2}")
 # "Nom : ", "Prénom      : ", "nom": "
 _NAMED = re.compile(r"(?<!\w)(?i:(?:noms?(?:[ ,]{1,2}(?:et )?pr[ée]noms?| de famille| de jeune fille| de naissance| d'usage| d'[ée]pouse| complet)?|pr[ée]noms?(?:[ ,]{1,2}(?:et )?noms?)?)(?: " + _SELF + r")?|"
-                    r"(?:full|last|first|sur|family|employee)[ _]?names?)" + _IS)
+                    r"(?:full|last|first|given|sur|family|employee)[ _]?names?)" + _IS)
 _LABELLED = re.compile(r"(?<!\w)(?i:(?<![^\W\d_] )names?(?=[\"']?[ \t]{0,30}:)|salari[ée]e?|employ[ée]e?|employee|[ée]poux|[ée]pouse|conjointe?|assur[ée]e?|patiente?|[ée]l[èe]ve|[ée]tudiante?)" + _IS)
 _NAMED_ROW = re.compile(rf"(?<![^\n])(?i:noms?|pr[ée]noms?)[ \u00a0]?\t({_CELL})(?=[ \u00a0]?(?:\n|$))")   # a table of two columns
 # "Titulaire : ", "Client : ": a person or a company, so one word is not enough
@@ -227,8 +227,11 @@ def _words(text: str, start: int, end: int) -> list[tuple[int, int, str]]:
 
 
 def _given_at(words: list[tuple[int, int, str]], k: int) -> bool:
-    """A given name, or the second half of one: "ABDEL RAHMAN"."""
-    return _given(words[k][2]) or (k > 0 and _fold(words[k - 1][2]) in ("abdel", "abdul") and _free(words[k][2]))
+    """A given name, the second half of one, or the father's: "ABDEL RAHMAN", "MOHAMED OULD SIDI"."""
+    if _given(words[k][2]):
+        return True
+    before = _fold(words[k - 1][2]) if k > 0 else ""
+    return (before in ("abdel", "abdul") and _free(words[k][2])) or (before in ("ould", "mint") and _fold(words[k][2]) == "sidi")
 
 
 def _beside(words: list[tuple[int, int, str]], i: int) -> tuple[int, int]:
