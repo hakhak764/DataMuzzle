@@ -11,7 +11,7 @@ import re
 ARABIC = set("""
 abdallah abdelaziz abdelhamid abdelkader abdelkarim abdellah abdelmajid abdelouahed abderrahim abderrahman abderrahmane abderrazak abdessalem abdou
 abdoulaye abdulaziz abdullah abdulrahman abir achraf adam adel adil adnane afef ahlem ahmad ahmed aicha aida aissa aissatou ala alaa ali alia alya amal
-amani amar amel amin amina amine amir amira ammar amor anas anass anis anissa anouar anwar arij arwa asma assia atef awatef aya ayman aymen ayoub azza
+amani amar amel amin amina amine amir amira ammar amor anas anass anis anissa anouar anwar arij arwa asma assia atef awatef aya aziz ayman aymen ayoub azza
 azzedine bachir badr badreddine bahija baraka basma bassam bassem bechir belgacem besma bilal bilel bochra boubacar bouchra brahim chadia chafik chaima
 chakib charfeddine chawki chedly cherifa chiheb chokri choukri cyrine dalal dalila dhafer dhia djamel djamila djibril donia dorra driss emna fadel fadhel fadi
 fadila fadoua fahd fahmi faical faisal faiza fakhri faouzi faouzia farid farida farouk fatemeh faten fathi fathia fatiha fatima fares faris fatma fatou faycal faysal
@@ -107,7 +107,23 @@ year yearly your zone
 bonjour bonsoir salut hello cher chere chers voici voila merci objet ep epoux epouse veuf veuve ne nee
 cdi cdd rtt smic smig sivp ste sarl suarl eurl sasu gie ong bl bc siret siren vat ttc ht dsn dads pdf xls xlsx csv json xml html sql http https url usb cpu gpu ram ssd iban bic swift mastercard sepa
 dab tpe edf gdf steg sonede biat bna stb bh uib atb btk amen attijari zitouna baraka monoprix carrefour geant auchan leclerc orange ooredoo telecom iphone samsung cafe salle hotel restaurant patisserie
-pizzeria superette epicerie garage parfumerie boucherie imprimerie menuiserie pressing coiffure inst inconnu neant idem ditto unknown none null true path
+pizzeria superette epicerie garage parfumerie boucherie imprimerie menuiserie pressing coiffure inst inconnu passeport passport delivre delivree nir cin nif siren gerant neant idem ditto unknown none null true path
+bleu bleue rouge vert verte noir noire blanc blanche gris grise jaune orange rose marron beige violet dore argent taille pointure couleur modele marque lot colis carton palette unite metre litre kilo gramme
+acier aluminium inox galvanise fer cuivre bois ciment beton brique sable gravier peinture vis tube tuyau plaque cable fil cuir coton laine tissu plastique verre papier stylo cahier classeur encre toner cartouche
+eau lait pain huile sucre sel cafe the riz pates farine viande poulet boeuf poisson thon tomate tomates pomme pommes orange oranges dattes legumes fruits fromage beurre yaourt jus savon shampoing lessive parfum creme
+robe chemise pantalon chaussure chaussures jupe veste costume sac montre bijou bijoux tapis meuble meubles chaise lit armoire lampe television ordinateur imprimante clavier souris ecran batterie chargeur
+voiture camion moto pneu pneus essence gasoil gazole carburant peage parking autoroute train taxi bus avion billet voyage repas restauration ticket tickets cadeau cadeaux noel fete ramadan aid pro mini maxi super
+cpam caf msa cipav agirc arrco opco pole emploi cnas casnos cnr amo cimr cnops dgi dgfip insee ires cea mutualite dentiste ophtalmologue radiologie analyse analyses laboratoires ordonnance consultation chirurgie
+detache detachee permanent permanente temporaire occasionnel saisonnier contractuel contractuelle interimaire cadre ouvrier ouvriere apprenti apprentie chauffeur gardien vendeur vendeuse caissier caissiere serveur serveuse cuisinier
+magasinier mecanicien electricien plombier macon menuisier peintre soudeur infirmier infirmiere ingenieur architecte avocat notaire professeur enseignant enseignante secretaires assistante commerciale responsable superviseur manager
+inventory revenue revenues expense expenses payable payables receivable receivables equity asset assets liability liabilities depreciation supplies wages tax taxes sales purchase purchases goods freight utilities insurance interest dividend dividends
+army terminal retries retry timeout length width height limits rate biology science studies orders server host port version branch build release staging production
+tunis ariana manouba sfax sousse nabeul hammamet bizerte gabes gafsa kairouan kasserine kebili medenine monastir mahdia siliana tataouine tozeur zaghouan beja jendouba djerba tunisie
+alger oran constantine annaba blida setif batna tlemcen bejaia algerie casablanca rabat fes marrakech tanger agadir meknes oujda kenitra tetouan maroc tripoli benghazi misrata libye nouakchott nouadhibou mauritanie
+caire alexandrie gizeh egypte khartoum soudan beyrouth saida liban damas alep homs syrie amman irbid jordanie jerusalem gaza ramallah palestine bagdad bassorah erbil mossoul irak koweit doha qatar dubai sharjah
+emirats manama bahrein mascate oman sanaa yemen djeddah medine mecque dammam arabie moroni comores djibouti mogadiscio somalie
+marseille toulouse nice nantes montpellier strasbourg bordeaux lille rennes reims toulon grenoble dijon angers nimes villeurbanne clermont ferrand havre etienne-du belgique suisse canada espagne italie allemagne londres bruxelles geneve
+hassi medinaceli zone industrielle nord-sud
 a about above accept access account accounts act add address after again against all allow also always am and announcement any api app apply april are area as ask attached attention available away back bad be because been before best better big black blue board body book both box brand break bring building built business but buy by call
 can cannot car care carefully change changed changes check children christmas class clean clear click close code color come comment coming communications complete conference confidential confirm continue control cool copy corp could country county course cover create customer data database day days dear default delete department description design desk development
 did different directly do does dollar done down dream drive drop early east easy edit else end energy enjoy enough enter error even event ever every everyone everything example excellent exit extra face fact false family far fast feature field file files fill final find fire first flight food for forever found free fun further future game get gift give global go god good got government great green
@@ -118,17 +134,20 @@ so soft software some someone something soon sorry sort sound source south space
 want war warning was watch water way we web website weekend welcome well west what when where whether which while white who whole why will win window winter with within without woman women wonderful word words work working world worst would write wrong yes yet you young zip
 """.split())
 # Before a street, a school or a saint the given name is a place: "RUE PIERRE CURIE", "SAINT DENIS".
-PLACE_BEFORE = set("rue avenue av boulevard bd bvd place square allee impasse route quai cite cité residence immeuble lycee ecole college stade hopital clinique mosquee gare "
-                   "saint sainte st ste san santa port ile lac hotel cafe salle pharmacie restaurant patisserie complexe centre fondation theatre cinema maison banque plage oued djebel jebel hay dar bab ras army souk souq jabal mount wadi umm ain institut universite université aeroport boutique".split())
+PLACE_BEFORE = set("ste sté societe société ets etablissement etablissements établissements entreprise eau rue avenue av boulevard bd bvd place square allee impasse route quai cite cité residence immeuble lycee ecole college stade hopital clinique mosquee gare "
+                   "hassi saint sainte st ste san santa port ile lac hotel cafe salle pharmacie restaurant patisserie complexe centre fondation theatre cinema maison banque plage oued djebel jebel hay dar bab ras army souk souq jabal mount wadi umm ain institut universite université aeroport boutique".split())
 PARTICLES = set("ben bin ibn abou abu aboul bou bel el al ait ould oum abi beni da de del della des di dos du la le van von der mc mac o d l san bint bent haj hadj hajj sidi cheikh dar".split())
+SHORT = set("ba sy ly ka aw".split())   # family names of two letters: "BA MAMADOU"
 LITTLE = set("de da del della des di dos du la le van von der d l si".split())
 _ACCENTS = dict(zip("àáâãäåçèéêëìíîïñòóôõöùúûüýÿ", "aaaaaaceeeeiiiinooooouuuuyy"))
-_UP = r"[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ'’\-]*(?!\w)"
+_UP = r"[A-ZÀ-ÖØ-Þ](?:['’\-]?[A-ZÀ-ÖØ-Þ])*(?!\w)"
 _TITLE = r"[A-ZÀ-ÖØ-Þ][a-zà-ÿ]+(?:['’\-][A-ZÀ-ÖØ-Þ]?[a-zà-ÿ]{2,}|-[A-ZÀ-ÖØ-Þ]?[a-zà-ÿ])*(?!\w)"
+_CELL = rf"(?:{_UP}|{_TITLE})(?: (?:{_UP}|{_TITLE})){{0,2}}"
 _RUN = re.compile(rf"(?<![\w&'’@./#\-])(?:{_UP}|{_TITLE})(?:[ \u00a0]{{1,2}}(?:{_UP}|{_TITLE}))*")
 _AFTER_CUE = re.compile(rf"(?:{_UP}|{_TITLE})(?:[ \u00a0]{{1,2}}(?:{_UP}|{_TITLE}))*")
-_COLUMNS = re.compile(rf"(?<![\w&'’@./#\-])({_UP}(?: {_UP}){{0,2}})\s?[,;|\t]\s?({_UP}|{_TITLE})(?=\s?(?:[,;|\t\n(]|$))")
-_FULL = re.compile(rf"(?<![\w&'’@./#\-])({_TITLE})((?:[ \u00a0](?:(?:de|du|la|le|La|Le|De|ben|el|al|bin|van|von|ould|mint) ){{0,2}}{_TITLE}){{1,2}})")
+_NEXT_CELL = r"(?:[\"']?[ \u00a0]?[,;|\t][ \u00a0]?[\"']?|[ \u00a0]{2,20}|</t[dh]>\s{0,9}<t[dh][^<>]{0,40}>)"
+_COLUMNS = re.compile(rf"(?<![\w&’@./#\-])(?<!\w')(?=({_CELL}){_NEXT_CELL}({_CELL})(?:[\"']?[ \u00a0]?(?:[,;|\t\n()]|$)|[ \u00a0]{{2}}|</t))")
+_FULL = re.compile(rf"(?<![\w&'’@./#\-])(?=({_TITLE})((?:[ \u00a0](?:(?:de|du|la|le|La|Le|De|ben|el|al|bin|van|von|ould|mint) ){{0,2}}{_TITLE}){{1,2}}))")
 # "Dalal bint Hazza Al-Fadhli", "Cheikh Ould El Bechir"; "Kanaan Al-Shawwa"
 _AL = r"(?:(?:Al|El|AL|EL|al|el)(?:-|[ \u00a0]))"
 _SON_OF = re.compile(rf"(?<![\w&'’@./#\-])({_TITLE})((?:[ \u00a0]{_TITLE}){{0,2}})(?:[ \u00a0](?:bin|bint|ibn|ould|mint|wuld|Bin|Bint|Ibn|Ould|Mint|Wuld)[ \u00a0]{_AL}?{_TITLE}(?:[ \u00a0]{_AL}?{_TITLE}){{0,2}})+")
@@ -139,15 +158,20 @@ _OF = re.compile(r"(?<![^\W_])(?i:rib|iban|compte|paie|salaire|cin|num[ée]ro|n�
 _WORD = re.compile(r"[^\s]+")
 _PART = re.compile(r"[^\-]+")
 _SELF = r"(?:(?:du|de la|de l.) ?(?:salari[ée]e?|employ[ée]e?|titulaire|cliente?|b[ée]n[ée]ficiaire))"
-# "Nom : ", "Mme ", "née ": a name follows, a single word too
-_PERSON = re.compile(
-    r"(?<![^\W_])(?:(?:M|Mr|Mrs|Ms|Mme|Mlle|Me|Dr|Pr|MM|MME|MLLE|MR|DR|Monsieur|Madame|Mademoiselle|MONSIEUR|MADAME|MADEMOISELLE)\.?[ \u00a0]{1,2}(?:[A-Z]\.[ \-]?){0,2}|"
-    r"(?i:(?:noms?(?:[ ,]{1,2}(?:et )?pr[ée]noms?| de famille| de naissance| d'usage| d'[ée]pouse| complet)?|pr[ée]noms?(?:[ ,]{1,2}(?:et )?noms?)?)(?: " + _SELF + r")?[ \u00a0]?[:=][ \u00a0]{0,3}|"
-    r"(?:(?:full |last |first |sur|family |employee )?names?|salari[ée]e?|employ[ée]e?|employee|[ée]poux|[ée]pouse|conjointe?|assur[ée]e?|patiente?|[ée]l[èe]ve|[ée]tudiante?)[ \u00a0]?[:=][ \u00a0]{0,3}|"
-    r"(?:n[ée]e|[ée]pouse|[ée]p\.|salari[ée]e?|employ[ée]e?)[ \u00a0]|S21\.G00\.30\.00[1-4],'))")
+_IS = r"[\"']?[ \u00a0\t]{0,30}[:=][ \u00a0\t]{0,12}[\"']?"
+# "Mme ", "M. ", "née ": a name follows, a single word too. "M" and "DR" without a full stop are a size and a debit: "TUBE 20 MM ACIER"
+_TITLED = re.compile(
+    r"(?<!\w)(?:(?:M\.|MM\.|DR\.|ME\.|PR\.|(?:Mr|Mrs|Ms|Mme|Mlle|Melle|Me|Dr|Pr|MME|MLLE|MELLE|MR|MRS)\.?|(?:VIR(?:EMENT)?|INST|RECU|PAR|DE|CHEZ|ORDRE|LOYER|SALAIRE) M)[ \u00a0]{1,2}(?:[A-Z]\.[ \-]?){0,2}|"
+    r"(?i:n[ée]e|[ée]pouse|[ée]p\.)[ \u00a0]|(?:salari[ée]e?|employ[ée]e?)[ \u00a0]|S21\.G00\.30\.00[1-4],')")
+_LONG_TITLE = re.compile(r"(?<!\w)(?i:madame|monsieur|mademoiselle|docteur|ma[iî]tre)[ \u00a0]{1,2}")
+# "Nom : ", "Prénom      : ", "nom": "
+_NAMED = re.compile(r"(?<!\w)(?i:(?:noms?(?:[ ,]{1,2}(?:et )?pr[ée]noms?| de famille| de naissance| d'usage| d'[ée]pouse| complet)?|pr[ée]noms?(?:[ ,]{1,2}(?:et )?noms?)?)(?: " + _SELF + r")?|"
+                    r"(?:full|last|first|sur|family|employee)[ _]?names?)" + _IS)
+_LABELLED = re.compile(r"(?<!\w)(?i:(?<![^\W\d_] )names?|salari[ée]e?|employ[ée]e?|employee|[ée]poux|[ée]pouse|conjointe?|assur[ée]e?|patiente?|[ée]l[èe]ve|[ée]tudiante?)" + _IS)
+_NAMED_ROW = re.compile(rf"(?<![^\n])(?i:noms?|pr[ée]noms?)[ \u00a0]?\t({_CELL})(?=[ \u00a0]?(?:\n|$))")   # a table of two columns
 # "Titulaire : ", "Client : ": a person or a company, so one word is not enough
 _PARTY = re.compile(r"(?<![^\W_])(?i:titulaire(?: du compte| de la carte)?|b[ée]n[ée]ficiaire|beneficiary|account name|g[ée]rante?|signataire|signature(?: (?:du|de) [\w']{3,12})?|"
-                    r"visa (?:du|de la) [\w']{3,12}|locataire|cliente?)[ \u00a0]?[:=][ \u00a0]{0,3}")
+                    r"visa (?:du|de la) [\w']{3,12}|locataire|cliente?)" + _IS)
 
 
 def _fold(word: str) -> str:
@@ -162,7 +186,12 @@ def _given(word: str) -> bool:
 def _free(word: str) -> bool:
     """A word that can be a family name: not an everyday one, not an abbreviation of two letters."""
     folded = _fold(word)
-    return len(folded) > 2 and folded not in WORDS and folded not in PARTICLES
+    return (len(folded) > 2 or folded in SHORT) and folded not in WORDS and folded not in PARTICLES
+
+
+def _family(cell: list[str]) -> int:
+    """How many words of a cell can be a family name of four letters or more."""
+    return sum(len(w) > 3 and w.isupper() and _free(w) for w in cell)
 
 
 def _words(text: str, start: int, end: int) -> list[tuple[int, int, str]]:
@@ -186,22 +215,24 @@ def _beside(words: list[tuple[int, int, str]], i: int) -> tuple[int, int]:
     while k < len(words) and k - i <= 4:
         if _given(words[k][2]) or (_free(words[k][2]) and words[k][2].isupper()):
             last = k
+        elif _free(words[k][2]) and k + 1 < len(words) and words[k + 1][2].isupper() and _free(words[k + 1][2]):   # "Mohamed Slaheddine GHARSALLAH"
+            last = k + 1
         elif _fold(words[k][2]) not in PARTICLES:
             break
         k += 1
     return first, last
 
 
-def _name_end(text: str, start: int, end: int, least: int) -> int:
-    """After a label: where the name ends, 0 if the words are none."""
+def _name_end(text: str, start: int, end: int, least: int, capitals: bool) -> int:
+    """After a label: where the name ends, 0 if the words are none. capitals: it must have a word in capitals."""
     last = count = titles = 0
     for _, e, w in _words(text, start, end)[:5]:
         if _fold(w) in PARTICLES and not _given(w):
             continue
-        if _fold(w) in WORDS or not (_free(w) or _given(w)) or titles and not _given(w):
+        if _fold(w) in WORDS or not (_free(w) or _given(w)) or capitals and titles and not _given(w):
             break
         last, count, titles = e, count + 1, titles + (not w.isupper())
-    if count < least or not any(len(w) > 1 and w.isupper() for w in text[start:last].split()):
+    if count < least or capitals and not any(len(w) > 1 and w.isupper() for w in text[start:last].split()):
         return 0
     return last
 
@@ -229,12 +260,12 @@ def find_latin_names(text: str) -> list[tuple[int, int, bool]]:
         if done < 0:
             for i in range(len(words)):
                 w = _fold(words[i][2])
-                if words[i][2].isupper() and len(w) > 3 and w in ARABIC and w not in WORDS and w != "said" and (i == 0 or _fold(words[i - 1][2]) not in PLACE_BEFORE):
+                if words[i][2].isupper() and len(w) > 3 and w in ARABIC and w not in WORDS and w != "said" and not any(_fold(before[2]) in PLACE_BEFORE for before in words[:i]):
                     out.append((words[i][0], words[i][1], False))
     for m in _FULL.finditer(text):   # "Étienne Dumont", "Loubna Ben Salah", "Audrey de La Roche"
         given = _fold(m.group(1))
         if given not in WORDS and given not in ("badr", "jihad") and all(p.group() in GIVEN for p in _PART.finditer(given)) and all(_fold(w) in PARTICLES or _free(w) for w in m.group(2).split()):
-            out.append((m.start(), m.end(), True))
+            out.append((m.start(1), m.end(2), True))
     for m in _HELLO.finditer(text):
         if _given(m.group(1)) and _fold(m.group(1)) not in WORDS:
             out.append((m.start(1), m.end(1), True))
@@ -246,15 +277,20 @@ def find_latin_names(text: str) -> list[tuple[int, int, bool]]:
             before = [_fold(w) for w in (m.group(1) + m.group(2)).split()]
             if all(w not in WORDS and w not in PLACE_BEFORE and (rx is _SON_OF or w not in PARTICLES) and w[:3] != "al-" and w[:4] != "ash-" for w in before):
                 out.append((m.start(), m.end(), True))
-    for m in _COLUMNS.finditer(text):   # "MZOUGHI;NADIA;1200", "MZOUGHI, Nadia"
-        family, given = m.group(1), m.group(2)
-        if _given(given) and _fold(given) not in WORDS and len(family) > 3 and all(_fold(w) in PARTICLES or _free(w) for w in family.split()):
+    for m in _COLUMNS.finditer(text):   # "MZOUGHI;NADIA;1200", "MZOUGHI, Nadia", "NADIA","MZOUGHI"
+        one, two = m.group(1).split(), m.group(2).split()
+        if not any(len(w) > 1 and w.isupper() for w in one + two) or any(_fold(w) in WORDS and _fold(w) not in PARTICLES for w in one + two):
+            continue
+        if any(_given(w) for w in one + two) and _family(one) + _family(two) > 0:
             out.append((m.start(1), m.end(1), True))
             out.append((m.start(2), m.end(2), True))
-    for cue, least in ((_PERSON, 1), (_PARTY, 2)):
+    for m in _NAMED_ROW.finditer(text):
+        if not any(_fold(w) in WORDS and _fold(w) not in PARTICLES for w in m.group(1).split()):
+            out.append((m.start(1), m.end(1), True))
+    for cue, least, capitals in ((_TITLED, 1, True), (_LONG_TITLE, 1, False), (_NAMED, 1, False), (_LABELLED, 1, True), (_PARTY, 2, True)):
         for m in cue.finditer(text):
             run = _AFTER_CUE.match(text[m.end():m.end() + 100])
-            end = _name_end(text, m.end(), m.end() + run.end(), least) if run else 0
+            end = _name_end(text, m.end(), m.end() + run.end(), least, capitals) if run else 0
             if end:
                 out.append((m.end(), end, True))
     return out

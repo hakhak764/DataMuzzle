@@ -36,7 +36,16 @@ def names(text):
     ("Bénéficiaire : MEJRI Nadia, n° carte", "MEJRI Nadia"),
     ("DUPONT Jean-Pierre", "DUPONT Jean-Pierre"),
     ("Jean-Pierre DUPONT", "Jean-Pierre DUPONT"),
+    ("Nom            : CHERNI", "CHERNI"),
+    ("Prénom : Ghizlane", "Ghizlane"),
+    ("madame OUERTANI", "OUERTANI"),
+    ("Docteur JEBALI", "JEBALI"),
+    ("VIR INST M GUERFI", "GUERFI"),
+    ("VIR SALAIRE BA MAMADOU", "BA MAMADOU"),
+    ("Mme SY", "SY"),
+    ("Mohamed Slaheddine GHARSALLAH", "Mohamed Slaheddine GHARSALLAH"),
     # ordinary letters
+    ("Ask Peter Whitlock for the invoice", "Peter Whitlock"),
     ("pour la 2035 de M. Étienne Dumont", "Étienne Dumont"),
     ("émis à Audrey de La Roche non débité", "Audrey de La Roche"),
     ("Merci, Virginie", "Virginie"),
@@ -54,6 +63,14 @@ def test_the_whole_name_is_hidden(text, name):
 @pytest.mark.parametrize("text, first, second", [
     ("MZOUGHI;NADIA;1200", "MZOUGHI", "NADIA"),
     ("MZOUGHI, Nadia", "MZOUGHI", "Nadia"),
+    ("NADIA;MZOUGHI;1200", "MZOUGHI", "NADIA"),
+    ("GHARSALLAH;MOHAMED AZIZ;1200", "GHARSALLAH", "MOHAMED AZIZ"),
+    ("CHERNI      WIDED      1250,000", "CHERNI", "WIDED"),
+    ('"DE LA FONTAINE","BLANDINE",1250', "DE LA FONTAINE", "BLANDINE"),
+    ("VALUES (12, 'CHERNI', 'WIDED')", "CHERNI", "WIDED"),
+    ("<td>CHERNI</td><td>WIDED</td>", "CHERNI", "WIDED"),
+    ('{"nom": "Cherni", "prenom": "Wided"}', "Cherni", "Wided"),
+    ("Nom\tSOUISSI\nPrénom\tNeila", "SOUISSI", "Neila"),
     ("NOM : GUERFI PRENOM : MOEZ", "GUERFI", "MOEZ"),
     ("MME BEN SALAH EP. TRABELSI", "BEN SALAH", "TRABELSI"),
 ])
@@ -68,7 +85,9 @@ def test_both_parts_are_hidden(text, first, second):
     "M. LE DIRECTEUR", "MME LA PRESIDENTE", "Mme la Directrice", "Nom : SARL ZITOUNA", "Nom du produit : IPHONE", "Prénom : OUI", "Nom : N/A", "Signature : OUI",
     "Titulaire : BIAT", "Bénéficiaire : STEG", "Client : CARREFOUR", "Client : ABC CONSEIL", "le salarié CDI", "employé SMIC", "HE SAID NO", "IMPORTANT: PLEASE READ",
     "EXPORT TO PDF", "SELECT NAME FROM USERS", "API KEY", "JSON SCHEMA", "name = MAX_SIZE", "NAME=PATH", "SAINT DENIS CEDEX", "CLINIQUE LES OLIVIERS", "HOTEL YASMINE HAMMAMET",
-    "Christian et Chrétien", "Al-Qaeda", "Merci, Bonjour", "Salut !", "numéro de compte bancaire", "adresse de livraison client",
+    "TUBE INOX 20 MM ACIER GALVANISE", "TAILLE M NOIR", "DR INVENTORY 5,000", "CADEAUX NOEL", "BLEU MARINE", "CPAM NANCY", "HASSI MESSAOUD", "BEYROUTH LIBAN",
+    "SALARIE DETACHE", "Max Retries: 5", "DB_NAME=ORDERS", "Project name: ATLAS", "Nom : Banque Zitouna", "Nom\tVille\tAge", "NOM   PRENOM   SALAIRE", "SFAX;TUNIS;SOUSSE",
+    "madame la présidente", "Madame, Monsieur,", "Christian et Chrétien", "Al-Qaeda", "Merci, Bonjour", "Salut !", "numéro de compte bancaire", "adresse de livraison client",
 ])
 def test_ordinary_words_stay(text):
     assert find_latin_names(text) == []
