@@ -164,6 +164,27 @@ test("payroll by department: lines of titles, sums, dashes and empty rows do not
   const kept = await hide(table(people("Service|Direction||\n", "Service|Production||\n")));
   for (const word of ["Service|Direction", "Service|Production", "1200.5"]) assert.ok(kept.includes(word), kept);
 });
+/** "~" marks what has to go. */
+const marked = (text) => gone(text.replaceAll("~", ""), ...text.split(/[|\n]/).filter((v) => v.startsWith("~")).map((v) => v.slice(1)));
+test("below a list of names: who drew it up, a password, a second table with a title nobody knows", async () => {
+  await marked("Nom et prénom|Fonction|CIN\n~ZORVAN Milka|Agent|~8277961\n||\nÉtabli par|~DROVNIK Tirvo|");
+  await marked("Nom et prénom|Fonction\n~ZORVAN Milka|Gérant\n~KRASNIC Dovan|Associé\n|\nMot de passe Sage :|~tournesol");
+  for (const word of ["Plateforme", "Zblorg"]) await marked(`Nom et prénom|CIN|Tél\n~ZORVAN Milka|~8452196|~98452117\n||\n${word}|Login|Mot de passe\nCNSS|cab01|~tournesol\nTEJ|cab02|~girafe`);
+  await marked("Nom et prénom|C.I.N.\n~ZORVAN Milka|~79957023\n|\n~KRASNIC Dovan|");
+  await marked("M. de passe|~tournesol\nMF client|~7654321B\nManager|~KRASNIC Dovan");
+});
+test("between the titles and the first person: a carried amount, figures, the name of a service", async () => {
+  for (const row of ["Report|12500", "2026|2027", "-|-", "1|2", "néant|néant", "Service|Usine", "|(DT)\nService|Direction"]) await marked(`Nom et prénom|Net à payer\n${row}\n~ZORVAN Milka|1200\n~KRASNIC Dovan|1300`);
+  for (const row of ["Service|Commercial", "Service|Clients", "Site|Siège"]) await marked(`Mat|Nom et prénom|CIN|Brut\n${row}||\n12|~ZORVAN Milka|~8452196|1200\n13|~KRASNIC Dovan|~8452197|1300`);
+  await marked("Bénéficiaire|Tél|\nAgence|Banque|\n~ZORVAN Milka|~52330333|\nNOM ET PRENOM|Banque|rib");
+  await marked("Service|Banque|Sage|Gmail\nNom et prénom|Mot de passe|CIN|\n~ZORVAN Milka|~girafe|~8452196|");
+  await marked("Utilisateur|Code confidentiel|Observations\n-|~tournesol|");
+});
+test("one column alone, and the manager's name above the table", async () => {
+  await marked("Nom et prénom\n~ZORVAN Milka\n~KRASNIC Dovan\n~ILIC Vesna");
+  await marked("Date de naissance\n~12/05/1985\n~13/05/1986\n~14/05/1987");
+  for (const above of ["ETAT DES SALAIRES\n", "Liste nominative du personnel\n", ""]) for (const gap of ["\n", "\n\n"]) await marked(`${above}Gérant|~ZORVAN Brenko|Période|Décembre 2026${gap}Nom|CIN|Brut|Poste\n~KRASNIC Tirvo|~08765432|2000|Chauffeur\n~ILIC Vesna|~08765433|2100|Agent`);
+});
 test("forms with two labels in a row", async () => {
   await gone("Mot de passe :|tournesol|Service :|Paie", "tournesol");
   await gone("Nom et prénom :|ZORVAN Milka|Mode de paiement :|Virement", "ZORVAN");
@@ -188,6 +209,7 @@ test("a file made to be slow is stopped in time", async () => {
   const start = performance.now(), row = Array.from({ length: 3000 }, (_, i) => i);
   await scan({ cells: ["Nom", "RIB", "x", "111 ".repeat(75_000)], numbers: [], groups: [[[0, 1], [2, 3]]] }, new Vault("KQT"), new Set(), {}, async () => {});
   await scan({ cells: row.map((i) => (i % 2 ? "Nom" : "x")), numbers: [], groups: [[row, [...row].reverse()]] }, new Vault("KQT"), new Set(), {}, async () => {});
+  await scan({ cells: Array.from({ length: 6000 }, (_, i) => `Code (${i})`), numbers: [], groups: [[Array.from({ length: 6000 }, (_, i) => i)]] }, new Vault("KQT"), new Set(), {}, async () => {});
   assert.ok(performance.now() - start < 10_000, `${performance.now() - start} ms`);
 });
 test("phones with commas, a value on a second line, a cell under two titles, and the name of a field in a form", async () => {
