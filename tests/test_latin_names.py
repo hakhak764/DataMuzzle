@@ -1,0 +1,82 @@
+"""Names in Latin letters: capitals, and given names with a family name. All names and numbers are invented."""
+import time
+
+import pytest
+
+from gateway.latin_names import find_latin_names
+from gateway.pii import detect, redact
+
+
+def names(text):
+    return [text[e.start:e.end] for e in detect(text) if e.type == "PER"]
+
+
+@pytest.mark.parametrize("text, name", [
+    # payroll files and bank transfers
+    ("VIR SALAIRE 10/2026;MZOUGHI NADIA;1.250,500", "MZOUGHI NADIA"),
+    ("08/09/2025\tOD\t425000\tAvance MZOUGHI HOUDA\t200,000", "MZOUGHI HOUDA"),
+    ("AVANCE NADIA 200", "NADIA"),
+    ("BEN AMOR ZIED", "BEN AMOR ZIED"),
+    ("DE LA ROCHE SEBASTIEN", "DE LA ROCHE SEBASTIEN"),
+    ("MOHAMED ALI BEN SALEM", "MOHAMED ALI BEN SALEM"),
+    ("FATMA EZZAHRA TRABELSI", "FATMA EZZAHRA TRABELSI"),
+    ("ABD EL KADER BOUZID", "ABD EL KADER BOUZID"),
+    ("JEAN-PIERRE DUPONT", "JEAN-PIERRE DUPONT"),
+    ("D'ALMEIDA JOSE", "D'ALMEIDA JOSE"),
+    ("S21.G00.30.002,'MOREL'", "MOREL"),
+    ("S21.G00.30.004,'ETIENNE'", "ETIENNE"),
+    # forms, letters, chats
+    ("Nom : GUERFI", "GUERFI"),
+    ("NOM ET PRENOM : GUERFI MOEZ", "GUERFI MOEZ"),
+    ("Mme KOWALSKI", "KOWALSKI"),
+    ("Mme LE GOFF", "LE GOFF"),
+    ("née KAROUI", "KAROUI"),
+    ("le salarié GUERFI", "GUERFI"),
+    ("Titulaire du compte : EL FASSI Ghita", "EL FASSI Ghita"),
+    ("Bénéficiaire : MEJRI Nadia, n° carte", "MEJRI Nadia"),
+    ("DUPONT Jean-Pierre", "DUPONT Jean-Pierre"),
+    ("Jean-Pierre DUPONT", "Jean-Pierre DUPONT"),
+    # ordinary letters
+    ("pour la 2035 de M. Étienne Dumont", "Étienne Dumont"),
+    ("émis à Audrey de La Roche non débité", "Audrey de La Roche"),
+    ("Merci, Virginie", "Virginie"),
+    ("Hi Fathi,\nplease find", "Fathi"),
+    ("rib de samia ben salah : ", "samia ben salah"),
+    ("Dalal bint Hazza Al-Fadhli,97", "Dalal bint Hazza Al-Fadhli"),
+    ("ask Kanaan Al-Shawwa today", "Kanaan Al-Shawwa"),
+    ("Cheikh Ould El Bechir", "Cheikh Ould El Bechir"),
+])
+def test_the_whole_name_is_hidden(text, name):
+    found = names(text)
+    assert any(name in f for f in found), found
+
+
+@pytest.mark.parametrize("text, first, second", [
+    ("MZOUGHI;NADIA;1200", "MZOUGHI", "NADIA"),
+    ("MZOUGHI, Nadia", "MZOUGHI", "Nadia"),
+    ("NOM : GUERFI PRENOM : MOEZ", "GUERFI", "MOEZ"),
+    ("MME BEN SALAH EP. TRABELSI", "BEN SALAH", "TRABELSI"),
+])
+def test_both_parts_are_hidden(text, first, second):
+    masked = redact(text)[0]
+    assert first not in masked and second not in masked
+
+
+@pytest.mark.parametrize("text", [
+    "VIR SALAIRE OCTOBRE 2026", "NET A PAYER", "SALAIRE DE BASE   INDEMNITE DE TRANSPORT", "PRIME DE FIN D'ANNEE", "HEURES SUP 25%", "SALAIRE;PRIME;NET", "NOM;PRENOM;CIN",
+    "GRAND LIVRE GENERAL", "SOCIETE GENERALE", "CREDIT AGRICOLE CIB", "BANQUE ZITOUNA AGENCE", "TOTAL ENERGIES", "FACTURE EDF PARTICULIERS", "PRIX TTC", "CDI TEMPS PLEIN",
+    "M. LE DIRECTEUR", "MME LA PRESIDENTE", "Mme la Directrice", "Nom : SARL ZITOUNA", "Nom du produit : IPHONE", "Prénom : OUI", "Nom : N/A", "Signature : OUI",
+    "Titulaire : BIAT", "Bénéficiaire : STEG", "Client : CARREFOUR", "Client : ABC CONSEIL", "le salarié CDI", "employé SMIC", "HE SAID NO", "IMPORTANT: PLEASE READ",
+    "EXPORT TO PDF", "SELECT NAME FROM USERS", "API KEY", "JSON SCHEMA", "name = MAX_SIZE", "NAME=PATH", "SAINT DENIS CEDEX", "CLINIQUE LES OLIVIERS", "HOTEL YASMINE HAMMAMET",
+    "Christian et Chrétien", "Al-Qaeda", "Merci, Bonjour", "Salut !", "numéro de compte bancaire", "adresse de livraison client",
+])
+def test_ordinary_words_stay(text):
+    assert find_latin_names(text) == []
+
+
+@pytest.mark.parametrize("text", ["A" * 60000, "A " * 30000, "NADIA " * 10000, "BEN " * 15000, "Nadia Ben " * 6000, "M. " * 20000, "Nom : " * 10000, "Aa-" * 20000, "A'" * 30000,
+                                  "Al-" * 20000, "Aa Al-" * 10000, "rib de " * 8000, "Merci, " * 8000, "NADIA;" * 10000, "Aa bin " * 8000])
+def test_stays_fast(text):
+    start = time.perf_counter()
+    find_latin_names(text)
+    assert time.perf_counter() - start < 2
