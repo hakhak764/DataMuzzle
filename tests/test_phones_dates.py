@@ -126,6 +126,64 @@ def test_every_country_however_it_is_written(country):
     ("Chèque 07-123456 du 12/12/2026", "Chèque 07-123456 du 12/12/2026"),
     ("Téléphone n° 07-123456", "Téléphone n° [PHONE_1]"),
     ("Devis n°07-123456", "Devis n°07-123456"),
+    # the third independent review
+    ("Frais de téléphone 1 245.300", "Frais de téléphone 1 245.300"),
+    ("Téléphone et fax 12 450.35", "Téléphone et fax 12 450.35"),
+    ("Rémunération fixe 45 000.00", "Rémunération fixe 45 000.00"),
+    ("Rémunération fixe 1450000", "Rémunération fixe 1450000"),
+    ("PC portable 185 000.00", "PC portable 185 000.00"),
+    ("مصاريف الهاتف 1245300", "مصاريف الهاتف 1245300"),
+    ("Facture de téléphone 1245300", "Facture de téléphone 1245300"),
+    ("Abonnement mobile 1245300", "Abonnement mobile 1245300"),
+    ("Mon fixe 71234567", "Mon fixe [PHONE_1]"),
+    ("Fixe : 71234567", "Fixe : [PHONE_1]"),
+    ("Tél : 71.234.567", "Tél : [PHONE_1]"),
+    ("Date de naissance du signataire : 23/04/1988", "Date de naissance du signataire : [DOB_1]"),
+    ("Date de naissance du livreur : 23/04/1988", "Date de naissance du livreur : [DOB_1]"),
+    ("Date de naissance de l'employé (contrat CDI) : 23/04/1988", "Date de naissance de l'employé (contrat CDI) : [DOB_1]"),
+    ("Né à Tunis, contrat du 25/04/2020", "Né à [LOC_1], contrat du 25/04/2020"),
+    ("Né à Tunis, embauché le 25/04/2020", "Né à [LOC_1], embauché le 25/04/2020"),
+    ("Tél : 98123456 DH Consulting", "Tél : [PHONE_1] DH Consulting"),
+    ("Part mobile 21 655 529 DT TTC", "Part mobile 21 655 529 DT TTC"),
+    ("Extrait de naissance reçu le 05/12/2026", "Extrait de naissance reçu le 05/12/2026"),
+    ("Extrait de naissance n° 123, née le 05/12/1986", "Extrait de naissance n° 123, née le [DOB_1]"),
+    ("مضمون ولادة بتاريخ 05/12/2026", "مضمون ولادة بتاريخ 05/12/2026"),
+    ("تاريخ ميلادي 05/12/1986", "تاريخ ميلادي [DOB_1]"),
+    ("تاريخ ولادته 25/12/1986", "تاريخ ولادته [DOB_1]"),
+    ("تاريخ الميلاد: 25/12/1986", "تاريخ الميلاد: [DOB_1]"),
+    ("Nouveau numéro de dossier 2026-00451", "Nouveau numéro de dossier 2026-00451"),
+    ("Nouveau numéro : 98123456", "Nouveau numéro : [PHONE_1]"),
+    ("Mon nouveau numéro de téléphone est 98123456", "Mon nouveau numéro de téléphone est [PHONE_1]"),
+    ("Appeler le client, dossier 2026-00451", "Appeler le client, dossier 2026-00451"),
+    ("Veuillez nous joindre le contrat 2026-00123", "Veuillez nous joindre le contrat 2026-00123"),
+    ("Pour me joindre 98123456", "Pour me joindre [PHONE_1]"),
+    ("Date de nais : 23/04/1988", "Date de nais : [DOB_1]"),
+    ("Date nais. : 23/04/1988", "Date nais. : [DOB_1]"),
+    ("DN : 23/04/1988", "DN : [DOB_1]"),
+    ("D.D.N : 23/04/1988", "D.D.N : [DOB_1]"),
+    ("dateNaissance: 23/04/1988", "dateNaissance: [DOB_1]"),
+    ("dateDeNaissance: 23/04/1988", "dateDeNaissance: [DOB_1]"),
+    ("Enfants nés le 23/04/2018, 25/05/2020 et 28/09/2022", "Enfants nés le [DOB_1], [DOB_2] et [DOB_3]"),
+    ("Dates de naissance : 23/04/1988 / 25/05/1990", "Dates de naissance : [DOB_1] / [DOB_2]"),
+    ("DOB: May 25, 1988", "DOB: [DOB_1]"),
+    ("Date de naissance:\n25/05/1988", "Date de naissance:\n[DOB_1]"),
+    ("التاريخ الميلادي: 05/12/2026", "التاريخ الميلادي: 05/12/2026"),
+    ("WhatsApp Image 2026-12-24 at 14.30.15.jpeg", "WhatsApp Image 2026-12-24 at 14.30.15.jpeg"),
+    ("Tél. : 71234567 (standard), 98123456 (direct)", "Tél. : [PHONE_1] (standard), [PHONE_2] (direct)"),
+    ("Téléphone 12450.35", "Téléphone 12450.35"),
+    ("626100 Frais mobile 1245300", "626100 Frais mobile 1245300"),
+    ("Téléphone portable Samsung A54 1 299.000", "Téléphone portable Samsung A54 1 299.000"),
+    ("Tél98123456", "Tél[PHONE_1]"),
+    ("Tél A 98123456", "Tél A [PHONE_1]"),
+    ("Prime naissance 05/12/2026", "Prime naissance 05/12/2026"),
+    ("Allocation naissance : 05/12/2026", "Allocation naissance : 05/12/2026"),
+    ("Birth certificate received 05/12/2026", "Birth certificate received 05/12/2026"),
+    ("Née à Paris 12e le 28/11/1990", "Née à Paris 12e le [DOB_1]"),
+    ("Née à Paris 12ème, le 28/11/1990", "Née à Paris 12ème, le [DOB_1]"),
+    ("Né à Lyon (69), le 28/11/1990", "Né à Lyon (69), le [DOB_1]"),
+    ("Né à Lyon 3e (69003) le 28/11/1990", "Né à Lyon 3e (69003) le [DOB_1]"),
+    ("Date et lieu de naissance : Paris 1er arrondissement, 23/04/1988", "Date et lieu de naissance : Paris 1er arrondissement, [DOB_1]"),
+    ("Naissances : Adam 23/04/2018", "Naissances : Adam [DOB_1]"),
 ])
 def test_other_forms(text, masked):
     assert redact(text)[0].replace("à [PER_1]", "à Tanger").replace("à [LOC_1]", "à Tanger") == masked.replace("à [LOC_1]", "à Tanger")
@@ -141,7 +199,7 @@ def test_dates_and_counts_stay(text):
 
 def test_rules_stay_fast():
     for kind, rx, _check in [*WITH_CODE, *AFTER_A_WORD, *LOCAL_PHONES]:
-        for text in ("+216 " * 5000, "tél " * 6000, "né le " * 5000, "0 1 " * 6000, "00212" * 5000, "1 " * 10000, "05 22 " * 4000, "تاريخ " * 5000, "phone" + " " * 20000, "né le" + " " * 20000, "0 1 0 1 " * 3000):
+        for text in ("+216 " * 5000, "tél " * 6000, "né le " * 5000, "0 1 " * 6000, "00212" * 5000, "1 " * 10000, "05 22 " * 4000, "تاريخ " * 5000, "phone" + " " * 20000, "né le" + " " * 20000, "né " * 15000, "ولد " * 15000, "né le 23/04/1988, " * 3000, "tél 98123456/" * 4000, "0 1 0 1 " * 3000):
             start = time.perf_counter()
             assert all(m.start("v") >= 0 for m in rx.finditer(text))
             assert time.perf_counter() - start < 1, (kind, text[:12])

@@ -57,16 +57,16 @@ _LOCAL = (rf"0[1-9]{_G}(?!20\d\d)\d{{3,4}}{_G}?\d{{4}}|0[1-9]{_G}\d\d{_G}\d\d{_G
           rf"0[1-9]\d?{_G}(?!20\d\d)\d{{6}}|0[1-9][ \-]\d{{3}}[ \-]\d{{3}}|0[1-9]\d{_G}\d{{3}}{_G}\d{{3,4}}|0[1-9]\d{_G}\d{{3}}{_G}\d\d{_G}\d\d|"
           rf"0[1-9]\d\d{_G}\d{{3}}{_G}\d{{3,4}}|0[1-9]\d\d{_G}\d\d{_G}\d\d{_G}\d\d")
 _COIN = (r"\s?(?:[€$£]|(?:DA|da)(?![^\W\d_])|(?i:dt|tnd|dzd|dhs?|mad|eur|euros?|usd|sar|aed|egp|qar|kwd|bhd|omr|lyd|iqd|jod|lbp|ll|f?cfa|dollars?|dinars?|dirhams?|riyals?|pounds?)(?![^\W\d_])|"
-         r"دينار|درهم|ريال|جنيه|ليرة|دولار|[دلجر]\.\s?[تجملس](?![^\W_]))")
-_ROUND = r"(?!\d[\d .]{0,12}0(?: ?0){4}(?!\d))"   # "1 500 000 abonnés"
+         r"دينار|درهم|ريال|جنيه|ليرة|دولار|[دلجر]\.\s?[تجملس](?![^\W_]))(?!\s(?!TTC|HT|TVA|NET|Net|Brut)[A-Z][A-Za-z])")
+_ROUND = r"(?!\d{1,3}(?: \d{3})+\.\d{2,3}(?!\d))(?!(?:19|20)\d\d[\-/]\d{5}(?!\d))(?!\d[\d .]{0,12}0(?: ?0){4}(?!\d))"   # "1 500 000 abonnés", "1 245.300", a file "2026-00451"
 MONEY = rf"(?!(?!\n){_COIN}(?!\s?\d))"   # "21 655 529 DT" is an amount, "98 123 456 KWD 250" a phone and an amount
 # " 1 250,000 DT", " 01/03/2026" beside a phone
 _SUM = rf"(?: {{1,3}}\d{{1,3}}(?: ?\d{{3}}){{0,2}}(?:,\d|{_COIN})| {{1,3}}\d{{1,2}}[/.\-]\d{{1,2}}[/.\-]\d\d)"
 _DATE = (r"(?!\d{1,2}[ ./\-]\d{1,2}[ ./\-](?:19|20)\d\d(?!\d))(?!(?:19|20)\d\d[ ./\-]\d\d[ ./\-]\d\d(?!\d))"
          r"(?!(?:0?[1-9]|[12]\d|3[01])[./\-](?:0?[1-9]|1[0-2])[./\-]\d\d(?![./\-]?\d))(?!\d\d[.:h]\d\d\s?[\-à])")   # nor "05-01-26 14:30", "08.30-12.30"
-_BETWEEN = r"(?:(?!(?i:version|r[ée]f|factur|invoice|commande\s+n))[^\d\n+\ue000]){0,25}?"
-_PHONE_WORD = (r"(?:(?<![^\W_])(?i:t[ée]l(?:[ée]phone|s)?|phones?|mobiles?|cell|landline|gsm|portables?|(?<!salaire )fixe|whats\s?app|fax|(?:me|nous|les?)\s+joindre|joindre(?=\s+(?:au|sur|le\s\d)|\s?:)|appel(?:ez|er|le)|call|reach|"
-               r"nouveau\s+num(?:[ée]ro)?|new\s+number)(?![^\W\d_])|هاتف|جوال|موبايل|محمول|خليوي|واتساب|واتس|فاكس|تلفون|تليفون|اتصل|للاتصال|للتواصل)")
+_BETWEEN = r"(?:(?!(?i:version|r[ée]f|factur|invoice|dossier|commande\s+n))[^\d\n+\ue000]){0,25}?"
+_PHONE_WORD = (r"(?<!(?i:frais ))(?<!(?i:frais de ))(?<!(?i:facture de ))(?<!(?i:facture ))(?<!(?i:forfait ))(?<!(?i:abonnement ))(?<!مصاريف )(?<!مصاريف ال)(?<!فاتورة )(?<!فاتورة ال)(?:(?<![^\W_])(?i:t[ée]l(?:[ée]phone|s)?|phones?|mobiles?|cell|landline|gsm|(?<!pc )(?<!ordinateur )portables?|(?<![^\W\d_]{4} )fixe|whats\s?app|fax|joindre(?=\s+(?:au|sur|le\s\d)|\s?:)|(?:me|nous)\s+joindre(?=\s\d)|appel(?:ez|er|le)|call|reach|"
+               r"nouveau\s+num(?:[ée]ro)?(?!\s+(?:de|d.)\s?(?!t[ée]l|mobile|portable))|new\s+number)(?![^\W\d_])|هاتف|جوال|موبايل|محمول|خليوي|واتساب|واتس|فاكس|تلفون|تليفون|اتصل|للاتصال|للتواصل)")
 _NOT_AN_ORDER = r"(?i:(?<!n° )(?<!n°)(?<!commande )(?<!facture )(?<!devis )(?<!contrat )(?<!dossier )(?<!ch[èe]que )(?<!article )(?<!lot )(?<!r[ée]f )(?<!order )(?<!invoice ))"
 
 # "22 كانون الثاني 1952", "28 mars 1965", "May 25, 1988", "8 ربيع الأول 1372 هـ"
@@ -79,10 +79,13 @@ _YEAR = r"(?:1[34]|19|20)\d\d"   # Hijri years too
 _ERA = r"(?:\s?(?:هـ|هجري|[هم](?!\w)))?"
 _BIRTH_DATE = (rf"(?:\d{{1,2}}(?:er|st|nd|rd|th)?\s{{1,3}}(?:من\s)?{_MONTH}\s{{0,2}},?\s{{0,2}}(?:(?:سنة|عام)\s)?{_YEAR}|{_MONTH}\s{{1,3}}\d{{1,2}}(?:st|nd|rd|th)?,?\s{{1,3}}{_YEAR}|"
                rf"\d{{1,2}}\s?[/.\-]\s?\d{{1,2}}\s?[/.\-]\s?(?:{_YEAR}|\d\d)|{_YEAR}[/.\-]\d{{1,2}}[/.\-]\d{{1,2}}|\d\d\s\d\d\s{_YEAR})(?!\d){_ERA}")
-_BORN = (r"(?:(?<![^\W_])(?i:(?:né|nee)(?:e?s?|\(e\)|[·./]e)(?=[\s:(|;,*])|ne(?:\(e\))?(?=\s+(?:le|en)\s+\d|\s?:)|(?<!prime de )(?<!cong[ée] )(?<!cong[ée] de )naiss(?:ance|\.)?|ddn|date[\s_]?of[\s_]?birth|birth(?:[\s_]?da(?:te|y))?|anniversaire|mawlouda?|d\.?o\.?b\.?|born)(?![^\W_])|"
-         r"(?:ال)?(?:ميلاد|ولادة|تولد|ازدياد)(?:ي|ك|ه|ها|نا)?(?!\w)|ت\.\s?م\.?|(?:ال)?(?:مولود|مزداد)ة?(?!\w)|مواليد|(?<!\w)ولدت?(?!\w)|خلقان|خلقت|زايدة?)")
+_BORN = (r"(?:(?<![^\W_])(?i:(?:né|nee)(?:e?s?|\(e\)|[·./]e)(?=[\s:(|;,*])|ne(?:\(e\))?(?=\s+(?:le|en)\s+\d|\s?:)|(?<!prime )(?<!prime de )(?<!allocation )(?<!cong[ée] )(?<!cong[ée] de )(?<!extrait de )(?<!extraits de )(?<!acte de )(?:date(?:de)?)?nais(?:s(?:ances?)?)?\.?|d\.?d\.?n\.?|dn(?=\s?:)|date[\s_]?of[\s_]?birth|birth(?:[\s_]?da(?:te|y))?(?!\scertif)|anniversaire|mawlouda?|d\.?o\.?b\.?|born)(?![^\W_])|"
+         r"(?<!مضمون )(?<!شهادة )(?<!مضمون ال)(?<!شهادة ال)(?:(?:ال)?(?:ميلاد|ولادة|تولد|ازدياد)|(?<!ال)(?:ميلاد|ولادت|ازدياد)(?:ي|ك|ه|ها|نا))(?!\w)|ت\.\s?م\.?|(?:ال)?(?:مولود|مزداد)ة?(?!\w)|مواليد|(?<!\w)ولدت?(?!\w)|خلقان|خلقت|زايدة?)")
 # what else has a date in the same line: "né à Tunis, embauché le 01/02/2020"
-_LATER = r"(?!(?i:embauch|recrut|entr[ée]e|d[ée]livr|expir|issued|hired|joined|sign|contrat|depuis|jusqu|factur|invoice|police|d[ée]pos|avant\s+le|before|pay[ée]|livr)|توظيف|انتداب|تعيين|صدر|إصدار|انتهاء|عقد|فاتورة|قبل|اجتماع|موعد|دفع|تسليم)"
+_LATER = (r"(?!(?i:embauch|recrut|(?<![^\W_])(?:entr[ée]e|d[ée]livr|expir|issued|hired|joined|sign[ée]|contrat(?:\s\w+)?\s(?:du|le)|depuis|jusqu|factur|invoice|police|d[ée]pos|avant\s+le|before|pay[ée]|re[çc]u|received|livr(?:[ée]|aison)e?s?(?![^\W_])))|"
+          r"توظيف|انتداب|تعيين|صدر|إصدار|انتهاء|عقد|فاتورة|قبل|اجتماع|موعد|دفع|تسليم)")
+
+_DISTRICT = r"(?<!\d)(?:\d{1,2}(?:er?|[èe]me)(?![^\W_])|(?<=\()\d{2,5}(?=\)))"   # "née à Paris 12e", "née à Lyon (69)"
 
 
 def _any(_value: str) -> bool:
@@ -91,8 +94,7 @@ def _any(_value: str) -> bool:
 
 WITH_CODE = [
     ("PHONE", re.compile(rf"(?<![\w+])(?P<v>(?:{_WITH_CODE})(?:\s?/\s?\d{{2,3}}(?![\d.,:/ \-]))?)"), _any),
-    ("DOB", re.compile(rf"{_BORN}(?:{_LATER}[^\d\n]){{0,45}}?(?:\n[^\d\n]{{0,3}}?)?(?<![\d.,/\-])(?P<v>{_BIRTH_DATE})"), _any),
-    ("DOB", re.compile(rf"{_BORN}[^\d\n]{{0,10}}{_BIRTH_DATE}\s(?:et|and|و)\s?(?P<v>{_BIRTH_DATE})"), _any),   # twins
+    ("DOB", re.compile(rf"{_BORN}(?=[^\d\n]{{0,60}}(?:\n[^\d\n]{{0,15}})?\d)(?:{_LATER}(?:[^\d\n]|{_DISTRICT})){{0,45}}?(?:\n[^\d\n]{{0,3}}?)?(?<![\d.,/\-])(?P<v>{_BIRTH_DATE})"), _any),
     ("DOB", re.compile(rf"(?:(?<![^\W_])(?i:(?<!entreprise )(?<!société )n[ée]e?\s(?:en|in)|born\s(?:in|on)|ann[ée]e\s+de\s+naissance)|مواليد|مولودة?|ولدت?|زايدة?)\s?[:=]?\s?(?:(?:في|سنة|عام)\s){{0,2}}(?P<v>{_YEAR})(?![\d/.\-]){_ERA}"), _any),
 ]
 _AFTER = rf"(?:(?!{_SUM})[ .\-]{{0,2}}\d)"
@@ -100,10 +102,23 @@ _BARE = rf"{_DATE}{_ROUND}(?!\d \d{{3}} \d{{3}}(?!\d))(?P<v>\(\d{{2,4}}\){_AFTER
 # the next number of a list: "Tél : 98123456/20345678". What is found already reads \ue000.
 _NEXT = ("PHONE", re.compile(rf"{_PHONE_WORD}{_BETWEEN}(?:\ue000+\s?(?:[/,;\-]|et|ou|or|and|و|أو)\s?){{1,3}}{_BARE}"), _any)
 AFTER_A_WORD = [
-    ("PHONE", re.compile(rf"{_PHONE_WORD}{_BETWEEN}(?<![\d.,]){_BARE}"), _any), _NEXT, _NEXT,
+    ("PHONE", re.compile(rf"{_PHONE_WORD}{_BETWEEN}(?<![\d.,])(?<!(?<!\w)[A-Z])(?!\d{{4,}}\.\d{{2,3}}(?!\d)){_BARE}"), _any), _NEXT, _NEXT,
 ]
 LOCAL_PHONES = [
     ("PHONE", re.compile(rf"(?<![\w+.,\-])(?<!\d/){_NOT_AN_ORDER}{_ROUND}(?!20\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{{4}})(?P<v>{_NO_PLUS}){MONEY}"), _any),
     ("PHONE", re.compile(rf"(?<![\w+.,/\-])(?<!\d:){_NOT_AN_ORDER}{_DATE}(?P<v>{_LOCAL})(?![ .\-]?\d){MONEY}"), _any),
     ("PHONE", re.compile(r"(?<![\w+.,/\-])(?P<v>0[19]\d{8})(?![\w.,\-/]?\d)"), _any),                       # Sudan, Syria, Somalia: 0997662228
 ]
+
+_NEXT_DATE = re.compile(rf"\s?(?:et|and|و|[/,&])\s?(?P<v>{_BIRTH_DATE})")
+
+
+def more_dates(text: str, end: int) -> list[tuple[int, int]]:
+    """"Enfants nés le 23/04/2018, 25/05/2020 et 28/09/2022": the birth dates that follow the first one."""
+    spans = []
+    m = _NEXT_DATE.match(text[end:end + 40])
+    while m:
+        spans.append((end + m.start("v"), end + m.end("v")))
+        end += m.end("v")
+        m = _NEXT_DATE.match(text[end:end + 40])
+    return spans

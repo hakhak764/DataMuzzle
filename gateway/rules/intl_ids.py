@@ -15,7 +15,7 @@ Formats come from public descriptions of each document. All test values in this 
 import re
 
 from .labelled_numbers import LABELLED_NUMBERS, more_numbers
-from .phones_dates import WITH_CODE
+from .phones_dates import WITH_CODE, more_dates
 
 # ---------------------------------------------------------------- IBAN (every registry country, mod-97)
 # ISO 13616 lengths per country (SWIFT IBAN registry). A country missing here is not matched by the generic rule.
@@ -177,6 +177,6 @@ def find_intl_ids(text: str, older: bool = False) -> list[tuple[str, int, int]]:
             s, e = m.span("v") if "v" in rx.groupindex else m.span()
             if check(text[s:e]):
                 add(etype, s, e)
-                for a, b in more_numbers(text, s, e) if etype in LISTS else ():
+                for a, b in more_numbers(text, s, e) if etype in LISTS else more_dates(text, e) if etype == "DOB" else ():
                     add(etype, a, b)
     return out
