@@ -85,10 +85,10 @@ def _number_spans(numtext: str, taken: list[bool], older: bool = False) -> list[
         numtext = "".join("\ue000" if taken[i] else c for i, c in enumerate(numtext))
     for etype, rx in PATTERNS:
         for m in rx.finditer(numtext):
-            s, e = m.span()
+            s, e = m.span("v") if "v" in rx.groupindex else m.span()
             if any(taken[s:e]):
                 continue
-            digits = re.sub(r"\D", "", m.group())
+            digits = re.sub(r"\D", "", numtext[s:e])
             if etype == "IBAN" and len(re.sub(r"\D", "", digits)) < 10:
                 continue
             if etype == "CARD" and not (13 <= len(digits) <= 19 and _luhn_ok(digits)):

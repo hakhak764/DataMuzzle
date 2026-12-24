@@ -51,8 +51,8 @@ def test_morocco_cin_after_label():
 
 
 def test_date_of_birth_only_after_label():
-    assert r("née le 12/03/1987, CIN") == "[DOB_1], CIN"
-    assert r("تاريخ الميلاد: 1990-05-14") == "[DOB_1]"
+    assert r("née le 12/03/1987, CIN") == "née le [DOB_1], CIN"
+    assert r("تاريخ الميلاد: 1990-05-14") == "تاريخ الميلاد: [DOB_1]"
     assert r("La réunion du 12/03/2027 est annulée.") == "La réunion du 12/03/2027 est annulée."
 
 

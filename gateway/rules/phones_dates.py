@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: MIT
+"""Phone numbers of the 22 Arab countries, and birth dates however they are written.
+
+Phones: the ranges are those of the ITU plans, as published in the metadata of libphonenumber (github.com/google/libphonenumber, read
+December 2026); docs/26-arab-formats.md. A number with its country code speaks for itself. A local number needs its usual spacing, or a word
+such as "Tél." or "هاتف" beside it. Dates: only a birth date is personal, so a word such as "né le" or "مواليد" must stand before it.
+
+Each entry is (type, regex, check), like INTL_PATTERNS in intl_ids.py. Only the group "v" is replaced. All test values are invented.
+"""
+import re
+
+_S = r"[ .\-]?"   # one separator at most: "98 765 432 - 980,500" is a phone and an amount
+
+
+def _n(first: str, more: int) -> str:
+    """first: the digits a number begins with; then so many more digits, each perhaps after a separator."""
+    return rf"{first}(?:{_S}\d){{{more}}}"
+
+
+# country code: the national numbers, without the 0 that some countries dial first
+_NATIONAL = {
+    "20": _n(rf"1{_S}[0-25]", 8) + "|" + _n("[2-9]", 8) + "|" + _n("[2-9]", 7),             # Egypt
+    "212": _n("[5-7]", 8),                                                                    # Morocco
+    "213": _n("[5-7]", 8) + "|" + _n("[1-4]", 7),                                             # Algeria
+    "216": _n("[2-579]", 7),                                                                  # Tunisia
+    "218": _n("[2-9]", 8),                                                                    # Libya
+    "222": _n("[2-47]", 7),                                                                   # Mauritania
+    "249": _n("[19]", 8),                                                                     # Sudan
+    "252": _n("[1-9]", 8) + "|" + _n("[1-9]", 7) + "|" + _n("[1-9]", 6),                      # Somalia
+    "253": _n("[27]", 7),                                                                     # Djibouti
+    "269": _n("[347]", 6),                                                                    # Comoros
+    "961": _n("[78]", 7) + "|" + _n("[1-9]", 6),                                              # Lebanon
+    "962": _n("7", 8) + "|" + _n("[2356]", 7),                                                # Jordan
+    "963": _n("[1-9]", 8) + "|" + _n("[1-5]", 7),                                             # Syria
+    "964": _n("7", 9) + "|" + _n("[2-6]", 8) + "|" + _n("[1-6]", 7),                          # Iraq
+    "965": _n("[24569]", 7),                                                                  # Kuwait
+    "966": _n("[15]", 8),                                                                     # Saudi Arabia
+    "967": _n("7", 8) + "|" + _n("[1-7]", 7) + "|" + _n("[1-7]", 6),                          # Yemen
+    "968": _n("[279]", 7),                                                                    # Oman
+    "970": _n("5", 8) + "|" + _n("[2489]", 7),                                                # Palestine, also dialled with 972
+    "972": _n("5", 8) + "|" + _n("[2489]", 7),
+    "971": _n("5", 8) + "|" + _n("[2-4679]", 7),                                              # Emirates
+    "973": _n("[13679]", 7),                                                                  # Bahrain
+    "974": _n("[3-7]", 7),                                                                    # Qatar
+}
+# written without the "+", as in a link to WhatsApp, only mobile numbers: 21655529602
+_MOBILE = {"20": _n(rf"1{_S}[0-25]", 8), "212": _n("[67]", 8), "213": _n("[5-7]", 8), "216": _n("[2-579]", 7), "218": _n("9", 8), "222": _n("[2-4]", 7),
+           "249": _n("9", 8), "253": _n("77", 6), "961": _n("7", 7), "962": _n("7", 8), "963": _n("9", 8), "964": _n("7", 9), "965": _n("[569]", 7),
+           "966": _n("5", 8), "967": _n("7", 8), "968": _n("[79]", 7), "970": _n("5", 8), "972": _n("5", 8), "971": _n("5", 8), "973": _n("3", 7),
+           "974": _n("[3567]", 7)}
+_PLUS = rf"(?:\(\s?(?:\+|00\s?)(?:{{cc}})\s?\)|(?:\+\s?|00[ \-]?)(?:{{cc}})){_S}(?:\(0\)\s?|0(?=[ .\-]?[1-9]))?"
+_WITH_CODE = "|".join(_PLUS.format(cc=cc) + rf"(?:{national})(?!\d)" for cc, national in _NATIONAL.items())
+_NO_PLUS = "|".join(rf"{cc}{_S}(?:{mobile})(?!\d)" for cc, mobile in _MOBILE.items())
+# 0 and 7 to 10 more digits, in the groups people write: 04 289 5253, 041 74 14 36, 078-701804, 079 422 441
+_G = r"[ .\-]"
+_LOCAL = (rf"0[1-9]{_G}\d{{3}}{_G}?\d{{4}}|0[1-9]\d?{_G}\d\d{_G}\d\d{_G}\d\d(?:{_G}\d\d)?|0[1-9]\d?{_G}\d{{6}}|0[1-9]\d{_G}\d{{3}}{_G}\d{{3,4}}|"
+          rf"0[1-9]\d{_G}\d{{3}}{_G}\d\d{_G}\d\d|0[1-9]\d\d{_G}\d{{3}}{_G}\d{{3,4}}|0[1-9]\d\d{_G}\d\d{_G}\d\d{_G}\d\d")
+_COIN = r"\s?(?:[€$]|(?i:dt|tnd|da|dzd|dhs?|mad|eur|euros?|dinars?|dirhams?)(?![^\W\d_])|دينار|درهم|د\.\s?[تجم])"
+MONEY = rf"(?!{_COIN})"   # "21 655 529 DT" is an amount
+_SUM = rf"(?: {{1,3}}\d{{1,3}}(?: ?\d{{3}}){{0,2}}(?:,\d|{_COIN})| {{1,3}}\d{{1,2}}[/.\-]\d{{1,2}}[/.\-]\d\d)"                               # " 1 250,000 DT", " 01/03/2026" beside a phone
+_DATE = r"(?!\d{1,2}[ ./\-]\d{1,2}[ ./\-](?:19|20)\d\d(?!\d))"
+_PHONE_WORD = (r"(?:(?<![^\W_])(?i:t[ée]l(?:[ée]phone|s)?|phones?|mobiles?|cell|landline|gsm|portables?|fixe|whats\s?app|fax|joindre|appel(?:ez|er|le)|call|reach|"
+               r"nouveau\s+num(?:[ée]ro)?|new\s+number)(?![^\W\d_])|هاتف|جوال|موبايل|محمول|خليوي|واتساب|واتس|فاكس|تلفون|تليفون|اتصل|للاتصال|للتواصل)")
+
+# "22 كانون الثاني 1952", "28 mars 1965", "May 25, 1988", "8 ربيع الأول 1372 هـ"
+_MONTH = (r"(?:(?i:janv(?:ier)?|f[ée]v(?:rier)?|mars|avr(?:il)?|mai|juin|juil(?:let)?|ao[ûu]t|sept(?:embre)?|oct(?:obre)?|nov(?:embre)?|d[ée]c(?:embre)?|"
+          r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|september|october|december)\.?|"
+          r"جانفي|فيفري|مارس|أفريل|افريل|ماي|جوان|جويلية|أوت|اوت|سبتمبر|شتنبر|أكتوبر|اكتوبر|نوفمبر|نونبر|ديسمبر|دجنبر|يناير|فبراير|أبريل|ابريل|مايو|يونيو|يوليوز|يوليو|"
+          r"أغسطس|اغسطس|غشت|كانون\s+(?:ال)?(?:ثاني|أول|اول)|شباط|آذار|اذار|نيسان|أيار|ايار|حزيران|تموز|آب|أيلول|ايلول|تشرين\s+(?:ال)?(?:ثاني|أول|اول)|"
+          r"محرم|صفر|ربيع\s+(?:ال)?(?:ثاني|أول|اول|آخر|اخر)|جماد[ىي]\s+(?:ال)?(?:أولى|اولى|ثانية|آخرة|اخرة)|رجب|شعبان|رمضان|شوال|ذو\s+(?:القعدة|الحجة)|ذي\s+(?:القعدة|الحجة))")
+_YEAR = r"(?:1[34]|19|20)\d\d"   # Hijri years too
+_BIRTH_DATE = (rf"(?:\d{{1,2}}(?:er|st|nd|rd|th)?\s+(?:من\s+)?{_MONTH}\s*,?\s*(?:سنة\s+|عام\s+)?{_YEAR}|{_MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?,?\s+{_YEAR}|"
+               rf"\d{{1,2}}\s?[/.\-]\s?\d{{1,2}}\s?[/.\-]\s?(?:{_YEAR}|\d\d)|{_YEAR}[/.\-]\d{{1,2}}[/.\-]\d{{1,2}}|\d\d\s\d\d\s{_YEAR}|{_YEAR})(?!\d)(?:\s?(?:هـ|هجري|ه(?!\w)|م(?!\w)))?")
+_BORN = (r"(?:(?<![^\W_])(?i:n[ée]e?(?:\(e\))?(?:\s+[àa]\s+\w+)?,?\s+(?:le|en)|(?:date\s+(?:de\s+)?)?naissance|ddn|date\s+of\s+birth|birth\s?date|d\.?o\.?b\.?|born(?:\s+(?:on|in))?)(?![^\W_])|"
+         r"(?:تاريخ|ت\.)\s*(?:ال)?(?:ميلاد|ولادة)(?:ي|ك|ه|ها|نا)?|ت\.\s?م\.?|(?:ال)?مولودة?|مواليد|ولدت?|خلقان|زايدة?)")
+
+
+def _any(_value: str) -> bool:
+    return True
+
+
+WITH_CODE = [
+    ("PHONE", re.compile(rf"(?<![\w+])(?P<v>{_WITH_CODE})"), _any),
+    ("DOB", re.compile(rf"{_BORN}(?:\s*\([^()\n\d]{{1,8}}\))?\s*[:=\-]?\s*(?:n°\s*)?(?:(?:هو|في|بتاريخ|يوم|سنة|عام|بـ|ب|le|the|is|on|in)\s+|(?:بالهجري|بالميلادي)\s+(?:هو\s+)?){{0,2}}(?P<v>{_BIRTH_DATE})"), _any),
+]
+AFTER_A_WORD = [
+    ("PHONE", re.compile(rf"{_PHONE_WORD}[^\d\n+]{{0,25}}?(?<![\d.,]){_DATE}(?!(?:19|20)\d\d[ ./\-]\d\d[ ./\-]\d\d(?!\d))(?P<v>\(\d{{2,4}}\)(?:(?!{_SUM})[ .\-]{{0,2}}\d){{5,9}}|\d(?:(?!{_SUM})[ .\-]{{0,2}}\d){{6,10}})(?![\d%]|[.,]\d)"), _any),
+]
+LOCAL_PHONES = [
+    ("PHONE", re.compile(rf"(?<![\w+.,\-])(?<!\d/)(?P<v>{_NO_PLUS})"), _any),
+    ("PHONE", re.compile(rf"(?<![\w+.,/\-]){_DATE}(?P<v>{_LOCAL})(?![ .\-]?\d)"), _any),
+    ("PHONE", re.compile(r"(?<![\w+.,/\-])(?P<v>0[19]\d{8})(?![\w.,\-/]?\d)"), _any),                       # Sudan, Syria, Somalia: 0997662228
+]

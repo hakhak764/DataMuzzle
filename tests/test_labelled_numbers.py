@@ -177,7 +177,7 @@ def test_the_text_around_the_number_stays(text, masked):
 @pytest.mark.parametrize("text, masked", [
     # a label of capitals after the number is not its key letter
     ("MF : 1234567\nCIN : AB123456", "MF : [TAXID_1]\n[NATID_1]"),
-    ("MF 1234567 DOB 12/05/1985", "MF [TAXID_1] [DOB_1]"),
+    ("MF 1234567 DOB 12/05/1985", "MF [TAXID_1] DOB [DOB_1]"),
     ("MF 1234567 TEL 987 654 32", "MF [TAXID_1] TEL [PHONE_1]"),
     ("IF 1234567 ICE 001 525 713 000 047", "IF [TAXID_1] ICE [COMPANYID_1]"),
     ("MF 1234567 ABM 000", "MF [TAXID_1]"),
@@ -210,7 +210,7 @@ def test_the_text_around_the_number_stays(text, masked):
     ("732 829 320 RCS Paris", "[COMPANYID_1] RCS Paris"),
     ("4512 (matricule)", "[STAFFID_1] (matricule)"),
     # words, labels, amounts, dates and places after the number stay as they are
-    ("MF 1234567 - TEL 216 71 234 567", "MF [TAXID_1] - TEL [PHONE_1] 567"),
+    ("MF 1234567 - TEL 216 71 234 567", "MF [TAXID_1] - TEL [PHONE_1]"),
     ("RC 526669 - RIB 082 0360 0050 4012 3456 78", "RC [COMPANYID_1] - RIB [RIB_1]"),
     ("RC 526669. RC n° 403851", "RC [COMPANYID_1]. RC n° [COMPANYID_2]"),
     ("RC 526669 - ICE 001234567000012", "RC [COMPANYID_1] - ICE [COMPANYID_2]"),
@@ -412,7 +412,7 @@ def test_two_things_on_one_line_never_cut_each_other():
         label, other = rnd.sample(sorted(VALUES), 2)
         value, second = rnd.choice(VALUES[label]), rnd.choice(VALUES[other])
         between, colon = rnd.choice((" ", " - ", ", ", "\n", " / ", "  ", " ; ")), rnd.choice((" ", " : ", ": "))
-        amount = label != "Tél" and rnd.random() < .5        # a phone and an amount: known limit of the phone rule
+        amount = rnd.random() < .5
         text = f"{label}{colon}{value}{between}{(rest := rnd.choice(AMOUNTS)) if amount else other + colon + second}"
         masked = redact(text)[0]
         shown = re.sub(r"\[[A-Z]+_\d+\]", "§", masked)

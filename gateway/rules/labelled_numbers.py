@@ -43,7 +43,7 @@ _STREET = r"(?:(?i:bis|ter|rue|avenue|av\.|bd|boulevard|route|impasse|place|cit[
 _NOT_AFTER_COIN = r"(?<![€$£])(?<![€$£] )(?<!(?:SAR|AED|QAR|KWD|BHD|OMR|LBP|EGP|LYD|IQD|JOD|TND|MAD|DZD|EUR|USD) )"
 # "N° CNSS du salarié : 1234", or the value on the next line. Not "compte eg1837...": letters that touch the digits belong to them. Not
 # "MF non reçu, RIB 1234" or "RC et RIB : 08 006 ...": there another label begins.
-_OTHER = r"(?!(?<![^\W\d_])(?:(?i:rib|iban|t[ée]l(?:[ée]phone)?|gsm|phone|mobile|passeport|passport)(?![^\W_])|(?:ال)?(?:[آأا]يبان|هاتف|جواز)))"
+_OTHER = r"(?!(?<![^\W\d_])(?:(?i:rib|iban|t[ée]l(?:[ée]phone)?|gsm|phone|mobile|passeport|passport|solde|montant|total|balance)(?![^\W_])|(?:ال)?(?:[آأا]يبان|هاتف|جواز|رصيد|مبلغ)))"
 _GAP = rf"(?:(?:{_OTHER}[^\d\n,;،]|[,;،](?!\s*(?:[A-Z]{{2}}|رقم|(?:ال)?(?:حساب|بطاقة|هاتف|جواز)))){{0,24}}?[^\dA-Za-z_\n]|[ \t:]*\r?\n(?:[^\d\n]{{0,5}}?[^\dA-Za-z\n])??)??"
 # After the number: no letter, no address ("4512@example.com"), no decimals and no currency: an amount is not a number of this kind.
 _END = rf"(?![^\W_])(?![\w.+\-]{{0,40}}@)(?![.,]\d{{1,3}}(?!\d))(?!\s?(?:{_COIN}|{_COUNT}))(?!,?\s?{_STREET})"

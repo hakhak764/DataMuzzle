@@ -63,7 +63,7 @@ All of these are also buttons on the [playground page](../README.md#try-it-in-60
 
 **What the external LLM receives**
 
-<p>Compte rendu: la patiente [PER_1], [DOB_1], [NATID_1], suivie pour un diabète de type 2. Contacter le [PER_2] au [PHONE_1] avant le renouvellement.</p>
+<p>Compte rendu: la patiente [PER_1], née le [DOB_1], [NATID_1], suivie pour un diabète de type 2. Contacter le [PER_2] au [PHONE_1] avant le renouvellement.</p>
 
 **Masked:** `[PER_1]` person · `[DOB_1]` date of birth · `[NATID_1]` national ID · `[PER_2]` person · `[PHONE_1]` phone
 
@@ -241,7 +241,7 @@ All of these are also buttons on the [playground page](../README.md#try-it-in-60
 
 **What the external LLM receives**
 
-<p dir="rtl">رقم جواز السفر: [PASSPORT_1]، [DOB_1]، الاسم: [PER_1].</p>
+<p dir="rtl">رقم جواز السفر: [PASSPORT_1]، تاريخ الميلاد: [DOB_1]، الاسم: [PER_1].</p>
 
 **Masked:** `[PASSPORT_1]` passport · `[DOB_1]` date of birth · `[PER_1]` person
 

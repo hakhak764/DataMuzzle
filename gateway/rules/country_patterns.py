@@ -3,9 +3,11 @@
 
 This file is a rule pack under the MIT licence (see gateway/rules/LICENSE), so anyone can reuse the formats freely.
 The detection engine that applies them (gateway/pii.py and the rest of the gateway) stays under AGPL-3.0.
-Order of PATTERNS = priority when spans overlap. All test values in this repository are invented.
+Order of PATTERNS = priority when spans overlap. A pattern with a group "v" hides only that group. All test values in this repository are invented.
 """
 import re
+
+from .phones_dates import AFTER_A_WORD, LOCAL_PHONES, MONEY
 
 _SEP = r"[\s.\-/|_·]{0,3}"      # up to 3 separator chars: "0551 - 234 - 567", "4111/1111/1111/1111", "0551_234_567"
 _SEP_P = r"[\s.\-/|_·,:]{0,3}"  # after an explicit phone prefix only, "," and ":" too ("0551,234,567"); elsewhere they are thousands/time/list separators
@@ -17,7 +19,7 @@ def _fold_lookalikes(s: str) -> str:
     return _LOOKALIKE.sub(lambda m: "0" if m.group() in "Oo" else "1" if m.group() in "Il" else "-", s)
 
 
-_CC = r"(?:966|971|974|965|973|968|20|961|962|963|964|212|213|216|218|33|32|34|39|31|49|44|55|351|1)"  # Gulf, Egypt, Levant, Maghreb, + FR/EU/UK/US
+_CC = r"(?:970|972|222|249|252|253|269|966|971|974|965|973|968|20|961|962|963|964|212|213|216|218|33|32|34|39|31|49|44|55|351|1)"  # Gulf, Egypt, Levant, Maghreb, + FR/EU/UK/US
 _IBAN_CC = r"(?:SA|AE|QA|KW|BH|OM|EG|LB|JO|IQ|MA|DZ|TN|LY|FR|BE|DE|GB|ES|IT|NL)"
 _NUMWORDS = (r"zero|one|two|three|four|five|six|seven|eight|nine|oh|"
              r"z[ée]ro|un|deux|trois|quatre|cinq|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|cent|"
@@ -50,15 +52,17 @@ PATTERNS = [  # order = priority when spans overlap
     # phones: international, then local mobile formats
     ("PHONE", re.compile(r"(?:\+|00)" + _CC + r"(?:\s?\(0\))?" + _SEP_P + r"\d(?:" + _SEP_P + r"\d){6,10}(?!\d)")),
     ("PHONE", re.compile(r"(?<![\d.,])(?<!\d-)0[1-9](?:(?: \d\d){4}|(?:\.\d\d){4}|(?:-\d\d){4})(?!\d)")),   # France, Morocco, in pairs: 01 42 68 53 00
+    *[(etype, rx) for etype, rx, _ in LOCAL_PHONES],   # the 22 Arab countries
     ("PHONE", re.compile(r"(?<!\d)0(?:5\d|1[0125]|[67]" + _SEP_P + r"\d)(?:" + _SEP_P + r"\d){7,8}(?!\d)")),  # SA/AE 05x, EG 01x, MA 06/07
     ("PHONE", re.compile(r"(?<!\d)09[1-5]" + _SEP_P + r"\d(?:" + _SEP_P + r"\d){6}(?!\d)")),   # Libya mobile 091-095 + 7 digits
     ("PHONE", re.compile(r"(?<!\d)\(0\d{2}\)[\s.\-]?\d{3}[\s.\-]?\d{4}(?!\d)")),              # local with bracketed prefix: (055) 123 4567
     ("PHONE", re.compile(r"(?<![\d+])(?:966|971)5\d{8}(?!\d)")),                              # Gulf mobile written without "+": 966551234567
     ("PHONE", re.compile(r"(?<![\d+])(?:\+?1[\s.\-])?(?:\(\d{3}\)\s?|\d{3}[\s.\-])\d{3}[\s.\-]\d{4}(?!\d)")),   # US/CA: (415) 555-2671, 415-555-2671
     ("NATID", re.compile(r"(?<!\d)[12]\d{9}(?!\d)")),                     # Saudi national ID / iqama (10)
-    ("PHONE", re.compile(r"(?<!\d)(?!(?:19|20)\d\d[-/.]\d\d[-/.]\d\d)(?!(?:19|20)\d\d\s?/\s?\d{3,4}(?!\d))[2-9](?:" + _SEP + r"\d){7}(?!\d)")),  # Tunisia 8-digit (also spaced out)
+    ("PHONE", re.compile(r"(?<!\d)(?<!0x)(?!(?:19|20)\d\d-\d{4}(?!\d))(?!\d\d[-/.]\d\d[-/.](?:19|20)\d\d(?!\d))(?!(?:19|20)\d\d[-/.]\d\d[-/.]\d\d)(?!(?:19|20)\d\d\s?/\s?\d{3,4}(?!\d))[2-9](?:" + _SEP + r"\d){7}(?!\d)" + MONEY)),  # Tunisia 8-digit (also spaced out)
     ("NATID", re.compile(r"(?<!\d)[01]\d{7}(?!\d)")),                     # Tunisia CIN (8)
     ("PHONE", re.compile(r"(?<!\d)\(\d{2}\)\s?9?\d{4}-?\d{4}(?!\d)")),             # Brazil local: (11) 91234-5678
+    *[(etype, rx) for etype, rx, _ in AFTER_A_WORD],   # "Tél. : 3215230"
     ("CPF", re.compile(r"(?<!\d)\d{11}(?!\d)")),                                  # raw CPF, accepted only if check digits match
     # fail-closed catch-alls: long digit runs written one digit at a time, or spelled out in words
     ("NUMSEQ", re.compile(r"(?<!\d)(?:\d[\s.\-]){7,}\d(?!\d)")),

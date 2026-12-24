@@ -79,7 +79,7 @@ account (CCP) with its 2-digit key; Egyptian InstaPay address (`name@instapay`);
 
 ## Phones
 
-Number ranges follow the ITU plans as published in the metadata of [libphonenumber](https://github.com/google/libphonenumber) (A). Local form: a leading 0 in Algeria, Egypt, Iraq, Jordan, Lebanon,
+The rules in `gateway/rules/phones_dates.py` use these ranges (libphonenumber 9.0.46, read December 24, 2026). Number ranges follow the ITU plans as published in the metadata of [libphonenumber](https://github.com/google/libphonenumber) (A). Local form: a leading 0 in Algeria, Egypt, Iraq, Jordan, Lebanon,
 Libya, Morocco, Palestine, Saudi Arabia, Somalia, Sudan, Syria, the UAE and Yemen; no leading 0 in Bahrain, Comoros, Djibouti, Kuwait, Mauritania, Oman,
 Qatar and Tunisia, where the local number is 8 digits (7 in Comoros).
 

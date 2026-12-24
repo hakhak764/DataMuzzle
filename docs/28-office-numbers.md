@@ -47,7 +47,6 @@ Arabic, English and Turkish, 2.5 million characters) the new rules fire 0 times.
 - Labels we don't know, or a label more than 24 characters away from its number.
 - A list after a label in the singular, unless it has "et", "and" or "و": "matricule 4512, 1850" is an employee and a salary.
 - "salarié 4512" without "n°", and "Patente 350000" without "n°" or ":", because these are usually amounts.
-- A phone followed by an amount: "+216 98 765 432 - 980,500" hides half of the amount. The phone rule does this on main too.
 - The other way round: an amount without a currency right after a label, like "Cotisations CNSS : 1 250 000", is taken for a number and hidden.
 - A column of amounts named after the fund ("CNSS", "الضمان الاجتماعي") is hidden like a column of its numbers, with table reading.
 - A number glued to the next one by a comma only, in a comma table pasted as plain text: "SIRET 393029875 59718,2026" can leave its last digits visible.
