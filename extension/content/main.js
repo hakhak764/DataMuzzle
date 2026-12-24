@@ -345,7 +345,7 @@ function takeApart(html) {
   }
   const unseen = doc.createTreeWalker(doc, NodeFilter.SHOW_COMMENT);
   while (unseen.nextNode()) rest.push(unseen.currentNode.data);
-  for (const n of doc.querySelectorAll("style, script, head, template, noscript")) { rest.push(n.localName === "template" ? n.innerHTML : n.textContent); n.remove(); }
+  for (const n of doc.querySelectorAll("style, script, head, template, noscript")) { rest.push(n.textContent, n.content?.textContent ?? "", ...[...(n.content?.querySelectorAll("*") ?? [])].flatMap((x) => [...x.attributes].map((a) => a.value))); n.remove(); }
   for (const n of doc.querySelectorAll("td, th")) if (n.nextElementSibling) n.append("\t");   // a table keeps its columns: their titles say what is private
   for (const n of doc.querySelectorAll("br, p, div, li, tr, h1, h2, h3, h4, h5, h6")) n.append("\n");
   return { words: (doc.body?.textContent ?? "").replace(/\n{3,}/g, "\n\n").trim(), links: links.join("\n"), rest: rest.join("\n") };
