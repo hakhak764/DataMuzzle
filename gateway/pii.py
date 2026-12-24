@@ -12,6 +12,7 @@ from .names import find_names_locations
 from .normalize import normalize, to_original
 from .rules.country_patterns import PATTERNS, _cnpj_ok, _cpf_ok, _fold_lookalikes, _luhn_ok  # noqa: F401  (MIT rule pack)
 from .rules.intl_ids import find_intl_ids  # MIT rule pack
+from .rules.labelled_numbers import LABELLED_TYPES, amount_or_date  # MIT rule pack
 from .llm_ner import llm_entities
 from .secrets import find_secrets, find_terms
 
@@ -30,6 +31,8 @@ class Entity:
 _B64 = re.compile(r"(?<![A-Za-z0-9+/_\-])[A-Za-z0-9+/_\-]{16,}={0,2}(?![A-Za-z0-9+/_\-])")
 _HEX = re.compile(r"(?<![0-9A-Fa-f])(?:[0-9A-Fa-f]{2}){8,}(?![0-9A-Fa-f])")
 _PCT = re.compile(r"(?:%[0-9A-Fa-f]{2}[\w.\-@+]*){4,}")
+_OPEN = re.compile(r"[^\W_]*\d(?:[^\ue000\n]*[^\W_])?")   # what an older rule hides and the new spans leave open
+_GLUE = re.compile(r"\s{0,3}|[.\-/]")   # between two parts of one number
 
 
 def _decoded_candidates(norm: str):
@@ -59,33 +62,18 @@ def _decoded_candidates(norm: str):
                 yield m.start(), m.end(), dec
 
 
-def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: list[str] | None = None, _depth: int = 0) -> list[Entity]:
-    norm, idx = normalize(text)
-    norm = _fold_digits(norm)
-    taken = [False] * len(norm)
-
-    def ent(etype: str, s: int, e: int) -> Entity:
-        os_, oe = to_original(idx, s, e)
-        return Entity(etype, os_, oe, text[os_:oe])
-
-    found: list[Entity] = []
-    # secrets and the client's own terms first: they win overlaps with the number patterns
-    for etype, ss, se in find_secrets(norm) + find_terms(norm, terms or []):
-        if any(taken[ss:se]):
-            continue
-        for i in range(ss, se):
-            taken[i] = True
-        found.append(ent(etype, ss, se))
-    numtext = _fold_lookalikes(norm)
-    # international IDs (checksum-validated, or label-gated where the format has no checksum): before the generic number patterns
-    for etype, s, e in find_intl_ids(numtext):
+def _number_spans(numtext: str, taken: list[bool], older: bool = False) -> list[tuple[str, int, int]]:
+    """International IDs (checksum-validated, or label-gated where the format has no checksum), then the generic number patterns. `older`
+    leaves out the office numbers that only a label gives away. Marks what it finds in `taken`."""
+    spans = []
+    for etype, s, e in find_intl_ids(numtext, older):
         if any(taken[s:e]):
             continue
         for i in range(s, e):
             taken[i] = True
-        found.append(ent(etype, s, e))
-    # what is found is blanked, or a pattern that begins inside it runs over the next number: "SIREN 552 100 349 - 98 123 456"
-    numtext = "".join("\ue000" if taken[i] else c for i, c in enumerate(numtext))
+        spans.append((etype, s, e))
+    if not older:   # what is found is blanked, or a pattern that begins inside it runs over the next number: "SIREN 552 100 349 - 98 123 456"
+        numtext = "".join("\ue000" if taken[i] else c for i, c in enumerate(numtext))
     for etype, rx in PATTERNS:
         for m in rx.finditer(numtext):
             s, e = m.span()
@@ -104,7 +92,57 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
                 continue
             for i in range(s, e):
                 taken[i] = True
-            found.append(ent(etype, s, e))
+            spans.append((etype, s, e))
+    return spans
+
+
+def _keep_older(numtext: str, spans: list[tuple[str, int, int]], older: list[tuple[str, int, int]], taken: list[bool]) -> list[tuple[str, int, int]]:
+    """A label never uncovers what the older rules hide: "Salarié n° 0661 234567" is a phone, not employee 0661. An amount, a date, or a number
+    set apart from the labelled one stays."""
+    for etype, s, e in older:
+        for m in _OPEN.finditer("".join("\ue000" if taken[i] else numtext[i] for i in range(s, e))):
+            a, b = s + m.start(), s + m.end()
+            left, right = a - 1, b
+            while left >= s and not taken[left]:
+                left -= 1
+            while right < e and not taken[right]:
+                right += 1
+            touches = (left >= s and _GLUE.fullmatch(numtext[left + 1:a])) or (right < e and _GLUE.fullmatch(numtext[b:right]))
+            if not touches or amount_or_date(numtext, a):
+                continue
+            inside = [x for x in spans if x[1] < e and s < x[2]]
+            if all(s <= x[1] and x[2] <= e for x in inside):
+                a, b, spans = s, e, [x for x in spans if x not in inside]
+            for i in range(a, b):
+                taken[i] = True
+            spans.append((etype, a, b))
+    return spans
+
+
+def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: list[str] | None = None, _depth: int = 0) -> list[Entity]:
+    norm, idx = normalize(text)
+    norm = _fold_digits(norm)
+    taken = [False] * len(norm)
+
+    def ent(etype: str, s: int, e: int) -> Entity:
+        os_, oe = to_original(idx, s, e)
+        return Entity(etype, os_, oe, text[os_:oe])
+
+    found: list[Entity] = []
+    # secrets and the client's own terms first: they win overlaps with the number patterns
+    for etype, ss, se in find_secrets(norm) + find_terms(norm, terms or []):
+        if any(taken[ss:se]):
+            continue
+        for i in range(ss, se):
+            taken[i] = True
+        found.append(ent(etype, ss, se))
+    numtext = _fold_lookalikes(norm)
+    before = list(taken)
+    numbers = _number_spans(numtext, taken)
+    if any(x[0] in LABELLED_TYPES for x in numbers):
+        numbers = _keep_older(numtext, numbers, _number_spans(numtext, before, older=True), taken)
+    for etype, s, e in numbers:
+        found.append(ent(etype, s, e))
     # encoded blobs (base64 / hex / %-escapes): decode once and rescan; a hit hides the whole blob
     if _depth == 0:
         for s_, e_, dec in _decoded_candidates(norm):

@@ -10,7 +10,7 @@ import re
 _SEP = r"[\s.\-/|_·]{0,3}"      # up to 3 separator chars: "0551 - 234 - 567", "4111/1111/1111/1111", "0551_234_567"
 _SEP_P = r"[\s.\-/|_·,:]{0,3}"  # after an explicit phone prefix only, "," and ":" too ("0551,234,567"); elsewhere they are thousands/time/list separators
 # letters typed for digits: "055l234567", "O551234567" (O/o -> 0, I/l -> 1). 1 char -> 1 char; used for the number patterns only
-_LOOKALIKE = re.compile(r"(?<=\d)[OoIl](?=\d)|(?<!\w)[Oo](?=\d{3})|(?<=[^\W_])[\u2010-\u2015\u2212](?=[^\W_])")   # and the hyphens and dashes of Word and PDF files
+_LOOKALIKE = re.compile(r"(?<=\d)[OoIl](?=\d)|(?<!\w)[Oo](?=\d{3})|(?<=[^\W_])[\u2010\u2011](?=[^\W_])")   # and the hyphens and dashes of Word and PDF files
 
 
 def _fold_lookalikes(s: str) -> str:
@@ -35,7 +35,7 @@ PATTERNS = [  # order = priority when spans overlap
     ("NATID", re.compile(r"(?:\bCIN\b|\bCNIE\b|(?i:carte nationale|البطاقة الوطنية))\W{0,12}(?:(?i:n[°o]|numéro|رقم)\W{0,6})?[A-Z]{1,2}\s?\d{5,6}(?![\dA-Za-z])")),   # Morocco CIN/CNIE: 1-2 letters + digits, after its label
     ("DOB", re.compile(r"(?i:\bn[ée]e? le|date de naissance|date of birth|\bDOB\b|born on|تاريخ الميلاد|تاريخ الولادة|من مواليد|المولود في|المولودة في)\s*:?\s*"
                        r"(?:\d{1,2}[/.\-]\d{1,2}[/.\-](?:19|20)?\d{2}|(?:19|20)\d{2}-\d{2}-\d{2})(?!\d)")),   # date of birth, only after its label
-    ("PLATE", re.compile(r"(?i)(?<!\d)\d{1,4}\s*(?:تونس|TUN?)\s*\d{1,4}(?!\d)")),   # Tunisian plate: serial, تونس / TUN / TU, number
+    ("PLATE", re.compile(r"(?i)(?<!\d)\d{1,4}\s*(?:تونس|TUN?)\s*\d{1,4}(?![\d/])")),   # Tunisian plate: serial, تونس / TUN / TU, number
     ("PLATE", re.compile(r"(?<![A-Za-z])RS\s*\d{5,6}(?!\d)")),   # régime suspensif plates
     ("IBAN", re.compile(r"\b" + _IBAN_CC + r"\d{2}(?:\s?[A-Z0-9]){11,30}\b", re.I)),
     # Brazil: CPF / CNPJ (check digits validated below), formatted first
@@ -49,7 +49,7 @@ PATTERNS = [  # order = priority when spans overlap
     ("RIB", re.compile(r"(?<!\d)(?:\d" + _SEP + r"){19}\d(?!\d)")),
     # phones: international, then local mobile formats
     ("PHONE", re.compile(r"(?:\+|00)" + _CC + r"(?:\s?\(0\))?" + _SEP_P + r"\d(?:" + _SEP_P + r"\d){6,10}(?!\d)")),
-    ("PHONE", re.compile(r"(?<![\d.,])0[1-9](?:(?: \d\d){4}|(?:\.\d\d){4}|(?:-\d\d){4})(?!\d)")),   # France, Morocco, in pairs: 01 42 68 53 00
+    ("PHONE", re.compile(r"(?<![\d.,])(?<!\d-)0[1-9](?:(?: \d\d){4}|(?:\.\d\d){4}|(?:-\d\d){4})(?!\d)")),   # France, Morocco, in pairs: 01 42 68 53 00
     ("PHONE", re.compile(r"(?<!\d)0(?:5\d|1[0125]|[67]" + _SEP_P + r"\d)(?:" + _SEP_P + r"\d){7,8}(?!\d)")),  # SA/AE 05x, EG 01x, MA 06/07
     ("PHONE", re.compile(r"(?<!\d)09[1-5]" + _SEP_P + r"\d(?:" + _SEP_P + r"\d){6}(?!\d)")),   # Libya mobile 091-095 + 7 digits
     ("PHONE", re.compile(r"(?<!\d)\(0\d{2}\)[\s.\-]?\d{3}[\s.\-]?\d{4}(?!\d)")),              # local with bracketed prefix: (055) 123 4567

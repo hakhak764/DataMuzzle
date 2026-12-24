@@ -155,8 +155,8 @@ def _find_ibans(text: str):
                 yield m.start(), end
 
 
-def find_intl_ids(text: str) -> list[tuple[str, int, int]]:
-    """(type, start, end) for every international identifier found; earlier patterns win overlaps."""
+def find_intl_ids(text: str, older: bool = False) -> list[tuple[str, int, int]]:
+    """(type, start, end) for every international identifier found; earlier patterns win overlaps. `older` leaves out LABELLED_NUMBERS."""
     text = _DASH.sub("-", text)   # also with spaces around: "12345678 – 90"
     taken = [False] * len(text)
     out = []
@@ -169,7 +169,7 @@ def find_intl_ids(text: str) -> list[tuple[str, int, int]]:
 
     for s, e in _find_ibans(text):   # first: a valid IBAN's digit groups must not be read as other IDs
         add("IBAN", s, e)
-    for etype, rx, check in INTL_PATTERNS:
+    for etype, rx, check in INTL_PATTERNS[len(LABELLED_NUMBERS):] if older else INTL_PATTERNS:
         for m in rx.finditer(text):
             s, e = m.span("v") if "v" in rx.groupindex else m.span()
             if check(text[s:e]):
