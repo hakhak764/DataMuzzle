@@ -108,13 +108,15 @@ function grown(box, tag, value) {
  *   - values: this text gets tags of its own, the same words the same one, and no later text gets them
  * The user's private words are hidden however long the text is: whether they are found is not counted.
  */
-const WORDS = 2000, VALUES = 300;   // at once; and then one word or value a second. Ordinary use must not reach WORDS: past it, a password that comes back alone is not known
+// At once, and how much comes back in a second. Past WORDS a password that comes back alone goes out, so ordinary use must never get there;
+// a list of every eight-digit number is nine thousand times as long. Past VALUES nothing goes out, only the placeholders are new.
+const WORDS = 10000, VALUES = 300, BACK = { words: 10 };
 const runs = (text) => without(text, findTags(text), " ").match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
 const linesOf = (text) => [...new Set(text.split(/[\r\n]+/).map((p) => p.replace(/\s+/g, " ").trim()))];
 class Meter {
   constructor(now = () => Date.now()) { this.now = now; this.left = new Map(); this.paid = new Map(); this.onTake = null; }
   take(kind, n, most) {
-    const now = this.now(), old = this.left.get(kind) ?? { n: most, at: now }, there = Math.min(most, old.n + Math.max(0, now - old.at) / 1000), enough = n <= there;
+    const now = this.now(), old = this.left.get(kind) ?? { n: most, at: now }, there = Math.min(most, old.n + (Math.max(0, now - old.at) / 1000) * (BACK[kind] ?? 1)), enough = n <= there;
     this.left.set(kind, { n: enough ? there - n : there, at: now });
     if (enough && n) this.onTake?.([...this.left].map(([k, v]) => [k, v.n, v.at]));
     return enough;
@@ -129,11 +131,9 @@ class Meter {
   /** May the words of this text be compared? A line that was compared before, in a paste for one, is not counted again: no value reaches over its end. */
   words(text) {
     const parts = linesOf(text), cost = parts.filter((p) => !this.paid.has(p)).reduce((n, p) => n + runs(p), 0);
-    if (!this.take("words", cost, WORDS)) return false;
-    this.knows(text);
-    return true;
+    return this.take("words", cost, WORDS);
   }
-  /** Lines to remember, the last ones only: a page could try them again on every value that comes later. */
+  /** Lines to remember, as they are after hiding: what a paste held before that is no business of the page. The last ones only: a page could try them again on every value that comes later. */
   knows(text) {
     for (const p of linesOf(text)) { this.paid.delete(p); this.paid.set(p, runs(p)); }
     let all = 0;
@@ -230,7 +230,7 @@ async function scanLong(text, vault, allowed, settings, pause = async () => {}, 
   await pause();
   const real = (e) => vault.restore(text.slice(e.start, e.end), true).map((p) => p.text).join("");   // a file can hold our own tags: "[NAME_KQT1] Ben Salah" stands for the whole name
   items = hidden.concat(rest.map((e) => ({ ...e, value: real(e), hidden: false, category: categoryOf(e) }))).sort((a, b) => a.start - b.start);
-  return { items, mask: () => { const list = items.filter((i) => !i.hidden).map((i) => ({ ...i, written: text.slice(i.start, i.end) })), tagOf = meter ? meter.tags(vault, list) : (type, value) => vault.tagFor(type, value); return apply(text, list.map((i) => ({ ...i, to: tagOf(i.type, i.value, i.written) }))); } };
+  return { items, compared, mask: () => { const list = items.filter((i) => !i.hidden).map((i) => ({ ...i, written: text.slice(i.start, i.end) })), tagOf = meter ? meter.tags(vault, list) : (type, value) => vault.tagFor(type, value); return apply(text, list.map((i) => ({ ...i, to: tagOf(i.type, i.value, i.written) }))); } };
 }
 
 DM.plan = { DEFAULTS, plan, apply, detect, categoryOf, untitled, scanLong, Meter };

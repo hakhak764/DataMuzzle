@@ -29,7 +29,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const key = `vault:${site}`;
   if (msg.type === "vault:load") { queue.then(() => chrome.storage.session.get([key, `meter:${site}`])).then((r) => reply({ entries: r[key] ?? [], meter: r[`meter:${site}`] ?? [] }), () => reply(null)); return true; }
   if (msg.type === "meter" && Array.isArray(msg.left)) return void change(`meter:${site}`, (old) => {   // two tabs: the one that has spent more counts
-    const kept = new Map(old.map((e) => [e[0], e])), left = ([, n, at]) => n - at / 1000;
+    const kept = new Map(old.map((e) => [e[0], e])), left = ([kind, n, at]) => n - (at / 1000) * (kind === "words" ? 10 : 1);   // see Meter
     for (const e of msg.left.slice(0, 40)) if (Array.isArray(e) && typeof e[0] === "string" && Number.isFinite(e[1]) && Number.isFinite(e[2]) && !(kept.has(e[0]) && left(kept.get(e[0])) < left(e))) kept.set(e[0], e);
     return [...kept.values()];
   });

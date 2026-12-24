@@ -403,7 +403,7 @@ function onBlur(e) {
 // ================================================================ files
 
 const files = new DM.Files({
-  check: (text) => DM.plan.scanLong(text, vault, allowed, active(), () => wait(0), undefined, undefined, meter),
+  check: async (text) => { const earlier = vault.byTag.size, found = await DM.plan.scanLong(text, vault, allowed, active(), () => wait(0), undefined, undefined, meter); if (!found.compared && earlier) tooLong(); return found; },
   ask: (file, items) => new Promise((resolve) => {
     pendingFile?.resolve("cancel");
     pendingFile = { name: file.name, items, resolve: (c) => { pendingFile = null; resolve(c); } };

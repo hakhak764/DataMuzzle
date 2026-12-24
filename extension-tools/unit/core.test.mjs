@@ -526,10 +526,10 @@ test("a list of guesses gets tags of its own, in a box, a paste or a file, and l
 test("only so many words are compared with what was hidden, however they are parted and however often it is asked", () => {
   const v = new Vault("KQT"); v.tagFor("SECRET", "Kestrel19"); v.tagFor("NATID", "11 45 21 17 93");
   const count = (text, v, meter) => plan(text, v, new Set(), {}, true, meter).items.length, found = (text, meter) => count(text, v, meter) - count(text, new Vault("KQT"), null), code = (i) => `x${i}y`;
-  for (const sep of [" ", "/", "·", ":", "\u200b", ".", "_"]) assert.equal(found(`${Array.from({ length: 2100 }, (_, i) => code(i)).join(sep)}${sep}Kestrel19`, new Meter(() => 0)), 0, JSON.stringify(sep));
-  assert.equal(found(`${"12 34 ".repeat(1100)} ref 11 45 21 17 93 z`, new Meter(() => 0)), 0, "few pieces, many numbers");
+  for (const sep of [" ", "/", "·", ":", "\u200b", ".", "_"]) assert.equal(found(`${Array.from({ length: 10500 }, (_, i) => code(i)).join(sep)}${sep}Kestrel19`, new Meter(() => 0)), 0, JSON.stringify(sep));
+  assert.equal(found(`${"12 34 ".repeat(5200)} ref 11 45 21 17 93 z`, new Meter(() => 0)), 0, "few pieces, many numbers");
   let now = 0;
-  const meter = new Meter(() => now), ask = (n) => found(`${Array.from({ length: 800 }, (_, i) => code(i + 1000 * n)).join(" ")} Kestrel19`, meter);
+  const meter = new Meter(() => now), ask = (n) => found(`${Array.from({ length: 4000 }, (_, i) => code(i + 5000 * n)).join(" ")} Kestrel19`, meter);
   assert.deepEqual([1, 2, 3].map(ask), [1, 1, 0], "one press after another");
   now = 900_000; assert.equal(ask(4), 1, "later there is room again");
   const mine = new Meter(() => 0), text = `${Array.from({ length: 40 }, (_, i) => `${i}. Please look at this contract and tell me what it means.`).join("\n")}\nclient Kestrel19`, masked = apply(text, plan(text, v, new Set(), {}, true, mine).edits);
@@ -559,14 +559,19 @@ test("a list of names around a tag doesn't say whose name is behind it", () => {
 test("a value that reaches over the end of a sentence is counted, and a line that was compared before counts again for a new value", () => {
   const v = new Vault("KQT"), meter = new Meter(() => 0), go = (text) => plan(text, v, new Set(), {}, true, meter);
   v.tagFor("SECRET", "x.Zorvath9");
-  assert.equal(go(Array.from({ length: 1100 }, (_, i) => `K. Zorvath${i}`).join(" ")).items.filter((i) => i.type === "SECRET").length, 0);
+  assert.equal(go(Array.from({ length: 5200 }, (_, i) => `K. Zorvath${i}`).join(" ")).items.filter((i) => i.type === "SECRET").length, 0);
 });
 test("ordinary use stays under the limit, and only the last lines are remembered", () => {
   const v = new Vault("KQT"), meter = new Meter(() => 0), go = (text) => apply(text, plan(text, v, new Set(), {}, true, meter).edits);
   let box = go(`mot de passe : Kestrel19\n${"Voici un long texte que je colle avant de poser ma question. ".repeat(30)}`);   // one long line
   for (let i = 0; i < 6; i++) { box = go(`${box}\nMme Martine DUBOIS${"abcdef"[i]}, tél. 98 45 21 1${i}, ${"et la suite du dossier ".repeat(12)}`); assert.ok(!go(`${box}\nKestrel19 marche encore ?`).includes("Kestrel19"), `paste ${i}`); }
-  for (let i = 0; i < 20; i++) meter.knows(Array.from({ length: 300 }, (_, k) => `g${i}x${k}`).join(" "));
-  assert.ok([...meter.paid.values()].reduce((a, b) => a + b, 0) <= 2000);
+  for (let i = 0; i < 60; i++) meter.knows(Array.from({ length: 300 }, (_, k) => `g${i}x${k}`).join(" "));
+  assert.ok([...meter.paid.values()].reduce((a, b) => a + b, 0) <= 10000);
+});
+test("what a paste held before it was masked is not remembered", () => {
+  const v = new Vault("KQT"), meter = new Meter(() => 0);
+  plan("mot de passe : Kestrel19", v, new Set(), {}, true, meter);
+  assert.deepEqual([...meter.paid.keys()], ["mot de passe : [SECRET_KQT1]"]);
 });
 test("how many names stand around a tag doesn't depend on whose name is behind it", () => {
   const ask = (name) => { const v = new Vault("KQT"), text = ["Mme [NAME_KQT1] Haddad", ...Array.from({ length: 300 }, (_, i) => `Mme ${["Leila", "Sonia", "Nadia"][i % 3]}${"abcdefghij"[i % 10]}${"klmnopqrst"[Math.floor(i / 30)]} Haddad`)].join("\n"); v.tagFor("PER", name); return apply(text, plan(text, v, new Set(), {}, true, new Meter(() => 0)).edits); };
