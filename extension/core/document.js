@@ -414,12 +414,12 @@ function mistaken(e, cell, number, amount) {
 /**
  * { items, cells() }: items as in plan.scanLong; cells() gives the tags out and returns the cells that change, as [index, text].
  */
-async function scan(doc, vault, allowed, settings, pause) {
+async function scan(doc, vault, allowed, settings, pause, meter = null) {
   const { text, at } = flatten(doc), until = performance.now() + LIMIT;
   const tick = () => { if (performance.now() > until) throw Object.assign(new Error("slow"), { reason: "slow" }); };
   const breathe = async () => { await pause(); tick(); };
   const tables = (_, seen) => { const list = [...inGroups(doc, at, seen, tick)]; for (const e of again(doc, at, [...seen, ...list])) list.push(e); return list; };
-  const found = await DM.plan.scanLong(text, vault, allowed, settings, breathe, undefined, undefined, tables);
+  const found = await DM.plan.scanLong(text, vault, allowed, settings, breathe, undefined, undefined, meter, tables);
   const order = inOrder(at), numbers = new Set(doc.numbers), amounts = new Set(doc.amounts);
   let n = 0, c = 0;
   for (const e of found.items) {

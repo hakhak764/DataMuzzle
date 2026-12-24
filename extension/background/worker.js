@@ -29,7 +29,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const key = `vault:${site}`;
   if (msg.type === "vault:load") { queue.then(() => chrome.storage.session.get(key)).then((r) => reply(r[key] ?? []), () => reply([])); return true; }
   if (msg.type === "vault:add" && Array.isArray(msg.entries)) {
-    const good = msg.entries.filter((e) => Array.isArray(e) && e.length === 3 && e.every((x) => typeof x === "string" && x.length < 5000));
+    const good = msg.entries.filter((e) => Array.isArray(e) && (e.length === 3 || e.length === 4) && e.every((x) => typeof x === "string" && x.length < 5000));
     change(key, (old) => [...old, ...good].slice(-LIMIT));
   } else if (msg.type === "state" && Object.hasOwn(BADGE, msg.state)) {
     const [text, color] = BADGE[msg.state], tabId = sender.tab.id;

@@ -32,9 +32,9 @@ const active = () => ({ ...settings, terms: [...settings.terms, ...handHidden] }
 // ================================================================ checking the box
 
 /** What the box holds that should be hidden. Throws when the box can't be read. */
-function look(ed, commit = false) { const text = ed.read(); return DM.plan.plan(text, vault, allowed, active(), commit, pasted.crowded(text)); }
+function look(ed, commit = false) { const text = ed.read(); return DM.plan.plan(text, vault, allowed, active(), commit, meter); }
 
-const pasted = new DM.plan.Pasted();   // what came into the box by the user's own paste
+const meter = new DM.plan.Meter();   // how much may still be compared with what was hidden before
 
 /**
  * The page can see whether we stop an event of its own, underline a word or count one more value. So for anything its scripts
@@ -129,8 +129,9 @@ async function hideAll(ed) {
     await wait(SETTLE + pass * 50);                  // the editor may redraw the box from its own copy: only what survives that counts
     now = look(ed, true);
     if (now.edits.length) continue;
+    if (squash(now.real) !== before) return false;   // the same message, nothing lost or doubled
     if (first.edits.length) ed.setCaret(at === null ? Infinity : now.boxAt(at));   // where the user left it
-    return squash(now.real) === before;   // same message, nothing lost or doubled
+    return true;
   }
   return false;
 }
@@ -167,7 +168,6 @@ async function hideThenSend(target, resend, press, round = 0) {
   // Only values the page could read anyway: an alarm about any other would tell it, in a text full of guesses, that one is right.
   const before = ed.read(), sent = stood, shown = replies?.count(sent) ?? 0;
   stood = [];
-  pasted.sent();
   again(() => resend(target));
   busy = false;
   await wait(1800);
@@ -202,10 +202,11 @@ const stop = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
 let down = { at: -1e9, on: [] };          // when that was, and what was under it, from the inside out
 const clicked = new WeakSet();            // the clicks that followed
 const byHand = (e) => e.isTrusted && e.type !== "submit" && (e.type !== "click" || clicked.has(e));
+const typing = (el) => !!boxOf(el) || (el instanceof HTMLInputElement && !/^(?:button|submit|reset|checkbox|radio|image)$/.test(el.type));   // a space in a text presses nothing
 function notePress(e) {
   if (!e.isTrusted) return;
   const now = performance.now();
-  if (e.type === "pointerdown" || (e.type === "keydown" && (e.key === "Enter" || e.key === " "))) down = { at: now, on: e.composedPath() };
+  if (e.type === "pointerdown" || (e.type === "keydown" && (e.key === "Enter" || e.key === " ") && !typing(e.composedPath()[0]))) down = { at: now, on: e.composedPath() };
   else if (e.type === "click") { if (now - down.at < 5000 && down.on.includes(e.composedPath()[0])) clicked.add(e); down = { at: -1e9, on: [] }; }
 }
 let gesture = { at: -1e9, used: true };   // the last real press that may send: Enter in the message box, or a click on a button
@@ -257,7 +258,7 @@ function sendTarget(node) {
   while (button && !(button instanceof HTMLElement)) button = button.parentElement;   // an icon can't be pressed, what holds it can
   if (!button) return null;
   const near = nearestBox(button) ?? (named && box?.el.isConnected ? box.el : null);
-  if (!near) return null;
+  if (!near || button.contains(near) || button.getBoundingClientRect().height > 200) return null;   // a "button" around half the page would make every click a press of Send
   if (named) return { button, el: near, sure: true };
   const words = [button.getAttribute("aria-label"), button.getAttribute("data-testid"), button.id, button.title, button.innerText?.slice(0, 40)].join(" ");
   if (NOT_SEND.test(words.replace(/[-_]/g, " ")) && !SENDISH.test(button.getAttribute("aria-label") ?? "")) return null;
@@ -343,7 +344,7 @@ function takeApart(html) {
 /** Is there something private behind the visible words? A web address is full of long numbers: there, only mail addresses, keys and what the link itself names (wa.me/216..., ?cin=...) count. */
 function carriesMore({ words, links, rest }) {
   if (links.length > 50000 || rest.length > 50000) return true;   // too much to check while the user waits
-  const found = (text) => (text ? DM.plan.plan(text, vault, allowed, active(), false).items.filter((i) => !i.hidden) : []);
+  const found = (text) => (text ? DM.plan.plan(text, nobody, allowed, active(), false).items.filter((i) => !i.hidden) : []);
   return found(rest).length > 0 || found(words).length > 0 || found(links).some((i) => i.type === "EMAIL" || i.type === "SECRET") || !DM.reading.inLinks(links).next().done;
 }
 function onPaste(e) {
@@ -356,14 +357,13 @@ function onPaste(e) {
   if (!text && (!html || data.files.length)) return void files.handle(e);   // a file or a copied picture
   const parts = html ? takeApart(html) : null;
   text ||= parts.words;
-  const p = DM.plan.plan(text, vault, allowed, active());
-  pasted.add(DM.plan.apply(text, p.edits));
+  const p = DM.plan.plan(text, vault, allowed, active(), true, meter), masked = DM.plan.apply(text, p.edits);
   if (!p.edits.length && !(parts && carriesMore(parts))) { files.handle(e); return soon(); }
   // Only the plain text goes in. Copying from Excel or Word also puts a picture of the cells on the clipboard: left out too.
   stop(e);                                          // the site never sees the real values
   if (!el) return overlay.alert("stopped", vars(), [["alert.close"]], { bad: true });
   if (el !== boxOf(target)) { el.focus(); wrap(el).caretToEnd?.(); }
-  wrap(el).insert(DM.plan.apply(text, p.edits));
+  wrap(el).insert(masked);
   if (p.items.length) celebrate(p.items.length);
   soon();
 }
@@ -402,19 +402,19 @@ function checkName(name) {
   const [, stem, ext] = /^(.*?)(\.[^.]*)?$/s.exec(name), words = stem.replace(/[_\-.+]/g, " "), look = (commit) => DM.plan.plan(words, vault, allowed, active(), commit);
   return { items: look(false).items, mask: () => { const p = look(true); return p.edits.length ? DM.plan.apply(words, p.edits) + (ext ?? "") : name; } };
 }
+let asking = Promise.resolve();
 const files = new DM.Files({
-  check: (text) => DM.plan.scanLong(text, vault, allowed, active(), () => wait(0)),
+  check: (text) => DM.plan.scanLong(text, vault, allowed, active(), () => wait(0), undefined, undefined, meter),
   checkName,
   async open(file) {
     const slow = setTimeout(() => overlay.alert("reading", {}, [], { body: false }), 700);   // without the file's name: the page can read our alerts, and has not got the file yet
-    try { return await DM.documents.open(file, { home: overlay.layer, check: (doc) => DM.document.scan(doc, vault, allowed, active(), () => wait(0)) }); }
+    try { return await DM.documents.open(file, { home: overlay.layer, check: (doc) => DM.document.scan(doc, vault, allowed, active(), () => wait(0), meter) }); }
     finally { clearTimeout(slow); overlay.hideAlert("reading"); }
   },
-  ask: (file, { items = [], notes = [], kind = null, refused = null }) => new Promise((resolve) => {
-    pendingFile?.resolve("cancel");
+  ask: (file, { items = [], notes = [], kind = null, refused = null }) => asking = asking.then(() => new Promise((resolve) => {   // one question after the other: a second file waits for the first
     pendingFile = { name: file.name, items, notes, kind, refused, resolve: (c) => { pendingFile = null; resolve(c); } };
     openPanel("file");
-  }),
+  })),
   folder() { overlay.alert("folder", vars(), [["alert.close"]], { ms: 9000 }); },
   unread(list) { overlay.alert("unread", { ...vars(), file: list.slice(0, 3).map((f) => f.name).join(", ") + (list.length > 3 ? ` +${list.length - 3}` : "") }, [["alert.close"]], { ms: 9000 }); },
 });
@@ -567,7 +567,7 @@ DM.settings.onChange(apply);
 function apply(s) { settings = s; DM.strings.setLanguage(s.language); if (overlay) { overlay.language(); soon(0); } }
 
 let outbox = [];   // a file can bring thousands at once: one message for all of them
-vault.onAdd = (tag, value, type) => { if (outbox.push([tag, value, type]) === 1) queueMicrotask(() => { toWorker({ type: "vault:add", entries: outbox }); outbox = []; }); };
+vault.onAdd = (tag, value, type, apart) => { if (outbox.push(apart ? [tag, value, type, "apart"] : [tag, value, type]) === 1) queueMicrotask(() => { toWorker({ type: "vault:add", entries: outbox }); outbox = []; }); };
 toWorker({ type: "vault:load" }).then((entries) => { if (Array.isArray(entries)) { vault.merge(entries); replies?.soon(); } });
 
 function ready() {

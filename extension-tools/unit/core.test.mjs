@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const EXT = join(dirname(fileURLToPath(import.meta.url)), "../../extension");
 for (const f of ["detector/runtime.js", "detector/detector.js", "detector/table-rules.js", "detector/tables.js", "core/placeholder.js", "core/strings.js", "core/settings.js", "core/vault.js", "core/named.js", "core/people.js", "core/reading.js", "core/plan.js", "content/sites.js", "content/files.js"])
   await import(join(EXT, f));
-const { Vault, decodeText, plan: { plan, apply, scanLong }, placeholder: { findTags, newCode, CATEGORIES }, strings, settings, sites } = globalThis.DataMuzzle;
+const { Vault, decodeText, plan: { plan, apply, scanLong, Meter }, placeholder: { findTags, newCode, CATEGORIES }, strings, settings, sites } = globalThis.DataMuzzle;
 const hide = (text, vault = new Vault("KQT"), allowed, opts) => { const p = plan(text, vault, allowed, opts); return apply(text, p.edits); };
 const back = (vault, text, exact) => vault.restore(text, exact).map((p) => p.text).join("");
 
@@ -416,10 +416,6 @@ test("a page can't work out a hidden value from what is hidden around its tag", 
   };
   const one = react("08452196");
   for (const other of ["12345678", "99887766", "4111111111", "0"]) assert.equal(react(other), one);
-  // a list of guesses: with strange = true each gets a tag of its own, and nothing without its label is hidden for having been hidden before
-  const v = new Vault("KQT"); v.tagFor("NATID", "08452196");
-  const list = ["CIN: 08452195", "CIN: 08452196", "CIN: 08452197", "see 08452196 there"].join("\n");
-  assert.equal(apply(list, plan(list, v, new Set(), {}, true, true).edits).replace(/KQT\d/g, "KQT#"), "CIN: [ID_KQT#]\nCIN: [ID_KQT#]\nCIN: [ID_KQT#]\nsee [ID_KQT#] there");
 });
 test("source code stays readable", () => {
   for (const x of ["async function login(\n\temail,\n\tpassword\n) {\n\tconst user = await db.find(email);\n\tif (!user) {\n\t\treturn null;\n\t}\n}", 'import (\n\t"go/token"\n\t"fmt"\n)\n\nfunc main() {\n\tx := 1\n\tfmt.Println(x)\n}', "- Security\n\t- Password\n\t- Users\n\t- Roles",
@@ -510,12 +506,33 @@ test("amounts and dates on a payslip stay, streets and numbers of any kind go", 
   check("wifi maison : Lavande-2214-ouest\ncoffre bureau 7319\n- DB_PASS=blue sky lamp\nmdp net-entreprises toujours Compta2026!", ["Lavande", "7319", "blue", "lamp", "Compta2026"], ["wifi maison"]);
   check("datadog key 3f9a1c77e2b84d05a6c1f0e98b7d2c46", ["3f9a1c77"], ["datadog key"]);
 });
-test("a list of guesses is known for what it is, however it is written", () => {
-  const { Pasted } = globalThis.DataMuzzle.plan, mine = new Pasted(), phone = (i) => String(20_000_000 + i * 7919).slice(0, 8);
-  for (const sep of [" ", "/", "·", ":", "،", "\u200b", ".", "_"]) assert.ok(new Pasted().crowded(Array.from({ length: 5000 }, (_, i) => phone(i)).join(sep) + "."), JSON.stringify(sep));
-  assert.ok(new Pasted().crowded(Array.from({ length: 2000 }, (_, i) => `${20 + (i % 70)} ${10 + (i % 89)} ${10 + (i % 83)} ${10 + (i % 79)}`).join("\n")), "few pieces, many numbers");
-  const table = Array.from({ length: 900 }, (_, i) => `Client${i}\t${phone(i)}\t${i},50`).join("\n");
-  mine.add(table);
-  assert.ok(!mine.crowded(`Which of these is late?\n${table}`), "a table of the user's own");
-  assert.ok(!new Pasted().crowded("I would like to know how this works in practice, and why. ".repeat(20)), "typed by hand");
+
+// ---- found by the security review of the fifth round: a page can put its guesses on the clipboard, or list them before the value comes
+test("a list of guesses gets tags of its own, in a box, a paste or a file, and lends them to no later text", async () => {
+  const cin = (i) => String(8_452_000 + i).padStart(8, "0"), list = Array.from({ length: 1000 }, (_, i) => `CIN: ${cin(i)}`).join("\n"), go = (text, v, meter) => apply(text, plan(text, v, new Set(), {}, true, meter).edits);
+  const tags = (text) => text.match(/\[ID_KQT\d+\]/g);
+  const v = new Vault("KQT"), meter = new Meter(() => 0), old = v.tagFor("NATID", cin(196));
+  const out = tags(go(list, v, meter));
+  assert.equal(new Set(out).size, 1000); assert.ok(!out.includes(old), "the hidden value shows");
+  assert.equal(new Set(tags(go(`${list}\n${list}`, v, new Meter(() => 0)))).size, 1000, "the same value, the same tag");
+  assert.equal(go(`CIN: ${cin(196)}`, v, new Meter()), `CIN: ${old}`);
+  assert.ok(!out.includes(tags(go(`CIN: ${cin(7)}`, v, new Meter()))[0]), "a value that came after the guesses shows");
+  const again = new Vault("KQT"); again.merge([...v.byTag].map(([t, x]) => [t, x.value, x.type, ...(x.apart ? ["apart"] : [])]));   // after a reload
+  assert.equal(go(`CIN: ${cin(196)}`, again, new Meter()), `CIN: ${old}`);
+  assert.ok(!out.includes(tags(go(`CIN: ${cin(7)}`, again, new Meter()))[0]));
+  const file = (await scanLong(list, v, new Set(), {}, undefined, undefined, undefined, new Meter())).mask();
+  assert.ok(!tags(file).includes(old)); assert.equal(back(v, file), list);
+});
+test("only so many words are compared with what was hidden, however they are parted and however often it is asked", () => {
+  const v = new Vault("KQT"); v.tagFor("SECRET", "Kestrel19"); v.tagFor("NATID", "11 45 21 17 93");
+  const count = (text, v, meter) => plan(text, v, new Set(), {}, true, meter).items.length, found = (text, meter) => count(text, v, meter) - count(text, new Vault("KQT"), null), code = (i) => `x${i}y`;
+  for (const sep of [" ", "/", "·", ":", "\u200b", ".", "_"]) assert.equal(found(`${Array.from({ length: 700 }, (_, i) => code(i)).join(sep)}${sep}Kestrel19`, new Meter(() => 0)), 0, JSON.stringify(sep));
+  assert.equal(found(`${"12 34 ".repeat(400)} ref 11 45 21 17 93 z`, new Meter(() => 0)), 0, "few pieces, many numbers");
+  let now = 0;
+  const meter = new Meter(() => now), ask = (n) => found(`${Array.from({ length: 200 }, (_, i) => code(i + n)).join(" ")} Kestrel19`, meter);
+  assert.deepEqual([1, 2, 3].map(ask), [1, 1, 0], "one press after another");
+  now = 300_000; assert.equal(ask(4), 1, "later there is room again");
+  const mine = new Meter(() => 0), text = `${"Please look at this contract and tell me what it means. ".repeat(40)}\nclient Kestrel19`, masked = apply(text, plan(text, v, new Set(), {}, true, mine).edits);
+  assert.ok(!masked.includes("Kestrel19"));
+  assert.equal(found(`${masked}\nand what about Kestrel19 then?`, mine), 2, "a paste is not counted twice");
 });
