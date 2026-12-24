@@ -87,7 +87,7 @@ function tableSpans(text, found, message = false, delimiters = null) {   // deli
   let n = 0;
   for (const [i, line] of lines(text, start)) {
     if (++n <= FIRST_LINES) first.add(i);
-    if (search(R._ANY, _plain(line))) marked.add(i);
+    if (search(R._ANY, _plain(line)) || (message && NUMBERED.test(_plain(line)))) marked.add(i);
   }
   if (!marked.size) return [];
   const names = found.filter((e) => e[0] === "PER").map((e) => e[1]).sort((a, b) => a - b);
@@ -95,7 +95,7 @@ function tableSpans(text, found, message = false, delimiters = null) {   // deli
   const read = (text, delimiter, rows) => {
     const [tables, pairs] = _tables(text, rows, delimiter, first, marked, message);
     for (const p of pairs) spans.push(p);
-    for (const table of tables) for (const p of _columns(text, table, names)) spans.push(p);
+    for (const table of tables) for (const p of _columns(text, table, names, message)) spans.push(p);
   };
   if (message && !delimiters && /[^\s.!?:,;][ \xa0]{2,}\S/.test(text)) {   // message: columns lined up with spaces; a tab in the place of the first one keeps every position
     const tabbed = text.replace(/(?<=[^\s.!?:,;])[ \xa0]{2,}(?=\S)/g, (m) => "\t" + m.slice(1));
@@ -103,12 +103,21 @@ function tableSpans(text, found, message = false, delimiters = null) {   // deli
   }
   for (const delimiter of delimiters ?? "\t;│|,") {
     if (!text.includes(delimiter)) continue;
-    const readings = [_rows(text, start, delimiter)];
-    if (readings[0].some((row) => row.end > row.start && lineEnd(text, row.start) < row.end)) readings.push(_rows(text, start, delimiter, false));
-    for (const rows of readings) read(text, delimiter, rows);
+    const read_ = message && delimiter === "," ? text.replace(R._LINE, pointed) : text, readings = [_rows(read_, start, delimiter)];
+    if (readings[0].some((row) => row.end > row.start && lineEnd(read_, row.start) < row.end)) readings.push(_rows(read_, start, delimiter, false));
+    for (const rows of readings) read(read_, delimiter, rows);
   }
   return spans;
 }
+
+// message: the number of a person, as the title of a column
+const NUMBERED = /(?<![\p{L}\p{N}_])(?:matricules?|(?:employee|emp|staff|worker|payroll|personnel|member(?:ship)?|patient|student|insured|badge) ?(?:ids?|n(?:o|um|umber|r)?|code)|n(?:um[eé]ro)? (?:d |de )?(?:salari[eé]e?|employ[eé]e?|assur[eé]e?|adh[eé]rent|allocataire|dossier)|(?:ال)?رقم (?:ال)?(?:وظيفي|تاجير|ملف|انخراط))(?![\p{L}\p{N}_])/u;
+// message: a column called "Nom" or "Salarié" names people when the one beside it is about their pay, their work or their age
+const SOMEONE = /^(?:noms?(?: et| ou)? pr[eé]noms?|pr[eé]noms?(?: et| ou)? noms?|(?:first|last|full|family|given) names?|surnames?|(?:noms?|names?|liste)(?: (?:du|de la|des|de l|of))? ?)?(?:salari[eé]e?s?|employ[eé]e?s?|employees?|collaborat(?:eur|rice)s?|assur[eé]e?s?|patients?|intervenante?s?|stagiaires?|الموظف|المريض|الطالب|التلميذ)$/u;
+const ABOUT_THEM = /(?<![\p{L}\p{N}_])(?:net|brut|gross|salaires?|salary|wages?|pay|paie|paye|primes?|bonus|heures?|hours?|cong[eé]s?|absences?|cp|rtt|acomptes?|cotisations?|montants?|amount|virements?|poste|fonction|emploi|job|position|grade|âge|sexe|gender|embauche|hired?|contrat|cdd|cdi|moyenne|الراتب|الاجر|المبلغ|الصافي|الوظيفه|العمر)(?![\p{L}\p{N}_])/u;
+const AMOUNT = /^[-+(]?\p{Nd}{1,3}(?:[ .\u00a0\u202f]?\p{Nd}{3})*[.,]\p{Nd}{1,3}\)?(?: ?(?:€|%|\p{L}{1,3}))?$/u;   // message: "Sécurité sociale  3 400,00" is what was paid, not a number of insurance
+/** message: "1 640,12" holds no two cells. The same line with points, unless its commas stand between cells. */
+const pointed = (line) => (/\p{Nd}[ \u00a0\u202f]\p{Nd}{3},\p{Nd}{2}(?!\p{Nd})/u.test(line) || !/(?<!\p{Nd}),|,(?!\p{Nd}{1,2}(?!\p{Nd}))/u.test(line) ? line.replace(/(?<=\p{Nd}),(?=\p{Nd}{1,2}(?!\p{Nd}))/gu, ".") : line);
 
 const _isShort = (value, most) => words(value).length <= most || (value.length <= 40 && 2 * times2(value) >= value.length - times(value, " "));
 const times2 = (value) => (value.match(DIGITS) ?? []).length;
@@ -271,7 +280,7 @@ function _pair(text, row, delimiter, header, message) {
     const values = form ? filled.slice(i + 1, i + 2) : filled.slice(i + 1), others = values.map((v) => _likeATitle(v[2]));
     if (header && others.some(Boolean)) return;
     const kind = _kind(_plain(_bare(cell))), most = sure === 2 && delimiter !== "," ? 2 : 1;
-    values.forEach(([s, e, value], j) => { if (!others[j] && _isShort(value, most) && _isValue(kind, value)) spans.push([kind, s, e]); });
+    values.forEach(([s, e, value], j) => { if (!others[j] && _isShort(value, most) && _isValue(kind, value, message)) spans.push([kind, s, e]); });
   });
   return spans;
 }
@@ -281,7 +290,7 @@ const NOTHING = [null, 0];
 const CODE_LINE = /[;{(\[]\s*$|^\s*[)}\]]|^\s*(?:\/\/|\/\*|\*[ \/]|#\s*include|(?:func|type|var|const|return|if|for|def|class|import|package|case|from|export|public|private)\b)|\s(?::=|=>|==|->|&&|\|\||=)\s|\w\((?:\)|[^)\n]*[.,*&"'=\[(:])|\s(?:[*&]|\[\d*\])\w[\w.]*(?:\s|$)/;
 const LABELLED = /\p{L}\s*[:：]\s*[\p{L}\p{N}]/u;   // message: "Nom : Karim Haddad      CIN : 08452196" holds the values, not the titles of what stands below
 const TYPED = /^(?:['`]|[*&\[\]]+\w|(?:u?int\d+|u?int|float\d*|double|byte|rune|error|struct)\b)/;
-const CODE_TITLE = /\w\.[A-Za-z]{2}|[=;{}<>&@$]|\w\((?:\)|[^)]*[.,*&"'=\[(])/;
+const CODE_TITLE = /\w\.[A-Za-z]{2}|[=;{}<>@$]|&(?! )|\w\((?:\)|[^)]*[.,*&"'=\[(])/;
 function _isCode(text, rows, n, delimiter) {
   const near = rows.slice(n, n + 6).filter((r) => r.end > r.start).map((r) => rstrip(text.slice(r.start, Math.min(r.end, r.start + 400)), delimiter + " ")), odd = near.filter((l) => search(CODE_LINE, l));
   return search(CODE_LINE, near[0]) || /^\s*(?:[([]|\{(?!["'])|(?:#|\/\/|--|\*|>)\s)/.test(near[0]) || odd.length >= 2 || rows[n].cells.some(([a, b]) => { const c = text.slice(a, Math.min(b, a + 100)); return (search(CODE_TITLE, c) && _kind(_plain(_bare(c)))) || (delimiter === "\t" && (TYPED.test(c) || full(R._TYPES, c))); });
@@ -292,10 +301,12 @@ function _titles(text, rows, n, delimiter, underTitles, ruled, first, message) {
   const next = row.cells.slice(1).filter(([a, b]) => a < b), spaced = delimiter === "," && next.length > 0 && next.every(([a]) => text[a - 1] === " ");
   if ((spaced && search(R._CALL, line)) || (delimiter === "\t" && "\t ".includes(line[0]) && search(R.TAB_CODE, line))) return NOTHING;
   const raw = row.cells.map(([a, b]) => text.slice(a, Math.min(b, a + 300))), titles = raw.map((t) => trim(_bare(t))), plain = titles.map(_plain);
-  let kinds = plain.map((p, i) => _kind(p) || _kind(_plain(raw[i])));
+  let kinds = plain.map((p, i) => _kind(p) || _kind(_plain(raw[i])) || (message && NUMBERED.test(p) ? "NATID" : null));
   if (!kinds.some(Boolean) || (message && (_isCode(text, rows, n, delimiter) || raw.some((c) => LABELLED.test(c))))) return NOTHING;
   const below = rows.slice(n + 1, n + 21).filter((r) => r.cells.some(([a, b]) => a < b) && !(delimiter === "|" && isSeparator(text, r)));
   if (!below.length) return NOTHING;
+  const people = (i) => { const cells = below.map((r) => r.cells[i]).filter((c) => c && c[0] < c[1]).map(([a, b]) => text.slice(a, b)); return 2 * cells.filter((c) => c.length < 60 && /^(?:\p{Lu}[\p{L}\p{M}'’.\- ,]+|\p{Lo}[\p{L}\p{M} ]+)$/u.test(c)).length >= Math.max(1, cells.length); };
+  if (message) kinds = kinds.map((k, i) => (k === "?" && (SOMEONE.test(plain[i]) || plain.some((p, j) => j !== i && ABOUT_THEM.test(p))) && people(i) ? "PER" : k));
   if (plain.includes("pass") && plain.some((p) => full(R.TEST_RESULT, p))) {   // test results
     const i = plain.indexOf("pass");
     if (!below.some((r) => r.cells[i] && LETTER.test(text.slice(r.cells[i][0], Math.min(r.cells[i][1], r.cells[i][0] + 200))))) kinds[i] = null;
@@ -341,31 +352,33 @@ function _titles(text, rows, n, delimiter, underTitles, ruled, first, message) {
 }
 const trimEnd = (text, a, b) => { while (a < b && isSpace(text[b - 1])) b--; return [a, b]; };
 
-function _columns(text, table, names) {
+function _columns(text, table, names, message) {
   let { kinds } = table;
   if (kinds.some((k) => k && k !== "?")) kinds = kinds.map((k) => (k === "?" ? "PER" : k));
   else {
-    const filled = Array(kinds.length).fill(0), hits = Array(kinds.length).fill(0);
+    const filled = Array(kinds.length).fill(0), hits = Array(kinds.length).fill(0), capital = Array(kinds.length).fill(0);
     for (const row of table.rows) row.cells.slice(0, kinds.length).forEach(([a, b], i) => {
       if (!kinds[i] || a >= b) return;
       filled[i]++;
       let lo = 0, hi = names.length;
       while (lo < hi) { const mid = (lo + hi) >> 1; if (names[mid] < a) lo = mid + 1; else hi = mid; }
       if (lo < names.length && names[lo] < b) hits[i]++;
+      if (message && DM.people.surname(text.slice(a, b))) capital[i]++;
     });
-    kinds = kinds.map((k, i) => (k && hits[i] >= Math.max(1, 0.3 * filled[i]) ? "PER" : null));
+    kinds = kinds.map((k, i) => (k && (hits[i] >= Math.max(1, 0.3 * filled[i]) || capital[i] >= Math.max(2, 0.6 * filled[i])) ? "PER" : null));
   }
   const size = kinds.length, following = Array(size + 1).fill(size), spans = [], low = Math.min(...table.widths), high = Math.max(...table.widths);
   for (let i = size - 1; i >= 0; i--) following[i] = kinds[i] ? i : following[i + 1];
   for (const row of table.rows) row.cells.forEach(([a, b], i) => {
     // In a row with a cell too many or too few, nobody knows where it went wrong: every column it could be counts.
     const w = row.cells.length, shifts = w > 1 ? [i, i - w + low, i - w + high] : [i], k = following[Math.min(size, Math.max(0, Math.min(...shifts)))];
-    if (k <= Math.max(...shifts) && k < size && _isValue(kinds[k], text.slice(a, b))) spans.push([kinds[k], a, b]);
+    if (k <= Math.max(...shifts) && k < size && _isValue(kinds[k], text.slice(a, b), message)) spans.push([kinds[k], a, b]);
   });
   return spans;
 }
 
-function _isValue(kind, cell) {
+function _isValue(kind, cell, message) {
+  if (message && kind !== "SECRET" && (R._SURE_KINDS.has(kind) ? !DIGIT.test(cell) || AMOUNT.test(cell) : kind === "PER" && !LETTER.test(cell))) return false;
   if (cell.length <= 9 && R._NO_VALUE.has(trim(sub(R.NOT_WORD, " ", cell)).toLowerCase())) return false;
   return ALNUM.test(cell) || (kind === "SECRET" && [...cell].some((c) => !" -–—_.".includes(c)));   // "!!??" is a password
 }

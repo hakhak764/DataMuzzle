@@ -32,20 +32,9 @@ const active = () => ({ ...settings, terms: [...settings.terms, ...handHidden] }
 // ================================================================ checking the box
 
 /** What the box holds that should be hidden. Throws when the box can't be read. */
-function look(ed, commit = false) { const text = ed.read(); return DM.plan.plan(text, vault, allowed, active(), commit, crowded(text)); }
+function look(ed, commit = false) { const text = ed.read(); return DM.plan.plan(text, vault, allowed, active(), commit, pasted.crowded(text)); }
 
-/**
- * Whether a value is one we hid before shows in what happens to it: it gets its old tag, and is hidden without its label too. A page
- * could fill its box with a hundred thousand guesses and wait for the next press of Enter. Nobody types that much by hand: when a box
- * holds more new words than this that the user did not paste, nothing in it is compared with what was hidden before.
- */
-const GUESSES = 300, pasted = new Set(), wordsOf = (text) => text.split(/[\s,;|]+/);
-function crowded(text) {
-  if (text.length < GUESSES * 2) return false;
-  const strange = new Set();
-  for (const w of wordsOf(text)) if (w && !pasted.has(w) && strange.add(w).size > GUESSES) return true;
-  return false;
-}
+const pasted = new DM.plan.Pasted();   // what came into the box by the user's own paste
 
 /**
  * The page can see whether we stop an event of its own, underline a word or count one more value. So for anything its scripts
@@ -178,6 +167,7 @@ async function hideThenSend(target, resend, press, round = 0) {
   // Only values the page could read anyway: an alarm about any other would tell it, in a text full of guesses, that one is right.
   const before = ed.read(), sent = stood, shown = replies?.count(sent) ?? 0;
   stood = [];
+  pasted.sent();
   again(() => resend(target));
   busy = false;
   await wait(1800);
@@ -367,8 +357,7 @@ function onPaste(e) {
   const parts = html ? takeApart(html) : null;
   text ||= parts.words;
   const p = DM.plan.plan(text, vault, allowed, active());
-  if (pasted.size > 200000) pasted.clear();
-  for (const w of wordsOf(DM.plan.apply(text, p.edits))) pasted.add(w);
+  pasted.add(DM.plan.apply(text, p.edits));
   if (!p.edits.length && !(parts && carriesMore(parts))) { files.handle(e); return soon(); }
   // Only the plain text goes in. Copying from Excel or Word also puts a picture of the cells on the clipboard: left out too.
   stop(e);                                          // the site never sees the real values

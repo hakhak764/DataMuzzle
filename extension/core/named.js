@@ -9,6 +9,7 @@
 (() => {
 const DM = globalThis.DataMuzzle ??= {};
 const digits = (v) => (v.match(/\p{Nd}/gu) ?? []).length;
+const BOX = /^(?:digicode|coffre(?: fort)?|wi ?fi|cadenas|alarme?|(?:gym )?locker|casier|portail|safe|بوابه|(?:ال)?خزنه)(?: \p{L}{2,20})?$/u;   // a note to oneself: "coffre bureau 7319", "wifi maison : ..."
 const memo = (fn) => { const seen = new Map(); return (s) => { let v = seen.get(s); if (v === undefined) { if (seen.size > 5000) seen.clear(); seen.set(s, v = fn(s)); } return v; }; };
 
 // ---------------------------------------------------------------- 2. the name
@@ -16,28 +17,29 @@ const memo = (fn) => { const seen = new Map(); return (s) => { let v = seen.get(
 const PLACE = "portes?|portail|immeuble|entr[eé]e|alarme?|coffre(?: fort)?|garage|carte(?: \\p{L}+)?|sim|parking|wi ?fi|doors?|front door|gate|safe|building|locker|lobby|barri[eè]re|vestiaire|casier";   // what a code opens
 const MORE = [
   ["SECRET", new RegExp(`(?:^| )(?:codes?|digicode|cl[eé]|pin)(?: (?:du|de|la|l|d|des|the|of|for|to|sur))* (?:${PLACE})$|(?:^| )(?:${PLACE}|entry|vault) (?:codes?|pin)$`, "u")],
-  ["SECRET", /(?:^| )(?:pass|authorization|(?:php|j|asp)?sess(?:ion)?(?: ?id)?|connect sid|(?:csrf|xsrf)(?: ?token)?|psk|jwt|bearer|webhook secret|signing key|encryption key|master key|app key|code (?:de )?(?:confirmation|verification|vérification)|(?:confirmation|verification|validation|one time|backup|recovery|security) codes?|(?:auth|nonce|cookie|logged in|hash) (?:key|salt)|code (?:de )?validation|digicode|cryptogramme(?: visuel)?|combinai?son|combination|pw|(?:recovery|bitlocker|product|licen[cs]e|activation) key|(?:office|windows|product|licen[cs]e) serial(?: number)?|cl[eé] (?:de )?(?:licence|produit|r[eé]cup[eé]ration)|(?:seed|recovery|mnemonic|wallet) (?:phrase|words)|memorable (?:word|information)|(?:mother s )?maiden name|nom de jeune fille(?: de (?:la |ma |votre )?m[eè]re)?|wi ?fi(?: key)?|alarme?(?: panel)?|coffre(?: fort)?|cadenas(?: \p{L}+)?|padlock|lockbox|box internet|رمز (?:ال)?(?:تحقق|تاكيد|امان|بوابه|باب)(?: الخاص بك)?|واي ?فاي(?: .{1,20})?|(?:password|pass|pwd) hint answer)$/u],
-  ["ACCOUNT", /(?:^| )(?:routing|aba|sort code|transit) ?(?:n(?:o|umber)?)?$/u],
-  ["DOB", /(?:^| )(?:birth ?date|birthday|b ?day|born(?: on)?|n[ée] ?e? le|ne e le|geburtsdatum|geboren(?: am)?|fecha de nacimiento|nacid[oa] el|data di nascita|(?:ال)?مواليد|(?:ال)?مولوده?(?: في)?)$/u],
+  ["SECRET", /(?:^| )(?:pass|authorization|(?:php|j|asp)?sess(?:ion)?(?: ?id)?|connect sid|(?:csrf|xsrf)(?: ?token)?|psk|jwt|bearer|webhook secret|signing key|encryption key|master key|app key|code (?:de )?(?:confirmation|verification|vérification)|(?:confirmation|verification|validation|one time|backup|recovery|security) codes?|(?:auth|nonce|cookie|logged in|hash) (?:key|salt)|code (?:de )?validation|digicode|cryptogramme(?: visuel)?|combinai?son|combination|pw|(?:recovery|bitlocker|product|licen[cs]e|activation) key|(?:office|windows|product|licen[cs]e) serial(?: number)?|cl[eé] (?:de )?(?:licence|produit|r[eé]cup[eé]ration)|(?:seed|recovery|mnemonic|wallet) (?:phrase|words)|memorable (?:word|information)|(?:mother s )?maiden name|nom de jeune fille(?: de (?:la |ma |votre )?m[eè]re)?|wi ?fi(?: key)?|alarme?(?: panel)?|coffre(?: fort)?|cadenas(?: \p{L}+)?|padlock|lockbox|box internet|رمز (?:ال)?(?:تحقق|تاكيد|امان|بوابه|باب|خزنه)(?: الخاص بك)?|واي ?فاي(?: .{1,20})?|(?:password|pass|pwd) hint answer)$/u],
+  ["ACCOUNT", /(?:^| )(?:routing|aba|sort code|transit) ?(?:n(?:o|umber)?)?$|(?:^| )(?:account|acct)$/u],
+  ["DOB", /(?:^| )(?:birth ?date|birthday|b ?day|born(?: on)?|n[ée] ?e? le|ne e le|geburtsdatum|geboren(?: am)?|fecha de nacimiento|nacid[oa] el|data di nascita|(?:ال)?مواليد|(?:ال)?مولوده?(?: في)?|تاريخ (?:ال)?ميلاد(?:ه|ها|ي|ك)?|(?:ال)?مزداده?(?: (?:بتاريخ|في|يوم))?)$/u],
   ["PHONE", /(?:^| )(?:(?:ال)?موبايل|tel[eé]fono(?: m[oó]vil)?|telefon(?:nummer)?|handy|m[oó]vil|cell phone)$/u],
   ["CARD", /(?:^| )(?:card|carte|cc|pan)$/u],
   ["WHO", /(?:^| )(?:bill(?:ed)? to|ship(?:ped)? to|deliver(?:ed)? to|sold to|livr[eé]e? [aà]|policy ?holder|account holder|card ?holder|pt|host|guest|attn|attention|contact|from|to|cc|signed(?: by)?|sign[eé]e?(?: par)?|signataire|exp[eé]diteur|destinataire|client|customer|employee|employ[eé]e?|patiente?|candidat|author|auteur|manager|owner|lessor|lessee|witness|doctor|teacher|student|parent)$/u],
-  ["PER", /(?:^| )(?:applicant|claimant|passenger(?: \p{Nd})?|payee|tenant|landlord|next of kin|emergency contact|salari[eé]e?|assur[eé]e?|titulaire|allocataire|locataire|bailleur|demandeur|b[eé]n[eé]ficiaire|سائق|(?:ال)?مستفيد|(?:ال)?موظف|(?:ال)?عميل|(?:ال)?مريض)$/u],
+  ["PER", /(?:^| )(?:applicant|claimant|passenger(?: \p{Nd})?|payee|tenant|landlord|next of kin|emergency contact|salari[eé]e?|assur[eé]e?|titulaire|allocataire|locataire|bailleur|demandeur|b[eé]n[eé]ficiaire|avocate?|notaire|lawyer|attorney|(?:ال)?محامي|(?:و?وكيله )?المحامي|سائق|(?:ال)?مستفيد|(?:ال)?موظف|(?:ال)?عميل|(?:ال)?مريض)$/u],
   ["LOC", /(?:^| )(?:street(?: address)?|address line(?: \p{Nd})?|rue|adresse postale)$/u],
-  ["TAXID", /(?:^| )(?:n|num[eé]ro|identifiant|code) fiscal$|(?:^| )(?:siret|siren|ein|vat|tva)$/u],
-  ["PLATE", /(?:^| )(?:(?:vehicle |car )?reg(?:istration)?(?: (?:n(?:o|umber)|plate|mark))?|licen[cs]e plate|number plate|plate(?: n(?:o|umber))?|immatricul[eé]e?|immatriculation|plaque(?: d immatriculation)?|رقم اللوحه|لوحه السياره)$/u],
-  ["NATID", /(?:^| )(?:id card|identit(?:y|é) card|matricule|(?:employee|staff|worker|payroll|personnel) (?:id|n(?:o|umber)?|code)|emp ?(?:id|no)|badge(?: n(?:o|umber)?)?|n (?:de )?salari[eé]e?|(?:ال)?رقم(?:ي)? (?:ال)?(?:وطني|قومي|وظيفي|موظف|مدني|ملف)|رقم ملف|(?:ال)?ضمان (?:ال)?اجتماعي(?: عدد)?|(?:ال)?رقم الاجتماعي|identifiant|amende(?: forfaitaire)?|(?:n |num[eé]ro (?:de )?)?permis(?: de conduire)?|insurance (?:id|n(?:o|umber)?)|member id|policy n(?:o|umber)|mrn|driver licen[cs]e|a number|alien (?:registration )?number|national insurance(?: n(?:o|umber))?|(?:n )?allocataire|num[eé]ro de dossier|(?:n )?dossier(?: m[eé]dical)?|n (?:d )?assur[eé]e?)$/u],
+  ["TAXID", /(?:^| )(?:n|num[eé]ro|identifiant|code) fiscal$|(?:^| )(?:siret|siren|ein|vat|tva|utr|tax (?:n(?:o|umber)|ref(?:erence)?))$/u],
+  ["PLATE", /(?:^| )(?:(?:vehicle |car )?reg(?:istration)?(?: (?:n(?:o|umber)|plate|mark))?|licen[cs]e plate|number plate|plate(?: n(?:o|umber))?|immatricul[eé]e?|immatriculation|plaque(?: d immatriculation)?|رقم اللوحه|لوحه السياره|(?:ال|ذات ال)?لوحه)$/u],
+  ["NATID", /(?:^| )(?:id card|identit(?:y|é) card|matricule|(?:employee|staff|worker|payroll|personnel) (?:id|n(?:o|umber)?|code)|emp ?(?:id|no)|badge(?: n(?:o|umber)?)?|n (?:de )?salari[eé]e?|(?:ال)?رقم(?:ي)? (?:ال)?(?:وطني|قومي|وظيفي|موظف|مدني|ملف)|رقم ملف|(?:ال)?ضمان (?:ال)?اجتماعي(?: عدد)?|(?:ال)?رقم الاجتماعي|identifiant|amende(?: forfaitaire)?|(?:n |num[eé]ro (?:de )?)?permis(?: de conduire)?|insurance (?:id|n(?:o|umber)?)|member id|policy n(?:o|umber)|mrn|driver licen[cs]e|a number|alien (?:registration )?number|(?:national insurance|ni|nino)(?: n(?:o|umber))?|claim (?:id|ref(?:erence)?|n(?:o|umber)?)|(?:ال)?هويه|(?:ال)?بطاقه (?:ال)?(?:تعريف|هويه|تامين)(?: (?:ال)?وطنيه)?|(?:ال)?انخراط|(?:n )?allocataire|num[eé]ro de dossier|(?:n )?dossier(?: m[eé]dical)?|n (?:d )?assur[eé]e?)$/u],
 ];
 const HUMAN = /pass|\bpsk\b|cadenas|padlock|lockbox|\bbox\b|pwd|\bpw\b|mdp|\bm d p\b|\bmots?\b|contrase|senha|wort|wachtw|şifre|sifre|парол|密|パス|كلم|باس|\bpin\b|رقم|رمز|cvv|cvc|crypto|\bcodes?\b|wi ?fi|واي|alarm|coffre|combin|phrase|\bwords?\b|maiden|jeune fille|serial|produ[ck]t? key|licen|recovery|bitlocker/iu;   // chosen by a person; a token or a key is made by a machine
 const ABOUT = /(?:manager|policy|strength|rules?|tips?|generator|fields?|length|security|protection|requirements?|hash(?:ing)?|type|format|gestionnaire|politique|longueur|count|usage|limits?|reset|forg[eo]t\w*|oubli\p{L}*|lost|change|expir\w*|invalid|wrong|نسيت|سياسة)(?: |$)/iu;
 // API_KEY_HEADER, TOKEN_URL, password_encryption: the last word of a name in code says what it is
 const BESIDES = /(?:pass|pwd|secret|token|key|cred).* (?:region|name|url|uri|expir\w*|ttl|header|namespace|methods?|endpoint|encryption|algorithm|alg|issuer|audience|scopes?|prefix|suffix|file|path|dir|min|max|age|rotation|store|provider|service|version|column|label|placeholder|hint|prompt|enabled|required|attempts|lifetime|duration|interval|timeout|size|limit|index|arn|ref|reference)$/;
-const plainly = (s) => s.replace(/\((?:s|e|es|x)\)/gi, "").replace(/([\p{Ll}\p{Nd}])(?=\p{Lu})/gu, "$1 ").replace(/(\p{Lu})(?=\p{Lu}\p{Ll})/gu, "$1 ").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/(?<!\S)و(?=(?:كلم|رقم|رمز|باس|هاتف|بريد|ال))/g, "");
+const plainly = (s) => s.replace(/\((?:s|e|es|x)\)/gi, "").replace(/([\p{Ll}\p{Nd}])(?=\p{Lu})/gu, "$1 ").replace(/(\p{Lu})(?=\p{Lu}\p{Ll})/gu, "$1 ").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/(?<!\S)و(?=(?:كلم|رقم|رمز|باس|هاتف|بريد|تاريخ|ال))/g, "");
 /** { kind, human, clear, coded } for the name of a value, or null. clear: nothing says that the text is only about passwords. */
 const kindOf = memo((name) => {
   const own = name.split(/[.](?=[\p{L}_])/u).at(-1), plain = plainly(own);
   if (plain.length < 2) return null;
   const ends = MORE.find(([, rx]) => rx.test(plain))?.[0], kind = ends ?? DM.titleKind(own.replace(/\((?:s|e|es|x)\)/gi, "").replace(/^و(?=كلم|باس)/, ""));
+  if (!kind && BOX.test(plain)) return { kind: "SECRET", maybe: false, ends: true, human: true, clear: false, coded: false, user: false, owner: false };
   const maybe = kind === "?" && /^(?:nom|الاسم|اسم)$/.test(plain);   // "Nom : DUPONT"; "Name: Build" can be anything, "Name: Zachary Finch" is a person
   if (!kind) return null;
   const coded = /[_$]|\p{Ll}\p{Lu}|\w-\w/u.test(own);
@@ -104,13 +106,20 @@ const ABROAD = /(?<![\p{L}\p{N}+])\+\p{Nd}{1,3}(?:[ .\-]\(?\p{Nd}{1,5}\)?){2,6}(
 const CODE_IS = /(?<!\p{L})(?<!(?:error|status|exit|zip|area|country|dial|promo|product|item|source|return|response|discount|erreur|retour|le) )(?:code|otp) (?:is|est|:|هو) {0,3}(\p{Nd}{4,8})(?![\p{L}\p{N}])/dgiu;   // Your Uber code is 7731
 const INSERT = /\binsert\s+(?:ignore\s+)?into\s+[\w.`"\[\]]+\s*\(([^()]{3,2000})\)\s*values\s*/gi, CELL = /\s*(?:'((?:[^'\\]|\\.|'')*)'|"((?:[^"\\]|\\.)*)"|((?:[^,()'"]|\([^()]*\))+))\s*([,)])/dy;
 // Programs that take the password as a plain word at a fixed place
-const TOLD = /\b(?:docker|podman|helm registry|oras) login\b[^\n]{0,200}? -p[ =]?(\S+)|\bredis-cli\b[^\n]{0,200}? -a (\S+)|\bopenssl\b[^\n]{0,200}? (?:-k |-pass(?:in|out)? pass:)(\S+)|\bmosquitto_\w+\b[^\n]{0,200}? -P (\S+)|\bnet user \S+ (\S+)|\bnet use\b[^\n]{0,200}?\/user:\S+ (\S+)|\s\/pass(?:word)?:(\S+)|\b(?:secret|password) \d (\S+)|\bsnmp-server community (\S+)|\b(?:isakmp|pre-shared-)key (\S+)|\bhooks\.slack\.com\/services\/(\S+)|\/api\/webhooks\/(\d+\/[\w-]+)|\bConvertTo-SecureString (?:-String )?["']([^"'\n]+)["']|\bPASSWORD\(["']([^"'\n]+)["']\)|\b(?:\w*auth|\w*[Ll]ogin|sign_?in|PSCredential)\s*(?:=\s*)?\(\s*["'][^"'\n]*["'],\s*(?:Some\()?["']([^"'\n]+)["']|\b(?:mysqli|mysqli_connect|mysql_connect)\(\s*["'][^"'\n]*["'],\s*["'][^"'\n]*["'],\s*["']([^"'\n]+)["']/dg;
+const TOLD = /\b(?:docker|podman|helm registry|oras) login\b[^\n]{0,200}? -p[ =]?(\S+)|\bredis-cli\b[^\n]{0,200}? -a (\S+)|\bopenssl\b[^\n]{0,200}? (?:-k |-pass(?:in|out)? pass:)(\S+)|\bmosquitto_\w+\b[^\n]{0,200}? -P (\S+)|\bnet user \S+ (\S+)|\bnet use\b[^\n]{0,200}?\/user:\S+ (\S+)|\s\/pass(?:word)?:(\S+)|\b(?:secret|password) \d (\S+)|\bsnmp-server community (\S+)|\b(?:isakmp|pre-shared-)key (\S+)|\bhooks\.slack\.com\/services\/(\S+)|\/api\/webhooks\/(\d+\/[\w-]+)|\bConvertTo-SecureString (?:-String )?["']([^"'\n]+)["']|\bPASSWORD\(["']([^"'\n]+)["']\)|\b(?:\w*auth|\w*[Ll]ogin|sign_?in|PSCredential)\s*(?:=\s*)?\(\s*["'][^"'\n]*["'],\s*(?:Some\()?["']([^"'\n]+)["']|\btwilio\w*['"]?\)?\(\s*["'][^"'\n]*["'],\s*["']([^"'\n]+)["']|\b(?:mysqli|mysqli_connect|mysql_connect)\(\s*["'][^"'\n]*["'],\s*["'][^"'\n]*["'],\s*["']([^"'\n]+)["']/dg;
 const CHANGED = /\b(?:pass ?(?:word|code)|pin|mdp|mot de passe)(?:(?: \p{L}+){0,3} (?:set|changed|reset|updated|switched|mis|chang[eé]|modifi[eé]|remplac[eé]))? (?:(?:from|de) ["'«“]?([^\s"'»”]{4,100})["'»”]? )?(?:to|[aà]|en|par) ["'«“]?([^\s"'»”]{3,100})/dgiu;   // I changed my password from ... to ...
 // Login: ada / Kestrel_19
 const PAIR = /(?<![\p{L}\p{N}])(?:wi-?fi|log-?in|credentials|creds|identifiants?|connexion|acc[eè]s|واي ?فاي|بيانات الدخول)(?!\p{L})[^\n:=\/]{0,40}?(?:[:=]|(?<=\s)(?:are|is|sont|est)(?=\s)) {0,5}([^\s\/:]{2,60}) {0,3}\/ {0,3}(?:(?:cl[eé]|key|pw|pass\w*|mdp|code) {1,2})?([^\s\/]{3,100})(?=\s|$)/dgiu;
 const AFTER_MAIL = /[\w.+\-]{1,64}@[\w.\-]{3,100}(?: {1,2}\/ {1,2}| {0,2}[|:;,] {0,2})([^\s,;|\/`]{5,100})(?![\/`])|(?<![\w\/.])[\w.\-]{2,40} \/ (?=[^\s\/]*\p{Ll})(?=[^\s\/]*\p{Lu})(?=[^\s\/]*\p{Nd})([^\s\/]{8,60})(?=[\s),.;]|$)/dgu;   // ada@example.com / Kestrel_19
 const LANDLINE = /(?<![\p{L}\p{N}.,+\-\/])0\p{Nd}{2,4}[ .\-]\p{Nd}{3}[ .\-]\p{Nd}{3,4}(?![\p{N}\-]|[.,]\p{Nd})/gu;
 const STREET = /(?<![\p{L}\p{N}.\/\-])(?:(?:Flat|Apt\.?|Apartment|Unit|Suite) \w{1,5},? )?\p{Nd}{1,5}[A-Za-z]?,? (?:\p{Lu}[\p{L}'’.\-]{0,20} ){1,4}(?:Street|St|Road|Rd|Avenue|Ave|Lane|Ln|Close|Terrace|Drive|Dr|Crescent|Cres|Court|Ct|Place|Square|Sq|Boulevard|Blvd|Way|Hill|Gardens|Mews|Row|Walk|Grove|Parade|Highway|Hwy)(?!\p{L})\.?/gu;
+const RUE = /(?<![\p{L}\p{N}.,\/\-])\p{Nd}{1,5}(?: ?(?:bis|ter|quater|[A-D])(?!\p{L}))?,? (?:rue|avenue|av\.?|boulevard|bd|bld|chemin|ch\.|place|pl\.|square|quai|cours|sentier|traverse|all[eé]es?|impasse|imp\.|route|rte|passage|ruelle|venelle|esplanade|promenade|faubourg|fbg|hameau|clos|mont[eé]e|voie|sente|parvis|r[eé]sidence|lotissement|cit[eé]|lieu-dit) (?:(?:de la|des|du|de|la|le|les|aux?) |(?:de )?l['’]|d['’])?(?:\p{Lu}|\p{Nd}{1,2} \p{L})[\p{L}\p{N}'’.\-]*(?: (?:(?:de|du|des|la|le|les|et|d['’]|l['’]) ?){0,2}\p{Lu}[\p{L}'’\-]*){0,4}(?:(?:,| -|\r?\n)? ?\p{Nd}{5} \p{Lu}[\p{L}'’\-]+(?:[ \-]\p{Lu}[\p{L}'’\-]+){0,3})?/giu;
+const NAHJ = /(?:(?:ب?رقم|عدد) )?(?<!\p{Nd})\p{Nd}{1,4}،? ?(?:شارع|نهج|زنقة|زقاق|درب|ممر) \p{Lo}{2,20}(?: \p{Lo}{2,20}){0,2}(?=[ ]*(?:[،.,؛\n(\-]|$))/gu;
+const FIXED = /(?<![\p{L}\p{N}.,+\-\/_=])0[1-9]\p{Nd}{8}(?![\p{L}\p{N}_\-]|[.,]\p{Nd})/gu;                                                                // 0320557814
+const HEX = /\b(?:keys?|tokens?|secrets?|cl[eé]s?|sid)\b[^\p{L}\n]{0,5}(?<![\p{L}\p{N}])([0-9a-f]{32}|[0-9a-f]{40}|[0-9a-f]{64})(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])(?:AC|SK)[0-9a-f]{32}(?![\p{L}\p{N}])/dgiu;
+const SAID = new RegExp(String.raw`(?<![\p{L}\p{N}_])` + WORDS + String.raw`(?:[ \t]+[\p{Ll}\p{Pd}]{1,20}){1,4}[ \t]+(?=[^\s]*[!?@#$%&*+])(?=[^\s]*\p{L})(?=[^\s]*\p{Nd})([^\s"'()/:=<>]{7,60})(?=\s|$)`, "dgu");   // mdp net-entreprises toujours Compta2026!
+const NINO = /(?<![\p{L}\p{N}])[A-Z]{2} ?\p{Nd}{2} ?\p{Nd}{2} ?\p{Nd}{2} ?[A-D](?![\p{L}\p{N}])/gu;                                                         // QQ 12 34 56 C, the British insurance number
+const DSN = /(?<!\p{N})S\d{2}\.G00\.(?:30\.(?:00[1-4678]|01[08])|40\.009|70\.00[23])[ \t]*[,;:][ \t]*'([^'\n]{2,80})'/dgu;   // the French payroll file: who the person is
 const PHRASE = /(?:seed|mnemonic|recovery|secret|backup|r[eé]cup[eé]ration|الاسترداد)(?: phrase| words)?(?!\p{L})[^\n]{0,40}[:\n]\s{0,5}((?:(?:\p{Nd}{1,2}[.)]? ?)?[a-z]{3,8}[ ,\n]{1,3}){11,23}[a-z]{3,8})(?!\p{L})/dgiu;   // twelve to twenty-four words open a wallet
 const COMMAND = /\b[\w$]{2,30}\/([^\s\/@"']{3,60})@(?:\/\/[\w.\-]|[\w.\-]{2,60}:\d{2,5}\/)|\bWIFI:[^\n]{0,200}?;P:([^;\n]{1,100});|\blogin +[^\s|]+ +password +([^\s|]+)|\bsshpass +-p *["']?([^\s"']+)|\bmysql\w*\b[^\n|;]{0,200}? -p([^\s"']+)|\b(?:curl|wget|http)\b[^\n]{0,300}?\s(?:-u|--user)[ =]?["']?[^\s:"']+:([^\s"']+)|\b[a-z][a-z0-9+.\-]{1,30}:\/\/[^\s\/:@"'<>]{0,100}:([^\s\/@"'<>]{1,200})@/dgi;
 
@@ -118,13 +127,13 @@ const FOLLOW = new RegExp(`^(?:provisoire|temporaire|temporary|actuel|admin|root
 /** "door code 4471#", "permis n° 971234100567": a value with a figure in it, right after its name. */
 function* loose(text) {
   for (const m of text.matchAll(FIGURES)) {
-    const at = m.index, line = text.slice(Math.max(0, at - 62), at), name = NAME.exec(line.slice(line.lastIndexOf("\n") + 1).replace(/[ \t]*(?:(?<!\p{L})(?:n[°ºo]\.?|nr\.?|num[eé]ro|number)|#)?[ \t]*$/iu, ""))?.[0];
+    const at = m.index, line = text.slice(Math.max(0, at - 62), at), name = NAME.exec(line.slice(line.lastIndexOf("\n") + 1).replace(/[ \t]*(?:(?<!\p{L})(?:n[°ºo]\.?|nr\.?|num[eé]ro|number|رقم)|#)?[ \t]*$/iu, "").replace(/[ \t]*\([\p{Lu}]{2,6}\)$/u, ""))?.[0];
     if (!name) continue;
     const words = name.split(/\s+/), tail = ARABIC.test(words.at(-1)) && /^(?!(?:19|20)\p{Nd}{2}(?!\p{Nd}))\p{Nd}{4,8}(?!\p{Nd})/u.test(text.slice(at, at + 9));   // "رمز التحقق الذي وصلني 663091": Arabic says the rest of the name after it
     for (let n = 1; n <= Math.min(5, words.length); n++) {
       let what = kindOf(words.slice(-n).join(" ")) ?? (tail && n > 1 ? kindOf(words.slice(-n, -1).join(" ")) ?? (n > 2 ? kindOf(words.slice(-n, -2).join(" ")) : null) : null);
       if (!what) continue;
-      if (what.kind === "PER" || what.kind === "DOB" || what.kind === "LOC" || (n > 1 && !what.ends && kindOf(words.slice(-n, -1).join(" "))?.kind === what.kind && !FOLLOW.test(words.at(-1)) && !(what.human && tail))) break;
+      if (what.kind === "PER" || (what.kind === "DOB" && !DATE.exec(text.slice(at, at + 30))?.[0].match(/\p{Nd}[^\p{Nd}]+\p{Nd}/u)) || what.kind === "LOC" || (n > 1 && !what.ends && kindOf(words.slice(-n, -1).join(" "))?.kind === what.kind && !FOLLOW.test(words.at(-1)) && !(what.human && tail))) break;
       const more = n < words.length && kindOf(words.slice(-n - 1).join(" "));
       if (more?.ends) { what = more; n++; }   // "ID card", not "card"
       const end = text.slice(at, at + 200).search(/[\r\n]/);
@@ -211,7 +220,7 @@ function secret(text, j) {
   if (/^\p{Nd}+$/u.test(bare)) return bare.length >= (j.human ? 3 : 8) && !/^[.,]\p{Nd}/u.test(after) ? bare : "";
   if (!j.clear || j.loose || /^[\p{L}\p{N}]*[(<]/u.test(after) && !/\s/.test(after[0])) return "";
   const words = all.replace(/[.!\s]+$/, "").split(/\s+/);
-  if (words.length > 1 && words.length <= 8 && (/^[:：]$/.test(j.sign) || (j.sign === "=" && !code && !before.trim() && words.length > 2 && !/(?<!\S)(?:if|else|unless|or|and|not|in|for|await|new|return|lambda)(?!\S)/.test(all))) && j.human && words.every((w) => /^[\p{L}\p{N}'’\-]+$/u.test(w)) && (!SENTENCE.test(words[0]) || /phrase/i.test(j.name))) return all.replace(/[.!\s]+$/, "");   // correct horse battery staple
+  if (words.length > 1 && words.length <= 8 && (/^[:：]$/.test(j.sign) || (j.sign === "=" && !code && /^\s*(?:[-*•]\s*)?$/.test(before) && words.length > 2 && !/(?<!\S)(?:if|else|unless|or|and|not|in|for|await|new|return|lambda)(?!\S)/.test(all))) && j.human && words.every((w) => /^[\p{L}\p{N}'’\-]+$/u.test(w)) && (!SENTENCE.test(words[0]) || /phrase/i.test(j.name))) return all.replace(/[.!\s]+$/, "");   // correct horse battery staple
   if (STATE.test(bare)) return "";
   if (/^\p{L}/u.test(j.sign)) return j.human && /^(?:[.,;!]|\s*$|\s+(?:and|et|و|but|mais|pour|for)(?!\p{L}))/u.test(after) ? whole : "";   // "the password is stored in ..."
   if (/^[-–—]$/.test(j.sign)) return j.human && !after.trim() && bare.length >= 4 && /^\s*(?:[-*•]\s+)?$/.test(before) ? whole : "";
@@ -221,7 +230,7 @@ function secret(text, j) {
 
 const DATE = /^(?:\p{Nd}{1,4} ?[\/.\-] ?\p{Nd}{1,2} ?[\/.\-] ?\p{Nd}{1,4}|\p{Nd}{8}|\p{Nd}{1,2}(?:er|st|nd|rd|th)?(?: of| de)? \p{L}{3,12}\.?,? \p{Nd}{2,4}|\p{L}{3,10}\.? \p{Nd}{1,2}(?:st|nd|rd|th)?,? \p{Nd}{4}|\p{Nd}{4})(?!\p{Nd})/u;
 const NUMBER = /^[\p{L}\p{N}](?:[\p{L}\p{N}\/.\-]|[ ](?=\p{Nd}|[A-Z]{1,3}\p{Nd}))*/u;
-const number = (least) => (v) => { const m = NUMBER.exec(v)?.[0].replace(/[.\-\/]+$/, "") ?? ""; return digits(m) >= least && !/\p{Ll}{3}|\p{Lo}{3}/u.test(m) && m.length <= 50 ? m : ""; };
+const number = (least) => (v) => { const m = NUMBER.exec(v)?.[0].replace(/[.\-\/]+$/, "") ?? ""; return digits(m) >= least && !/^[\p{Nd} ]*,\p{Nd}{2}(?!\p{Nd})/u.test(v) && !/\p{Ll}{3}|\p{Lo}{3}/u.test(m) && m.length <= 50 ? m : ""; };
 const THING = /\b(?:install|build|run|set ?up|check|test|deploy|upload|download|create|add|update|remove|delete|get|start|stop|configure|publish|release|lint|cache|project|report|service|server|system|company|group|team|department|inc|ltd|llc|corp|sarl|gmbh|bank|hotel|school|university|street|city|product|model|version|file|table|page|untitled|new|default|my|the|and|of)\b/i;
 const FITS = {
   DOB: (v) => DATE.exec(v)?.[0] ?? "",
@@ -229,9 +238,9 @@ const FITS = {
   EMAIL: () => "",   // the detector knows it by its looks
   LOC: (v, j) => { const m = (j.quoted ? v : v.slice(0, 120)).trim(); return /\p{Nd}/u.test(m) && /\p{L}{3}/u.test(m) && m.split(/\s+/).length > 2 && !/:\/\/|\d\.\d+\.\d|[={}<>;]/.test(m) ? m : ""; },
   CARD: (v, j) => number(/^\W*(?:card|carte|cc|pan)\W*$/i.test(j.name) ? 12 : 3)(v), NATID: (v, j) => number(j.coded ? 4 : 3)(v),
-  PLATE: (v) => { const m = /^[\p{L}\p{N}]{1,4}(?:[ \-][\p{L}\p{N}]{1,4}){1,3}(?![\p{L}\p{N}])|^(?=\p{L}*\p{Nd})[\p{L}\p{N}]{5,8}(?![\p{L}\p{N}])/u.exec(v)?.[0] ?? ""; return digits(m) >= 2 && /\p{Lu}|\p{Lo}/u.test(m) ? m : ""; },
+  PLATE: (v) => { const m = /^[\p{L}\p{N}]{1,4}(?:[ \-][\p{L}\p{N}]{1,4}){1,3}(?![\p{L}\p{N}])|^(?=\p{L}*\p{Nd})[\p{L}\p{N}]{5,8}(?![\p{L}\p{N}])/u.exec(v)?.[0] ?? ""; return digits(m) >= 2 && (/\p{Lu}|\p{Lo}/u.test(m) || digits(m) > 4) ? m : ""; },
   PASSPORT: number(4), TAXID: number(6), ACCOUNT: number(6),
-  PER: (v, j) => { const m = (j.quoted ? v : /^[^,;|\t(<]*/.exec(v)[0]).trim(), w = m.split(/\s+/); return !j.user && (!j.maybe || (w.length > 1 && !THING.test(m) && (j.quoted || /^\s*(?:$|[,;|\t(<\r\n])/.test(v.slice(m.length))))) && /^[:：]$|^=?$|^=>$|\.{4}/.test(j.sign) && w.length <= 5 && w.every((x) => /^\p{Lu}[\p{L}'’.\-]*$|^\p{Lo}[\p{L}\p{M}'’.\-]*$|^(?:de|du|la|le|el|al|ben|bin|ibn|bint|van|von|der|da|dos|di)$/u.test(x)) && /\p{L}{2}/u.test(m) && !STATE.test(w[0]) && !TYPE.test(m) && !DM.titleKind(m) ? m : ""; },
+  PER: (v, j) => { const m = (j.quoted ? v : /^(?:(?! {2})[^,،;؛|\t(<])*/.exec(v)[0]).trim(), w = m.split(/\s+/); return !j.user && (!j.maybe || (w.length > 1 && !THING.test(m) && (j.quoted || /^\s*(?:$|[,،;؛|\t(<\r\n])|^ {2}/.test(v.slice(m.length))))) && /^[:：]$|^=?$|^=>$|\.{4}/.test(j.sign) && w.length <= 5 && w.every((x) => /^\p{Lu}[\p{L}'’.\-]*$|^\p{Lo}[\p{L}\p{M}'’.\-]*$|^(?:de|du|la|le|el|al|ben|bin|ibn|bint|van|von|der|da|dos|di)$/u.test(x)) && /\p{L}{2}/u.test(m) && !STATE.test(w[0]) && !TYPE.test(m) && !DM.titleKind(m) ? m : ""; },
 };
 const BORN = /(?<!\p{L})(?:n[ée](?:e|\(e\))? le|born(?: on)?|d\.?o\.?b\.?|date of birth|date de naissance|(?:(?:ال)?مولودة?|ولدت?|تاريخ الميلاد)(?: في| يوم)?)[ \t:]{1,4}([^\n]{4,30})/dgiu;
 
@@ -269,11 +278,16 @@ function named(text) {
   for (const m of text.matchAll(ABROAD)) if (digits(m[0]) >= 8 && digits(m[0]) <= 15) push("PHONE", m.index, m[0]);
   for (const m of text.matchAll(CODE_IS)) push("SECRET", m.indices[1][0], m[1]);
   for (const m of text.matchAll(LANDLINE)) push("PHONE", m.index, m[0]);
-  for (const m of text.matchAll(STREET)) push("LOC", m.index, m[0]);
+  for (const m of text.matchAll(FIXED)) push("PHONE", m.index, m[0]);
+  for (const rule of [STREET, RUE, NAHJ]) for (const m of text.matchAll(rule)) push("LOC", m.index, m[0]);
+  for (const m of text.matchAll(NINO)) push("NATID", m.index, m[0]);
+  for (const m of text.matchAll(HEX)) push("SECRET", m.indices[m[1] ? 1 : 0][0], m[m[1] ? 1 : 0]);
+  for (const m of text.matchAll(SAID)) push("SECRET", m.indices[1][0], trimmed(m[1], ""));
+  if (text.includes(".G00.")) for (const m of text.matchAll(DSN)) push(/30\.00[234]/.test(m[0]) ? "PER" : /30\.006/.test(m[0]) ? "DOB" : /30\.00[78]|30\.010/.test(m[0]) ? "LOC" : /018/.test(m[0]) ? "EMAIL" : "NATID", m.indices[1][0], m[1]);
   for (const m of text.matchAll(AFTER_MAIL)) { const n = m[1] ? 1 : 2, v = trimmed(m[n], text.slice(Math.max(0, m.index - 1), m.index)); if (strong(v) && (n === 2 || /\p{L}/u.test(v)) && !/^(?:https?:|www\.|\+?[\p{Nd}() .\-]+$)|@/u.test(v)) push("SECRET", m.indices[n][0], v); }
   for (const m of text.matchAll(PHRASE)) push("SECRET", m.indices[1][0], m[1]);
   for (const m of text.matchAll(CHANGED)) for (const n of [1, 2]) { const v = m[n] ? trimmed(m[n], "") : ""; if (strong(v) || (n === 2 && /^\p{Nd}{3,12}$/u.test(v))) push("SECRET", m.indices[n][0], v); }
-  for (const m of text.matchAll(PAIR)) { const v = trimmed(m[2], ""); if (v.length >= 3 && !HOLE.test(v) && (strong(v) || (!STATE.test(v) && /^(?:[.,;)]|\s*$)/m.test(text.slice(m.indices[2][0] + v.length, m.indices[2][1] + 20))))) push("SECRET", m.indices[2][0], v); }
+  for (const m of text.matchAll(PAIR)) { const v = trimmed(m[2], ""); if (v.length >= 3 && !HOLE.test(v) && (strong(v) || /^\p{L}+(?:-\p{L}+){2,}$/u.test(v) || (!STATE.test(v) && /^(?:[.,;)]|\s*$)/m.test(text.slice(m.indices[2][0] + v.length, m.indices[2][1] + 20))))) push("SECRET", m.indices[2][0], v); }
   for (const m of text.matchAll(BESIDE)) if (m[1] || (strong(m[2]) && !/^[\w$]+[(\[]/.test(m[2]) && !HOLE.test(m[2]))) { const v = trimmed(m[2], ""); if (v.length >= 4 && !TYPE.test(v) && !HOLE.test(v)) push("SECRET", m.indices[2][0], v); }
   for (const rule of [COMMAND, TOLD]) for (const m of text.matchAll(rule)) { const n = m.findIndex((g, i) => i && g), v = m[n]; if (!HOLE.test(v) && !/^(?:pass(?:word|wd)?|pwd|secret|\$.*|\w*:.*)$/i.test(v)) push("SECRET", m.indices[n][0], v); }
   for (const m of text.matchAll(BORN)) push("DOB", m.indices[1][0], DATE.exec(m[1])?.[0]);

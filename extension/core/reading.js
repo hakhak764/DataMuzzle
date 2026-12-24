@@ -56,6 +56,7 @@ function unfold(text) {
       for (let i = 0; i < bytes.length; ) { const [c, size] = utf8(bytes, i); swaps.push([from + 3 * i, from + 3 * (i + size), c]); i += size; }
     }
   }
+  for (const m of text.matchAll(/[A-Za-z][\u0300-\u036f]+/g)) { const one = m[0].normalize("NFC"); if (one.length === 1) swaps.push([m.index, m.index + m[0].length, one]); }   // "é" as e and an accent, from a Mac
   if (text.includes("&")) for (const m of text.matchAll(ENTITY)) {
     const { dec, hex, name } = m.groups, code = dec ? +dec : hex ? parseInt(hex, 16) : 0;
     swaps.push([m.index, m.index + m[0].length, name ? letter(name) : code > 0xffff || (code >= 0xd800 && code < 0xe000) ? "\ufffd" : String.fromCharCode(code)]);
@@ -175,13 +176,17 @@ function distinctive(type, v) {
   return digits(v) >= (type === "NATID" || type === "PASSPORT" || type === "PLATE" ? 5 : 6) && !/\p{L}{3}/u.test(v);
 }
 const WORD_START = /(?<![\p{L}\p{N}])(?=\S)|(?<=[\p{L}\p{N}])(?=[^\p{L}\p{N}\s])/gu, ALNUM = /[\p{L}\p{N}]/u;
+/** The words of a name that give the person away alone: "Pour ROUSSILLON" after "Corinne Roussillon". Not Mark, Grant or Page. */
+const parts = (name) => { const w = name.split(/\s+/), { isFirst, office } = DM.people; return w.length < 2 || w.length > 5 || !/^\p{Script=Latin}/u.test(name) || !w.some((x) => x.split("-").every(isFirst)) ? [] : w.filter((x) => x.length > 3 && /^\p{Lu}[\p{L}'’\-]+$/u.test(x) && !office(x) && DM.titleKind(x) === null); };
+const folded = (w) => w.normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase();
 /** An index of values that finds any of them in one pass over a text, however many there are. */
 class Again {
-  constructor() { this.values = new Map(); this.sizes = new Map(); }
+  constructor() { this.values = new Map(); this.sizes = new Map(); this.words = new Set(); }
   add(type, value) {
     const bare = value.replace(/[.,;:!?؟،)]+$/u, "");   // "hunter2X9." at the end of a sentence comes back as "hunter2X9"
     if (bare !== value) this.add(type, bare);
     if (this.values.has(value) || !distinctive(type, value)) return;
+    if (type === "PER") for (const w of parts(value)) this.words.add(folded(w));
     this.values.set(value, type);
     const head = value.slice(0, 6);
     if (!this.sizes.has(head)) this.sizes.set(head, new Set());
@@ -189,6 +194,7 @@ class Again {
   }
   *in(text) {
     if (!this.values.size) return;
+    if (this.words.size) for (const m of text.matchAll(/(?<![\p{L}\p{N}_@.\/\-])\p{Lu}[\p{L}\p{M}'’\-]{3,30}(?![\p{L}\p{N}_@]|\.\p{L}|['’]\p{L})/gu)) if (this.words.has(folded(m[0].replace(/['’]s$/, "")))) yield { type: "PER", start: m.index, end: m.index + m[0].length, value: m[0] };
     for (const { index: i } of text.matchAll(WORD_START)) for (const n of this.sizes.get(text.slice(i, i + 6)) ?? []) {
       const value = text.slice(i, i + n), type = value.length === n ? this.values.get(value) : null;
       if (type && !(ALNUM.test(value.at(-1)) && ALNUM.test(text[i + n] ?? " "))) yield { type, start: i, end: i + n, value };
@@ -209,8 +215,10 @@ function seen(text, terms) {
   return found;
 }
 /** "First name: Mary\nLast name: Lopez": the detector can take the next label, or the title of a column, for a name. */
+const PRODUCT = /(?:^|\s)(?:Code|Config|Protocol|Privacy|Desktop|Studio|Cloud|API|Prompt|Context|Chat|Assistant|Mode|Settings|Menu|Browser|Extension|Plugin|Script|Framework|Library|Database|Workflow|Docs?)(?=\s|$)/;   // Claude Code, Model Context Protocol
 function isName(text, e) {
   if (e.type !== "PER") return false;
+  if (PRODUCT.test(e.value)) return true;
   const label = (v) => !!(DM.named.kindOf(v) ?? DM.titleKind(v)) || /^(?:N[ée]e?|T[ée]l)$/.test(v);
   if (/^\p{L}+$/u.test(e.value) && (label(e.value) || /^(?:Mr|Mrs|Ms|Miss|Mme|Mlle|Dr|Prof|Monsieur|Madame|Mademoiselle|السيد|السيدة|الدكتور|الدكتورة|الأستاذ|الأستاذة)$/i.test(e.value))) return true;
   const rest = /^([^\n:：]{0,30})[:：]/.exec(text.slice(e.end, e.end + 32));
