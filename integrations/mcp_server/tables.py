@@ -453,6 +453,9 @@ def _titles(text: str, rows: list[Row], n: int, delimiter: str, under_titles: bo
     titles = [_bare(title).strip() for title in raw]
     plain = [_plain(title) for title in titles]
     kinds = [_kind(p) or _kind(_plain(title)) for p, title in zip(plain, raw)]
+    if delimiter == ",":   # "Mr Ellis, employee no 4471" has its number: the "1,987.63" of the next line is not a column of numbers
+        plain = ["" if title[-3:].isdigit() else p for p, title in zip(plain, titles)]
+        kinds = [k if p else None for k, p in zip(kinds, plain)]
     if not any(kinds):
         return None, 0
     below = [other for other in rows[n + 1:n + 21] if any(a < b for a, b in other.cells) and not (

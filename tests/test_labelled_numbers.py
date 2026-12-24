@@ -420,5 +420,14 @@ def test_in_code_only_values_written_beside_their_label():
                  "employee id lookup took 4512 ms", "SIRET check failed at offset 123456", "cnss batch 1234567 rows done", "VALUES (10001, 20000)", "build 12345 (RC)"):
         assert not find(text, "dev"), text
     for text in ("matricule 4512", "siret = 73282932000074", "WHERE matricule IN (4512, 4513, 4517)", '"cnss": "1234567890"', "# SIRET client Dupont: 73282932000099",
-                 "matricule fiscal n° 1234567", "registre de commerce n° 326084", "employee_id: 20931", "رقم الحساب: 1985007903"):
+                 "matricule fiscal n° 1234567", 'account_number = "31679840"', "<nir>2 94 09 78 019 070 64</nir>",
+                 "# numéro de sécu 2 84 09 92 244 168 21", "my account number is 33442972", "registre de commerce n° 326084", "employee_id: 20931", "رقم الحساب: 1985007903"):
         assert not any(c.isdigit() for c in "".join(ch for i, ch in enumerate(text) if not any(e.start <= i < e.end for e in find(text, "dev")))), text
+
+
+def test_a_sentence_with_its_number_is_not_the_title_of_the_next_line():
+    from integrations.mcp_server.worker import check
+    for text in ("Mr Ellis, employee no 4471\nNet pay £1,987.63",
+                 "Paul Lemoine, matricule 1187, tél 07 78 00 79 10\nSalaire brut 2 450,00 € net à payer 1 912,37 €"):
+        second = text.index("\n")
+        assert not [text[a:b] for _, a, b in check(text, "full", [], []) if a > second]

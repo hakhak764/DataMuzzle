@@ -49,7 +49,7 @@ _LABEL = re.compile(
     r"هوية|الهوية|هويته|هويتي|رقم|هاتف|جوال|موبايل|محمول|واتساب|حساب|الحساب|بطاقة|جواز|القومي|الوطني|الإقامة|الاقامة|"
     r"الآيبان|الايبان|آيبان|ايبان)")
 _LABEL_WINDOW = 40
-# Office numbers have no shape of their own, so in code only what is written like a value of the label counts: "matricule = 4512", not
+# Short office numbers have no shape of their own, so in code only what is written like a value of the label counts: "matricule = 4512", not
 # "matricule.length > 4096" or "SIRET check failed at offset 123456".
 _OFFICE = {"TAXID", "SOCIALID", "COMPANYID", "STAFFID", "ACCOUNT"}
 _WORDS_BETWEEN = re.compile(r"(?i)(?!(?:in|is|est|n|no|fiscale?|commerce|client)(?![^\W_]))(?<![^\W_])[^\W\d_](?![^:=]*:\s*[\"'(\[]*$)|(?<=[_.])[a-z]|(?<![=\-])>|<")
@@ -108,7 +108,7 @@ def keep(text: str, e: Entity, prof: str = "dev") -> bool:
         if _SHAPED.fullmatch(e.value.strip()):
             return True
         before = text[max(0, e.start - _LABEL_WINDOW):e.start].rsplit("\n", 1)[-1]   # same line only
-        if e.type in _OFFICE:
+        if e.type in _OFFICE and sum(c.isdigit() for c in e.value) < 8:   # longer ones count like any other long number
             label = max((m.end() for m in _LABEL.finditer(before)), default=-1)
             return label >= 0 and not _WORDS_BETWEEN.search(before[label:]) and not _UNIT.match(text[e.end:])
         return bool(_LABEL.search(before))
