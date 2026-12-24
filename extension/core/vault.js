@@ -34,8 +34,8 @@ class Vault {
 
   put(tag, value, type, apart = false) {
     this.byTag.set(tag, { value, type, apart });
-    if (apart) return;
     this.index?.add(type, value);
+    if (apart) return;
     const key = `${KIND[type]?.[0] ?? "PRIVATE"}\n${value}`;
     if (!this.byValue.has(key)) this.byValue.set(key, tag);
   }
@@ -68,7 +68,7 @@ class Vault {
 
   /** An index of the values, to find one that comes back without the words that gave it away. */
   repeats() {
-    if (!this.index) { this.index = new DM.reading.Again(); for (const { value, type, apart } of this.byTag.values()) if (!apart) this.index.add(type, value); }
+    if (!this.index) { this.index = new DM.reading.Again(); for (const { value, type } of this.byTag.values()) this.index.add(type, value); }
     return this.index;
   }
 

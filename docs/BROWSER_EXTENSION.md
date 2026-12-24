@@ -100,13 +100,14 @@ Known limits:
 - **The clipboard.** A site you once allowed to read your clipboard can read an answer you copy from the panel.
 - **A site that attacks its own users** can put guesses into its message box, or on your clipboard, and learn, when you press Enter,
   click its Send button or paste, whether one of them equals a value you hid: 10,000 words and 300 labelled values
-  of each kind at first, then ten words and one value a second, more with several tabs open. That is a lot for a birth date or a
+  of each kind at first, then ten words and one value a second, more with several tabs open; what it tried
+  before costs nothing on a value you hide later. That is a lot for a birth date or a
   common name, and very little for a password or an ID number. For the private words in your settings there is no such limit, because they are hidden however long a text is: a
   list of company names, and one press, tells such a site which of them you hide. It can do neither without your key press or click. In Firefox it can also cover the panel, and so get a click on "Let the site see it" that was
   meant for something else.
 - **Very long texts stand alone.** For the same reason, a text with more than 300 names, or 300 numbers of a kind, gets placeholders
   that no other text shares: ask about a long list by its row rather than by a name. After 10,000 words, in one text or
-  in several within a few minutes, a value hidden earlier is not recognised without its label; a note tells you.
+  in several within a few minutes (a number written in groups counts as several), a value hidden earlier is not recognised without its label; a note tells you.
 - **What doesn't pass the message box** is not checked: a question sent through the address bar or a search shortcut, a voice message.
 - **Links in an answer keep their placeholders.** A real value filled into a web address would go out with one click, so
   `https://…?q=[PHONE_KQT1]` stays as it is, with a note. Commands and code are another matter: `curl https://… -d [PHONE_KQT1]` is

@@ -128,6 +128,7 @@ async function hideAll(ed) {
     }
     await wait(SETTLE + pass * 50);                  // the editor may redraw the box from its own copy: only what survives that counts
     now = look(ed, true);
+    if (first.compared && !now.compared) return false;   // the box has changed so much meanwhile that it can't be checked in full any more
     if (now.edits.length) continue;
     if (squash(now.real) !== before) return false;   // the same message, nothing lost or doubled
     if (first.edits.length) ed.setCaret(at === null || ed.read().trimEnd() !== wanted ? Infinity : now.boxAt(at));   // where the user left it; after any other change of the page's, it would say how long the value is

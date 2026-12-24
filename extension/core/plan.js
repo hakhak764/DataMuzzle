@@ -109,12 +109,12 @@ function grown(box, tag, value) {
  * The user's private words are hidden however long the text is: whether they are found is not counted.
  */
 // At once, and how much comes back in a second. Past WORDS a password that comes back alone goes out, so ordinary use must never get there;
-// a list of every eight-digit number is nine thousand times as long. Past VALUES nothing goes out, only the placeholders are new.
+// a list of every eight-digit number is nine thousand times as long. Past VALUES a value is hidden all the same, now and when it comes back, only its placeholder is a new one each time.
 const WORDS = 10000, VALUES = 300, BACK = { words: 10 };
-const runs = (text) => without(text, findTags(text), " ").match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
+const runs = (text) => without(text, findTags(text), " ").match(/[\p{L}\p{N}]+|[^\p{L}\p{N}\s]{4,}/gu)?.length ?? 0;
 const linesOf = (text) => [...new Set(text.split(/[\r\n]+/).map((p) => p.replace(/\s+/g, " ").trim()))];
 class Meter {
-  constructor(now = () => Date.now()) { this.now = now; this.left = new Map(); this.paid = new Map(); this.onTake = null; }
+  constructor(now = () => Date.now()) { this.now = now; this.left = new Map(); this.paid = new Map(); this.last = null; this.onTake = null; }
   take(kind, n, most) {
     const now = this.now(), old = this.left.get(kind) ?? { n: most, at: now }, there = Math.min(most, old.n + (Math.max(0, now - old.at) / 1000) * (BACK[kind] ?? 1)), enough = n <= there;
     this.left.set(kind, { n: enough ? there - n : there, at: now });
@@ -130,11 +130,14 @@ class Meter {
   }
   /** May the words of this text be compared? A line that was compared before, in a paste for one, is not counted again: no value reaches over its end. */
   words(text) {
+    if (this.last?.text === text) return this.last.yes;   // one press looks at the box several times
     const parts = linesOf(text), cost = parts.filter((p) => !this.paid.has(p)).reduce((n, p) => n + runs(p), 0);
-    return this.take("words", cost, WORDS);
+    this.last = { text, yes: this.take("words", cost, WORDS) };
+    return this.last.yes;
   }
   /** Lines to remember, as they are after hiding: what a paste held before that is no business of the page. The last ones only: a page could try them again on every value that comes later. */
   knows(text) {
+    this.last = { text, yes: true };
     for (const p of linesOf(text)) { this.paid.delete(p); this.paid.set(p, runs(p)); }
     let all = 0;
     for (const n of this.paid.values()) all += n;

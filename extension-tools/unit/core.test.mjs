@@ -508,7 +508,7 @@ test("amounts and dates on a payslip stay, streets and numbers of any kind go", 
 });
 
 // ---- found by the security review of the fifth round: a page can put its guesses on the clipboard, or list them before the value comes
-test("a list of guesses gets tags of its own, in a box, a paste or a file, and lends them to no later text", async () => {
+test("a list of guesses gets tags of its own, in a box, a paste or a file, and no later text gets them", async () => {
   const cin = (i) => String(8_452_000 + i).padStart(8, "0"), list = Array.from({ length: 1000 }, (_, i) => `CIN: ${cin(i)}`).join("\n"), go = (text, v, meter) => apply(text, plan(text, v, new Set(), {}, true, meter).edits);
   const tags = (text) => text.match(/\[ID_KQT\d+\]/g);
   const v = new Vault("KQT"), meter = new Meter(() => 0), old = v.tagFor("NATID", cin(196));
@@ -572,6 +572,16 @@ test("what a paste held before it was masked is not remembered", () => {
   const v = new Vault("KQT"), meter = new Meter(() => 0);
   plan("mot de passe : Kestrel19", v, new Set(), {}, true, meter);
   assert.deepEqual([...meter.paid.keys()], ["mot de passe : [SECRET_KQT1]"]);
+});
+test("one press counts a text once, and a password from a very long table is known when it comes back alone", () => {
+  const v = new Vault("KQT"), meter = new Meter(() => 0), look = (text, commit) => plan(text, v, new Set(), {}, commit, meter);
+  look("mot de passe : Kestrel19x", true);
+  const text = `${Array.from({ length: 5200 }, (_, i) => `mot${i}`).join(" ")} Kestrel19x marche encore ?`;
+  for (const commit of [false, false, false, true]) assert.equal(look(text, commit).edits.length, 1);
+  const table = `Compte;Mot de passe\n${Array.from({ length: 320 }, (_, i) => `c${i};Soleil${i}x!`).join("\n")}`, w = new Vault("KQT"), m = new Meter(() => 0), masked = apply(table, plan(table, w, new Set(), {}, true, m).edits);
+  assert.ok(!/Soleil/.test(masked)); assert.equal(back(w, masked), table);
+  assert.ok(!apply("Et Soleil77x! alors ?", plan("Et Soleil77x! alors ?", w, new Set(), {}, true, m).edits).includes("Soleil"));
+  assert.ok(new Meter(() => 0).words("!!??") && !new Meter(() => 0).words(Array.from({ length: 10500 }, (_, i) => "!?#*$%&@"[i % 8] + "#?!!").join(" ")));
 });
 test("how many names stand around a tag doesn't depend on whose name is behind it", () => {
   const ask = (name) => { const v = new Vault("KQT"), text = ["Mme [NAME_KQT1] Haddad", ...Array.from({ length: 300 }, (_, i) => `Mme ${["Leila", "Sonia", "Nadia"][i % 3]}${"abcdefghij"[i % 10]}${"klmnopqrst"[Math.floor(i / 30)]} Haddad`)].join("\n"); v.tagFor("PER", name); return apply(text, plan(text, v, new Set(), {}, true, new Meter(() => 0)).edits); };
