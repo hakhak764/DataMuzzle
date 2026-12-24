@@ -1,3 +1,4 @@
+import unicodedata
 import pytest
 
 from gateway.pii import detect, redact
@@ -34,6 +35,18 @@ def test_zero_width_inside_name_still_matches_lexicon():
 
 def test_diacritics_do_not_hide_names():
     assert any(e.type == "PER" for e in detect("العميل مُحَمَّد الأحمد"))
+
+
+@pytest.mark.parametrize("text", ["Mickaël Perrin", "Prénom : Étienne", "MADAME LEFÈVRE", "Né le 12/03/1980 à Sète"])
+def test_accents_written_as_characters_of_their_own(text):
+    """macOS and some PDF files write "é" as "e" and an accent."""
+    apart = unicodedata.normalize("NFD", text)
+    types = [e.type for e in detect(apart)]
+    assert types == [e.type for e in detect(text)] and types
+    masked, mapping = redact(apart)
+    for token, value in mapping.items():
+        masked = masked.replace(token, value)
+    assert masked == apart
 
 
 def test_ordinary_text_not_flagged():

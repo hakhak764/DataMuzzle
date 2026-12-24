@@ -1,7 +1,8 @@
 """Text normalisation before PII detection, with an index map back to the original text.
 
 Defeats trivial evasions: zero-width / bidi / soft-hyphen characters hidden inside numbers or names,
-full-width and presentation-form characters (NFKC), Arabic diacritics and tatweel.
+full-width and presentation-form characters (NFKC), Arabic diacritics and tatweel. An accent written as a character of
+its own ("e" + U+0301, as macOS and some PDF files write "é") is joined to its letter.
 Every output character maps to the index of the original character it came from, so spans found on
 the normalised text can be applied to (and redacted from) the original text.
 """
@@ -18,6 +19,11 @@ def normalize(text: str) -> tuple[str, list[int]]:
     idx: list[int] = []
     for i, ch in enumerate(text):
         if ch in _STRIP or unicodedata.category(ch) == "Cf":  # Cf: zero-width, bidi marks, etc.
+            continue
+        if "\u0300" <= ch <= "\u036f" and out:
+            whole = unicodedata.normalize("NFC", out[-1] + ch)
+            if len(whole) == 1:
+                out[-1] = whole
             continue
         for c in unicodedata.normalize("NFKC", ch):
             out.append(c)

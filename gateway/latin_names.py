@@ -31,7 +31,7 @@ samah samar sami samia samir samira samy sana sanaa sanae sarra seif seifeddine 
 sofia sofiane sofien soraya souad soufiane soufien souhail souheil souhila soukaina soulef soumaya sondes sonia taha tahar taieb taoufik tarek tarik taslim tayeb
 thameur thouraya toufik wael wafa wahib wahid wahiba wajdi walid wassim wassila widad wided wissal wissam wissem yacine yacoub yahia yahya yamina yasmin
 yasmina yasmine yasser yassin yassine yassir yazid yesmine younes youness yosra yousra youssef yusuf zahia zahra zakaria zakia zaki zeineb zied ziad zineb zinedine zohra
-zoubeir zouhair zouheir zoulikha kader ezzahra ezzahraa zohour
+zoubeir zouhair zouheir zoulikha kader zine abidine moustafa fattah bakr charbel hala rabih mohamud abdi isse shamma aissata khady fatouma raja sofiene eddine eddin fahad fahd haider nesma slim seif moncer ezzahra ezzahraa zohour
 elie georgette joumana maroun nayla rita tony samer rami ramy ramzi tamer hossam sherif amr aisha hessa khalfan rashed sultan saoud naif nayef turki talal
 abdulmalik abdulkarim abdulrahim abdulla abdulmohsen abdulhadi abdulwahab abeer afnan ahlam alanoud alya ameera amnah arwa asala aseel ashwaq awad badriya bandar bashar
 bader bashayer budoor buthaina dalia dana deema dhari dina duaa eman fadwa faris fawaz fawzia feras ghadeer ghada ghaida ghanem ghanim hadeel haifa haitham hamad hanin hassah
@@ -138,6 +138,9 @@ enfant enfants fraise fraises vanille chocolat basmati carrelage muret seche fou
 rdv planning soir ouverture fermeture arrivee tardive signed jacket oversize rope coiffure seminaire atelier reunion trio
 maire receveur procureur prefet gouverneur inspecteur inspectrice commissaire juge greffier huissier percepteur doyen recteur proviseur principal censeur consul ambassadeur colonel commandant capitaine lieutenant adjudant caporal
 sergent omda wali caid cadi cure imam conservateur tresorier tresoriere payeur ordonnateur liquidateur syndic mandataire administrateur administratrice rapporteur batonnier depute senateur chancelier intendant travaille scheduling
+accountant buyer driver cleaner nurse teacher engineer technician secretary receptionist guard waiter cashier supervisor foreman welder electrician plumber mechanic storekeeper salesman salesperson analyst auditor operator officer chief executive
+director cariste depot nuit admis admise ajourne regles greffiere proviseure hospitalise boursier beneficie nageur sauveteur ferie separation conferences chien ceremonie deglet recycle storage trash waste dust garbage linux fresh folder tea
+apres quotidien sourate surah verset mosque esplanade district faculte campus phenomene role diplome commentaire extension missing blank champ voir expedition sans avec enfant enfants celibataire divorce divorcee veuf veuve pacse familiale familial matrimoniale matrimonial conjugale conjugal deux trois quatre cinq six huit neuf dix pose depose fourniture pierres apprentissage decede decedee wheel vivant
 army terminal retries retry timeout length width height limits rate biology science studies orders server host port version branch build release staging production
 tunis ariana manouba sfax sousse nabeul hammamet bizerte gabes gafsa kairouan kasserine kebili medenine monastir mahdia siliana tataouine tozeur zaghouan beja jendouba djerba tunisie
 alger oran constantine annaba blida setif batna tlemcen bejaia algerie casablanca rabat fes marrakech tanger agadir meknes oujda kenitra tetouan maroc tripoli benghazi misrata libye nouakchott nouadhibou mauritanie
@@ -156,23 +159,24 @@ want war warning was watch water way we web website weekend welcome well west wh
 """.split())
 # Before a street, a school or a saint the given name is a place: "RUE PIERRE CURIE", "SAINT DENIS".
 PLACE_BEFORE = set("rue avenue av boulevard bd bvd place square allee impasse route quai cite cité residence immeuble lycee ecole college stade hopital mosquee gare eid aid laylat "
-                   "hassi saint sainte st san santa port ile lac institut universite université aeroport oued djebel jebel hay dar bab ras army souk souq jabal mount wadi umm ain sidi masjid burj port".split())
+                   "hassi saint sainte st san santa port ile lac institut universite université aeroport oued djebel jebel hay dar bab ras army souk souq jabal mount wadi umm ain sidi masjid burj port rabi dhu dhul jumada selon via canal chaine radio".split())
 # "HOTEL YASMINE", but "FRAIS HOTEL ROUSSEL SOPHIE"
-SHOP_BEFORE = set("ste sté societe société ets etablissement etablissements établissements entreprise eau clinique boutique hotel cafe salle pharmacie restaurant patisserie complexe centre "
+SHOP_BEFORE = set("deglet ste sté societe société ets etablissement etablissements établissements entreprise eau clinique boutique hotel cafe salle pharmacie restaurant patisserie complexe centre "
                   "fondation theatre cinema maison banque plage".split())
 PARTICLES = set("abd abdel abdul mint ben bin ibn abou abu aboul bou bel el al ait ould oum abi beni da de del della des di dos du la le van von der mc mac o d l san bint bent haj hadj hajj sidi cheikh dar".split())
 SHORT = set("ba sy ly ka aw".split())   # family names of two letters: "BA MAMADOU"
 NOT_IN_CAPITALS = {"max", "liban", "basel", "nancy"}   # maximum, Lebanon, two towns
+NOT_ALONE = {"said", "slim", "mabrouk", "mouloud", "ramadan", "islam"}   # a word, a cut of trousers, a feast
 LITTLE = set("de da del della des di dos du la le van von der d l si".split())
 _ACCENTS = dict(zip("àáâãäåçèéêëìíîïñòóôõöùúûüýÿ", "aaaaaaceeeeiiiinooooouuuuyy")) | {"œ": "oe"}
 _UP = r"[A-ZÀ-ÖØ-ÞŒŸ](?:['’\-]?[A-ZÀ-ÖØ-ÞŒŸ])*(?![\w@]|[.'’]\w)"
 _TITLE = r"(?:[A-ZÀ-ÖØ-ÞŒŸ][a-zà-ÿœ]+|[A-Z]['’][A-ZÀ-Ý]?[a-zà-ÿœ]{2,})(?:['’\-][A-ZÀ-ÖØ-ÞŒŸ]?[a-zà-ÿœ]{2,}|-[A-ZÀ-ÖØ-ÞŒŸ]?[a-zà-ÿœ])*(?![\w@]|[.'’]\w)"
 _CELL = rf"(?:{_UP}|{_TITLE})(?: (?:{_UP}|{_TITLE})){{0,2}}"
 _RUN = re.compile(rf"(?<![\w&'’@./#\-])(?:{_UP}|{_TITLE})(?:[ \u00a0]{{1,2}}(?:{_UP}|{_TITLE}))*")
-_AFTER_CUE = re.compile(rf"(?:(?:de la|de|du|al|el|ben|bin|van|von)[ \u00a0]|d['’])?(?:{_UP}|{_TITLE})(?:[ \u00a0]{{1,2}}(?:{_UP}|{_TITLE}))*")
+_AFTER_CUE = re.compile(rf"(?:(?:de la|de|du|al|el|ben|bin|van|von)[ \u00a0]|d['’]|(?:al|el)-)?(?:{_UP}|{_TITLE})(?:[ \u00a0]{{1,2}}(?:{_UP}|{_TITLE}))*")
 _NEXT_CELL = r"(?:[\"']?[ \u00a0]?[,;|\t/][ \u00a0]?[\"']?|[ \u00a0]{2,20}|[ \u00a0]\(|</t[dh]>\s{0,9}<t[dh][^<>]{0,40}>)"
-_COLUMNS = re.compile(rf"(?<![\w&’@./#\-])(?<!\w')(?=({_CELL}){_NEXT_CELL}({_CELL})(?:[\"']?[ \u00a0]?(?:[,;|\t\n()]|$)|[ \u00a0]{{2}}|</t| (?:MR|MRS|MS|MISS|MME|MLLE)(?!\w)))")
-_FULL = re.compile(rf"(?<![\w&'’@./#\-])(?=({_TITLE})((?:[ \u00a0](?:(?:de|du|la|le|La|Le|De|Abdel|Abdul|Abu|Abou|Ben|Bin|Bou|Bel|El|Al|Ould|Ait|Aït|ben|el|al|bin|van|von|ould|mint) ){{0,2}}{_TITLE}){{1,2}}))")
+_COLUMNS = re.compile(rf"(?<![^\W\d])(?<![&’@./#\-])(?<!\w')(?=({_CELL}){_NEXT_CELL}({_CELL})(?:[\"']?[ \u00a0]?(?:[,;|\t\n()]|$)|[ \u00a0]{{2}}|</t| (?:MR|MRS|MS|MISS|MME|MLLE)(?!\w)))")
+_FULL = re.compile(rf"(?<![\w&'’@./#\-])(?=({_TITLE})((?:[ \u00a0](?:(?:de|du|la|le|La|Le|De|Abdel|Abdul|Abu|Abou|Ben|Bin|Bou|Bel|El|Al|Ould|Ait|Aït|ben|el|al|bin|van|von|der|den|di|ould|mint) ){{0,2}}{_TITLE}){{1,2}}))")
 # "Dalal bint Hazza Al-Fadhli", "Cheikh Ould El Bechir"; "Kanaan Al-Shawwa"
 _AL = r"(?:(?:Al|El|AL|EL|al|el)(?:-|[ \u00a0]))"
 _SON_OF = re.compile(rf"(?<![\w&'’@./#\-])({_TITLE})((?:[ \u00a0]{_TITLE}){{0,2}})(?:[ \u00a0](?:bin|bint|ibn|ould|mint|wuld|Bin|Bint|Ibn|Ould|Mint|Wuld)[ \u00a0]{_AL}?{_TITLE}(?:[ \u00a0]{_AL}?{_TITLE}){{0,2}})+")
@@ -180,22 +184,24 @@ _AL_NAME = re.compile(rf"(?<![\w&'’@./#\-])({_TITLE})((?:[ \u00a0]{_TITLE}){{0
 # "Bonjour Virginie,", "Merci, Sophie"; "rib de samia ben salah"
 _HELLO = re.compile(rf"(?<![^\W_])(?i:hi|hello|dear|hey|bonjour|bonsoir|salut|slt|coucou|ch[eè]re?|salam|merci|cordialement|thanks|thank you|(?:best |kind )?regards|cdt|bien [àa] vous)(?:[ \u00a0]|,[ \u00a0]?\n?|\n)({_TITLE})(?=[ \u00a0]?(?:[,!.?\n]|$))")
 _OF = re.compile(r"(?<![^\W_])(?i:rib|iban|compte|paie|salaire|cin|num[ée]ro|n°|num|tel|t[ée]l|gsm|adresse|matricule|dossier) (?:de|d') ?([a-zà-ÿœ\-]{3,})((?: (?:ben|bin|bint|ould|el|al|bel))?) ([a-zà-ÿœ\-]{3,})(?!\w)")
+_SIDI = re.compile(rf"(?<!\w)SIDI[ \u00a0](?:OULD|MINT)[ \u00a0](?:(?:EL|AL)[ \u00a0\-])?{_UP}")   # Mauritania; "SIDI BOUZID" is a town
 _WORD = re.compile(r"[^\s]+")
 _ELIDED = re.compile(r"^[dl]['’]")
 _PART = re.compile(r"[^\-]+")
-_SELF = r"(?:(?:du|de la|de l.) ?(?:p[èe]re|m[èe]re|conjointe?|enfant|tuteur|tutrice|g[ée]rante?|responsable|patiente?|[ée]l[èe]ve|contact|salari[ée]e?|employ[ée]e?|titulaire|cliente?|b[ée]n[ée]ficiaire))"
-_IS = r"[\"']?[ \u00a0\t]{0,30}[:=][ \u00a0\t]{0,12}[\"']?"
+_SELF = r"(?:(?:du|de la|de l.) ?(?:candidate?|agent|demandeur|d[ée]clarante?|assur[ée]e?|locataire|propri[ée]taire|vendeur|acheteur|acqu[ée]reur|stagiaire|[ée]tudiante?|passager|abonn[ée]e?|adh[ée]rente?|porteur|m[ée]decin|directeur|signataire|p[èe]re|m[èe]re|conjointe?|enfant|tuteur|tutrice|g[ée]rante?|responsable|patiente?|[ée]l[èe]ve|contact|salari[ée]e?|employ[ée]e?|titulaire|cliente?|b[ée]n[ée]ficiaire))"
+_IS = r"[\"']?[ \u00a0\t]{0,30}[:=][ \u00a0\t]{0,12}(?:\n[ \u00a0\t]{0,12})?[\"']?"
 # "Mme ", "M. ", "née ": a name follows, a single word too. "M" and "DR" without a full stop are a size and a debit: "TUBE 20 MM ACIER"
 _TITLED = re.compile(
-    r"(?<!\w)(?:(?:M\.|MM\.|DR\.|ME\.|PR\.|(?:Mr|Mrs|Ms|Mme|Mlle|Melle|Dr|Pr|MME|MLLE|MELLE|MR|MRS)\.?|(?:VIR(?:EMENT)?|INST|RECU|PAR|DE|CHEZ|ORDRE|LOYER|SALAIRE) M)[ \u00a0]{1,2}(?:[A-Z]\.[ \-]?){0,2}|"
+    r"(?<!\w)(?:(?:(?:M|MM|MR|MME|MLLE|DR|ME|PR|Mr|Mme|Mlle|Dr)\.(?=[^\W\d_][^\W\d_])|(?:M\.|MM\.|DR\.|ME\.|PR\.|(?:Mr|Mrs|Ms|Mme|Mlle|Melle|Dr|Pr|MME|MLLE|MELLE|MR|MRS)\.?|(?:VIR(?:EMENT)?|INST|RECU|PAR|DE|CHEZ|ORDRE|LOYER|SALAIRE) M)[ \u00a0]{1,2}(?:[A-Z]\.[ \-]?){0,2})|"
     r"(?:(?i:n[ée]e|[ée]pouse|[ée]p\.)|EP|Ep)[ \u00a0]{1,2}|(?:salari[ée]e?|employ[ée]e?)[ \u00a0]|S21\.G00\.30\.00[1-4],')")
 _LAWYER = re.compile(r"(?<!\w)Me\.?[ \u00a0]")
+_LABEL_NEXT = re.compile(r"[ \u00a0]{0,3}[:=]")
 _AND = re.compile(rf"[ \u00a0]?(?:,|et|&)[ \u00a0]({_UP})")
 _LONG_TITLE = re.compile(r"(?<!\w)(?i:madame|monsieur|mademoiselle|docteur|ma[iî]tre)[ \u00a0]{1,2}")
 # "Nom : ", "Prénom      : ", "nom": "
-_NAMED = re.compile(r"(?<!\w)(?i:(?:noms?(?:[ ,]{1,2}(?:et )?pr[ée]noms?| de famille| de jeune fille| de naissance| d'usage| d'[ée]pouse| complet)?|pr[ée]noms?(?:[ ,]{1,2}(?:et )?noms?)?)(?: " + _SELF + r")?|"
-                    r"(?:full|last|first|given|sur|family|employee)[ _]?names?)" + _IS)
-_LABELLED = re.compile(r"(?<!\w)(?i:(?<![^\W\d_] )names?(?=[\"']?[ \t]{0,30}:)|salari[ée]e?|employ[ée]e?|employee|[ée]poux|[ée]pouse|conjointe?|assur[ée]e?|patiente?|[ée]l[èe]ve|[ée]tudiante?)" + _IS)
+_NAMED = re.compile(r"(?<!\w)(?i:(?:noms?(?:\(s\))?(?:[ ,]{1,2}(?:et )?pr[ée]noms?(?:\(s\))?| de famille| de jeune fille| de naissance| marital| patronymique| d'usage| d'[ée]pouse| complet)?|pr[ée]noms?(?:\(s\))?(?:[ ,]{1,2}(?:et )?noms?)?)(?: " + _SELF + r")?|"
+                    r"(?:full|last|first|given|sur|family|employee|customer|patient|student)[ _\-]?names?)" + _IS)
+_LABELLED = re.compile(r"(?<!\w)(?i:(?<![^\W\d_] )names?(?=[\"']?[ \t]{0,30}:)|(?:salari|employ|assur)[ée](?:e|\(e\)|[.·]e)?|employee|[ée]poux|[ée]pouse|conjointe?|patiente?|[ée]l[èe]ve|[ée]tudiante?)" + _IS)
 _NAMED_ROW = re.compile(rf"(?<![^\n])(?i:noms?|pr[ée]noms?)[ \u00a0]?\t({_CELL})(?=[ \u00a0]?(?:\n|$))")   # a table of two columns
 # "Titulaire : ", "Client : ": a person or a company, so one word is not enough
 _PARTY = re.compile(r"(?<![^\W_])(?i:titulaire(?: du compte| de la carte)?|b[ée]n[ée]ficiaire|beneficiary|account name|g[ée]rante?|signataire|signature(?: (?:du|de) [\w']{3,12})?|"
@@ -243,7 +249,7 @@ def _beside(words: list[tuple[int, int, str]], i: int) -> tuple[int, int]:
         given = _given_at(words, k)
         if given or (_free(words[k][2]) and not family):
             first = k
-            family = family or not given
+            family = family or not (given or _fold(words[k][2]) in ("med", "mhd", "mohd"))   # "MED ALI BEN ROMDHANE"
         elif _fold(words[k][2]) not in PARTICLES:
             break
         k -= 1
@@ -253,7 +259,7 @@ def _beside(words: list[tuple[int, int, str]], i: int) -> tuple[int, int]:
     while k >= 0 and first - k <= 3 and words[k][2].isupper() and _fold(words[k][2]) in PARTICLES and (before or _fold(words[k][2]) not in LITTLE):
         k -= 1
     first = k + 1
-    k, family = i + 1, before
+    k = i + 1
     whole = i == 0 and len(words) == 3   # "MOHAMED SLAHEDDINE GHARSALLAH", not "WALID TRABELSI VALIDE LE 12/11"
     while k < len(words) and k - i <= 9:   # "FAISAL BIN TURKI BIN FAHD AL OTAIBI"
         given = _given_at(words, k)
@@ -293,9 +299,10 @@ def find_latin_names(text: str) -> list[tuple[int, int, bool]]:
         done = -1
         for i in range(len(words)):
             w = _fold(words[i][2])
-            if i <= done or not _given(words[i][2]) or w in WORDS or (w in NOT_IN_CAPITALS and words[i][2].isupper()):
+            if i <= done or not _given_at(words, i) or w in WORDS or (w in NOT_IN_CAPITALS and words[i][2].isupper()):
                 continue
             if w == "jean" and i + 1 < len(words) and _fold(words[i + 1][2]) == "slim":   # trousers
+                done = i + 1
                 continue
             first, last = _beside(words, i)
             before = _fold(words[first - 1][2]) if first else ""
@@ -311,7 +318,7 @@ def find_latin_names(text: str) -> list[tuple[int, int, bool]]:
         for start, end, word in words:
             w = _fold(word)
             place = place or w in PLACE_BEFORE or w in SHOP_BEFORE
-            if not place and word.isupper() and len(w) > 3 and w in ARABIC and w not in WORDS and w != "said" and w not in NOT_IN_CAPITALS:
+            if not place and word.isupper() and len(w) > 3 and w in ARABIC and w not in WORDS and w not in NOT_ALONE and w not in NOT_IN_CAPITALS:
                 out.append((start, end, False))
     for m in _FULL.finditer(text):   # "Étienne Dumont", "Loubna Ben Salah", "Audrey de La Roche"
         given = _fold(m.group(1))
@@ -323,6 +330,8 @@ def find_latin_names(text: str) -> list[tuple[int, int, bool]]:
     for m in _OF.finditer(text):
         if _given(m.group(1)) and _fold(m.group(1)) not in WORDS:
             out.append((m.start(1), m.end() if _free(m.group(3)) else m.end(1), True))
+    for m in _SIDI.finditer(text):
+        out.append((m.start(), m.end(), True))
     for rx in (_SON_OF, _AL_NAME):
         for m in rx.finditer(text):
             before = [_fold(w) for w in (m.group(1) + m.group(2)).split()]
@@ -342,6 +351,8 @@ def find_latin_names(text: str) -> list[tuple[int, int, bool]]:
         for m in cue.finditer(text):
             run = _AFTER_CUE.match(text[m.end():m.end() + 120])
             end = _name_end(text, m.end(), m.end() + run.end(), least, capitals) if run else 0
+            if end and "\n" in m.group() and _LABEL_NEXT.match(text[end:end + 5]):   # an empty form: "Nom :\nFonction :"
+                end = 0
             if end:
                 out.append((m.end(), end, True))
             second = _AND.match(text[end:end + 60]) if end and m.group()[:2] == "MM" and m.group()[:3] != "MME" else None   # "MM. KOWALSKI et NOWAK"
