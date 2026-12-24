@@ -265,6 +265,16 @@ def test_the_text_around_the_number_stays(text, masked):
     ("MF 1234567A/M/123", "MF [TAXID_1]"),
     ("MF 1448221/M/DM/000", "MF [TAXID_1]"),
     ("CNSS 12345678 - 90.", "CNSS [SOCIALID_1]."),
+    ("N° Sécurité sociale 2620233780507 32 173,33 h", "N° Sécurité sociale [SOCIALID_1] 173,33 h"),
+    ("NIR 2 09 08 48 920 294 79 520,000 DT", "NIR [SOCIALID_1] 520,000 DT"),
+    ("NIR 2 09 08 48 920 294 26 jours", "NIR [SOCIALID_1] 26 jours"),
+    ("CNSS 1234567890 2026-08-22", "CNSS [SOCIALID_1] 2026-08-22"),
+    ("MF 0070193 Y N° sécu 1234567890", "MF [TAXID_1] N° sécu [SOCIALID_1]"),
+    ("Matricule 71931 و 06/2026", "Matricule [STAFFID_1] و 06/2026"),
+    ("compte 25 397 7039810293184 11 649,360", "compte [RIB_1] 649,360"),
+    ("RIB 0827 5911 8478 9405 5752. 04/10/2025", "RIB [RIB_1]. 04/10/2025"),
+    ("المعرف الجبائي 0415189 D - E-mail", "المعرف الجبائي [TAXID_1] - E-mail"),
+    ("CNSS 1 250,500", "CNSS 1 250,500"),
     # links
     ("https://impots.example/?matriculeFiscal=1234567A&an=2026", "https://impots.example/?matriculeFiscal=[TAXID_1]&an=2026"),
 ])
