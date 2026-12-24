@@ -332,6 +332,7 @@ def test_the_text_around_the_number_stays(text, masked):
     ("Matricule 9821-4563 H. Trabelsi", "Matricule [STAFFID_1] H. [PER_1]"),
     ("Plaque 123 TUN 4567/Renault Clio", "Plaque [PLATE_1]/Renault Clio"),
     ("Matricule 4567 TUN 123", "Matricule [PLATE_1]"),
+    ("SIREN 136 تونس 4221/19/09/2024", "SIREN [PLATE_1]/19/09/2024"),
     ("Matricule 4567 تونس 123", "Matricule [PLATE_1]"),
     ("Matricule : (524) 555-1016 2021-02-25", "Matricule : [PHONE_1] 2021-02-25"),
     ("Compte 1 72 06 63 845 147 69 $1,678.85", "Compte [ACCOUNT_1] $1,678.85"),
@@ -351,6 +352,11 @@ def test_the_text_around_the_number_stays(text, masked):
     ("Tax ID: 7404235D Mr Peter Olsen", "Tax ID: [TAXID_1] [PER_1]"),
     ("CNSS carte 4532 0151 1283 0366 798,29 €", "CNSS carte [CARD_1] 798,29 €"),
     ("Employee ID 53 025,97 EUR", "Employee ID 53 025,97 EUR"),
+    ("Portable,تاريخ الولادة,RCS\n052 947 5783,21", "Portable,تاريخ الولادة,RCS\n[PHONE_1],21"),
+    ("N° employé,Passport,SIRET\n2 65 01 11 506 122 47,2817", "N° employé,Passport,SIRET\n[NATID_1],2817"),
+    ("GSM,Matricule CNSS\n+966 52 309 1613,81785124", "GSM,Matricule CNSS\n[PHONE_1],[PHONE_2]"),
+    ("Social security number,SIREN\n246-10-7990,590", "Social security number,SIREN\n[NATID_1],590"),
+    ("N° Sécu,Code TVA\n1720949028250 70,5374000", "N° Sécu,Code TVA\n[NATID_1],5374000"),
     # links
     ("https://impots.example/?matriculeFiscal=1234567A&an=2026", "https://impots.example/?matriculeFiscal=[TAXID_1]&an=2026"),
 ])

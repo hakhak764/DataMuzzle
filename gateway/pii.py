@@ -33,6 +33,7 @@ _HEX = re.compile(r"(?<![0-9A-Fa-f])(?:[0-9A-Fa-f]{2}){8,}(?![0-9A-Fa-f])")
 _PCT = re.compile(r"(?:%[0-9A-Fa-f]{2}[\w.\-@+]*){4,}")
 _OWN_SHAPE = {"EMAIL", "PLATE"}   # no label can be right about a part of these
 _OPEN = re.compile(r"(?<![^\W_])(?=[^\ue000\n]*\d)[^\W_](?:[^\ue000\n]*[^\W_])?")   # what an older rule hides and the new spans leave open
+_WHOLE = re.compile(r"(?:\+|00)\d(?:[^\d\n]?\d){9,13}|0\d(?:[^\d\n]?\d){8}|\d{3}-\d\d-\d{4}")
 _GLUE = re.compile(r"\)?\s{0,3}|[.\-/]")   # between two parts of one number
 
 
@@ -104,6 +105,12 @@ def _number_spans(numtext: str, taken: list[bool], older: bool = False) -> list[
     return spans
 
 
+def _whole(value: str) -> bool:
+    """A phone or a social security number from end to end: the ",21" after it is the next cell of a table, not the decimals of an amount."""
+    digits = re.sub(r"\D", "", value)
+    return _WHOLE.fullmatch(value) is not None or (len(digits) == 15 and digits[0] in "12" and (int(digits[:13]) + int(digits[13:])) % 97 == 0)
+
+
 def _keep_older(numtext: str, spans: list[tuple[str, int, int]], older: list[tuple[str, int, int]], taken: list[bool]) -> list[tuple[str, int, int]]:
     """A label never uncovers what the older rules hide: "Salarié n° 0661 234567" is a phone, not employee 0661. An amount, a date, or a number
     set apart from the labelled one stays."""
@@ -120,7 +127,7 @@ def _keep_older(numtext: str, spans: list[tuple[str, int, int]], older: list[tup
             while right < e and not taken[right]:
                 right += 1
             touches = (left >= s and _GLUE.fullmatch(numtext[left + 1:a])) or (right < e and _GLUE.fullmatch(numtext[b:right]))
-            if not touches or amount_or_date(numtext, a):
+            if not touches or (amount_or_date(numtext, a) and not _whole(numtext[s:e])):
                 continue
             inside = [owner[i] for i in range(s, e) if owner[i] >= 0]
             if all(s <= spans[n][1] and spans[n][2] <= e for n in inside):

@@ -50,6 +50,7 @@ Arabic, English and Turkish, 2.5 million characters) the new rules fire 0 times.
 - A phone followed by an amount: "+216 98 765 432 - 980,500" hides half of the amount. The phone rule does this on main too.
 - The other way round: an amount without a currency right after a label, like "Cotisations CNSS : 1 250 000", is taken for a number and hidden.
 - A column of amounts named after the fund ("CNSS", "الضمان الاجتماعي") is hidden like a column of its numbers, with table reading.
+- A number glued to the next one by a comma only, in a comma table pasted as plain text: "SIRET 393029875 59718,2026" can leave its last digits visible.
 - Short employee numbers (one or two digits), and years: "matricule 2024" is read as a year.
 - Company names. Put your clients' names in the term list ([docs/15](15-secrets-terms-output-injection.md)).
 
@@ -72,7 +73,7 @@ detectors agreed on every line of the benchmarks.
 
 ## Reviews
 
-Ten rounds by separate sessions that wrote none of the code, one after the other, each followed by fixes: two code reviews, one security review, and seven
-rounds that looked for anything main hides and this change shows. What they found became tests: about 200 cases and 3,000 random pairs of label and value in
-`tests/test_labelled_numbers.py`. Their own generators were then run again: on 34,000 random texts with valid check digits, one value that main hides is
-partly shown (the key of a social security number right before "/2.172,723").
+Eleven rounds by separate sessions that wrote none of the code, one after the other, each followed by fixes: two code reviews, one security review, and eight
+rounds that looked for anything main hides and this change shows. The last two found only rare cases. What they found became tests: about 200 cases and 3,000
+random pairs of label and value in `tests/test_labelled_numbers.py`. After the last fixes, the reviewers' generators ran again with new seeds: on 28,000
+random texts with valid check digits, no value that main hides on purpose was shown.
