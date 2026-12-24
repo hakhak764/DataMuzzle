@@ -87,11 +87,11 @@ Sortie réelle de la couche de règles (`gateway.pii.redact`), sans modèle. Tou
 | Développeur | Voici mon .env: STRIPE_KEY=sk_live_51HxYzAbCdEfGhIjKlMnOp, DB_PASSWORD=Tunis2026!, et le token GitHub ghp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789. | Voici mon .env: STRIPE_KEY=`[SECRET_1]`, DB_PASSWORD=`[SECRET_2]`, et le token GitHub `[SECRET_3]`. |
 | Golfe | عزيزي فريق الدعم، أنا عبدالله القحطاني، رقم الهوية 1012345678، وجوالي 0551234567. أرجو تحويل المبلغ إلى SA03 8000 0000 6080 1016 7519. | عزيزي فريق الدعم، أنا `[PER_1]`، رقم الهوية `[NATID_1]`، وجوالي `[PHONE_1]`. أرجو تحويل المبلغ إلى `[IBAN_1]`. |
 | Maghreb | Bonjour, je suis Nadia Benjelloun, CIN BE123456, RIB MA64 0115 1900 0001 2050 0053 4921. Mon numéro: 06 12 34 56 78. | Bonjour, je suis `[PER_1]`, `[NATID_1]`, RIB `[IBAN_1]`. Mon numéro: `[PHONE_1]`. |
-| Bureau | ناقش المدير مع رنيم الكبيسي خطة الربع القادم، وأرسلت تقريرها إلى سوزان. | ناقش المدير مع `[PER_1]` خطة الربع القادم، وأرسلت تقريرها إلى سوزان. |
+| Bureau | ناقش المدير مع رنيم الكبيسي خطة الربع القادم، وأرسلت تقريرها إلى أمل. | ناقش المدير مع `[PER_1]` خطة الربع القادم، وأرسلت تقريرها إلى أمل. |
 
 Laissés visibles volontairement : le diagnostic et la demande sur le salaire, dont le modèle a besoin (le routeur peut garder une
 telle requête sur votre modèle privé). **Raté** par la couche de règles, et montré comme tel : le prénom
-seul سوزان. Tous les cas, avec leurs notes : [docs/EXAMPLES.md](docs/EXAMPLES.md).
+seul أمل, qui est aussi le mot « espoir ». Tous les cas, avec leurs notes : [docs/EXAMPLES.md](docs/EXAMPLES.md).
 
 La correspondance (`[PER_1]` → le vrai nom) ne quitte jamais la passerelle. Avec le routage par défaut, une requête contenant des
 données personnelles ne sort pas du tout : c'est le modèle privé qui répond. Le masquage protège ce qui peut sortir.
