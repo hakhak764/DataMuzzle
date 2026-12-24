@@ -112,7 +112,12 @@ function reply(parts) {
     b.textContent = t("panel.copied");
     setTimeout(() => { b.textContent = t("panel.copy"); }, 1500);
   }, true);
-  return make("div", { className: "reply" }, make("div", { className: "text" }, ...pieces(parts, false)), parts.some((p) => p.kept) ? make("p", { className: "note muted", textContent: t("panel.kept") }) : "", make("div", { className: "row" }, copy));
+  const text = make("div", { className: "text" }, ...pieces(parts, false));
+  // The page wrote this text and can measure the frame. Its height comes from the text with the tags in it: from the real one, the
+  // page could work out how wide a value is, and so check a guess.
+  const wide = Math.floor((innerWidth - 56) / 7.4), lines = parts.map((p) => p.tag ?? p.text).join("").split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(l.length / wide)), 0);
+  text.style.height = `calc(${lines}lh + 20px)`;
+  return make("div", { className: "reply" }, text, parts.some((p) => p.kept) ? make("p", { className: "note muted", textContent: t("panel.kept") }) : "", make("div", { className: "row" }, copy));
 }
 function fit() { if (framed) send({ type: "size", height: Math.ceil(document.body.getBoundingClientRect().height) }); }
 

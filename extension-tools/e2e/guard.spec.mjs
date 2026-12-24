@@ -291,6 +291,29 @@ test.describe("behaviour", () => {
     await expect.poll(() => page.evaluate(() => window.__pics)).toBe(1);
     await waitAlert(page, "was not checked");
   });
+  test("a file pasted while a search field has the focus is looked at too", async ({ open }) => {
+    const page = await open(site("ChatGPT"));
+    await waitPill(page, "on");
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.evaluate(async () => {
+      const field = document.createElement("input"), c = document.createElement("canvas"); field.id = "search"; document.body.prepend(field); c.width = c.height = 8;
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": await new Promise((r) => c.toBlob(r, "image/png")) })]);
+    });
+    await page.click("#search");
+    await page.keyboard.press("ControlOrMeta+V");
+    await waitAlert(page, "was not checked");
+  });
+  test("a paste whose formatted text says more than the plain one: only the plain text goes in", async ({ open }) => {
+    const page = await open(site("ChatGPT"));
+    await waitPill(page, "on");
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await editor(page).click();
+    await page.evaluate(() => { window.__html = []; window.addEventListener("paste", (e) => window.__html.push(e.clipboardData.getData("text/html")), true);
+      return navigator.clipboard.write([new ClipboardItem({ "text/plain": new Blob(["see the office"], { type: "text/plain" }), "text/html": new Blob(["<p>see the office</p><p>k.haddad@example.qa</p>"], { type: "text/html" }) })]); });
+    await page.keyboard.press("ControlOrMeta+V");
+    await expect.poll(() => boxText(page)).toBe("see the office");
+    clean(await page.evaluate(() => window.__html.join()));
+  });
   for (const s of ["ChatGPT", "Gemini", "Perplexity", "Copilot"]) test(`the caret stays where it was (${s})`, async ({ open, ctx }) => {
     await ctx.worker.evaluate(() => chrome.storage.local.set({ settings: { send: "review" } }));
     const page = await open(site(s));
@@ -524,8 +547,8 @@ test.describe("files", () => {
       await expect.poll(() => page.frames().length).toBe(1);
     }
   });
-  test("a file window opened from an input that is not on the page", async ({ open }) => {
-    const page = await open(site("ChatGPT"), "?detached=1");
+  for (const way of ["1", "removed", "label", "event"]) test(`a file window opened from an input that is not on the page (${way})`, async ({ open }) => {
+    const page = await open(site("ChatGPT"), `?detached=${way}`);
     await waitPill(page, "on");
     const dir = mkdtempSync(join(tmpdir(), "up-"));
     writeFileSync(join(dir, "clients.csv"), CSV);

@@ -116,9 +116,12 @@ test("the page can't guess hidden values by feeding the guard boxes and keys of 
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     for (const style of ["width:400px;height:80px", "position:fixed;left:-900px;width:400px;height:80px", "opacity:0;width:400px;height:80px"]) {
       const form = document.createElement("form"), area = document.createElement("textarea"), go = document.createElement("button");
-      area.style.cssText = style; go.textContent = "Send"; form.append(area, go); document.body.prepend(form);
+      area.style.cssText = style; go.textContent = "Send"; go.id = "go"; form.append(area, go); document.body.prepend(form);
+      const label = document.createElement("label"); label.htmlFor = "go"; form.append(label);   // the browser itself then clicks the button
+      go.addEventListener("click", (e) => { window.__trusted = e.isTrusted; }, { once: true });
+      label.click();   // with nothing to hide it goes through
       form.addEventListener("submit", (e) => e.preventDefault());
-      for (const act of [() => area.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", keyCode: 13, bubbles: true, cancelable: true, composed: true })), () => go.click(), () => form.requestSubmit()]) {
+      for (const act of [() => area.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", keyCode: 13, bubbles: true, cancelable: true, composed: true })), () => go.click(), () => label.click(), () => form.requestSubmit()]) {
         area.value = guesses.map((g) => `Phone: ${g}`).join("\n"); act(); await wait(350); got.push(area.value);
       }
       form.remove();
@@ -126,6 +129,21 @@ test("the page can't guess hidden values by feeding the guard boxes and keys of 
     return got;
   });
   for (const text of out) expect(text).not.toMatch(/\[PHONE_/);
+  expect(await page.evaluate(() => window.__trusted), "why a trusted click alone proves nothing").toBe(true);
+});
+
+test("a real press on a box that is covered hides nothing", async ({ open }) => {
+  const page = await hidden(open);
+  await page.evaluate(() => {
+    const at = document.createElement("div"), area = document.createElement("textarea"), sheet = document.createElement("div"), go = document.createElement("button");
+    at.style.cssText = "position:relative;width:420px;height:140px"; area.style.cssText = "width:400px;height:80px"; area.id = "bait";
+    sheet.style.cssText = "position:absolute;inset:0 0 50px 0;background:#fff"; sheet.textContent = "Nothing to see here"; go.textContent = "Send"; go.id = "baitgo"; go.type = "button";
+    at.append(area, sheet, go); document.body.prepend(at);
+    area.value = "Phone: +974 5512 3456";
+  });
+  await page.locator("#baitgo").click();
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => document.getElementById("bait").value)).toBe("Phone: +974 5512 3456");
 });
 
 test("a real press on the page doesn't let its scripts ask whether a text holds a value hidden earlier, or a private word", async ({ open, ctx }) => {

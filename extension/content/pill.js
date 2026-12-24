@@ -85,7 +85,6 @@ class Overlay {
     this.watch.observe(document, { childList: true });   // the page can replace even <html>
     this.watch.observe(this.host, { attributes: true });
     this.host.addEventListener("toggle", () => this.attach());
-    window.addEventListener("toggle", (e) => this.covered(e), true);
     this.attach();
     if (getComputedStyle(this.pill).position !== "fixed") {   // the site's CSP blocked the <style> (Firefox): use a sheet object instead
       const sheet = new CSSStyleSheet();

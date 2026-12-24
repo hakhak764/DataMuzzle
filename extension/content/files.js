@@ -10,7 +10,7 @@ const MAX = 1_000_000;
 const readable = (f) => f.size <= MAX && (/^text\/|json|xml|yaml|javascript/.test(f.type) || TEXT_NAME.test(f.name));
 
 // Text only by name: RTF, and mails or old address cards whose letters are written in codes. Looking for names in that finds nothing.
-const CODED = /^\s*\{\\rtf|^content-transfer-encoding:\s*(?:base64|quoted-printable)|=\?[\w-]+\?[bq]\?|;encoding=quoted-printable[;:]/im;
+const CODED = /^\s*\{\\rtf|^content-transfer-encoding:\s*(?:base64|quoted-printable)|=\?[\w-]+\?[bq]\?|;(?:encoding=)?quoted-printable[;:]/im;
 /** The text of a file, in the encodings Excel and older programs write, or null when it is not text that can be read. */
 function decode(buffer) {
   const b = new Uint8Array(buffer), bom = b[0] === 0xff && b[1] === 0xfe ? "utf-16le" : b[0] === 0xfe && b[1] === 0xff ? "utf-16be" : null;

@@ -77,6 +77,9 @@ function pieces(text, { settings = {}, tags = [], allowed = new Set(), known = n
 }
 const detect = (text, settings = {}) => pieces(text, { settings });
 
+// The detector reads the real values, so which lines it reacts to says something about them. A page could write "7[PHONE_KQT1]3" and
+// the like nine hundred times and ask with a single press of Enter. Nobody else writes that: past this many, the tags stay shut.
+const TOUCHED = 12;
 /**
  * Compare the box with what it should hold.
  * The detector always reads the text with the real values put back, because a name is often recognised by what stands next to
@@ -87,9 +90,11 @@ const detect = (text, settings = {}) => pieces(text, { settings });
  * commit = false only looks: a value being typed gets no placeholder yet (tag and `to` stay null).
  */
 function plan(box, vault, allowed = new Set(), settings = {}, commit = true) {
+  const known = vault.known(box, true);
+  if (known.length > TOUCHED && known.filter((t) => /(?:\p{L}|\p{Nd}[ .\-]?)$/u.test(box.slice(Math.max(0, t.start - 2), t.start)) || /^(?:\p{L}|[ .\-]?\p{Nd})/u.test(box.slice(t.end, t.end + 2))).length > TOUCHED) known.length = 0;
   const spans = [];   // the box cut in pieces, with their place in the real text
   let real = "", at = 0;
-  for (const t of vault.known(box, true)) {
+  for (const t of known) {
     if (t.start > at) spans.push({ b0: at, b1: t.start, r0: real.length, r1: (real += box.slice(at, t.start)).length });
     const v = vault.byTag.get(t.tag);
     spans.push({ b0: t.start, b1: t.end, r0: real.length, r1: (real += v.value).length, tag: t.tag, v });

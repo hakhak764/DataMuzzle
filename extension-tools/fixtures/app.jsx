@@ -130,7 +130,12 @@ function composer(parent) {
   attach.addEventListener("click", () => {
     if (!query.has("detached")) return file.click();
     const loose = document.createElement("input");   // never put on the page, as many sites do
-    loose.type = "file"; loose.onchange = () => got([...loose.files]); loose.click();
+    loose.type = "file"; loose.onchange = () => got([...loose.files]);
+    const way = query.get("detached");
+    if (way === "removed") { document.body.append(loose); loose.click(); loose.remove(); }   // or take it off again at once
+    else if (way === "label") { const label = document.createElement("label"); label.append(loose); label.click(); }
+    else if (way === "event") loose.dispatchEvent(new MouseEvent("click"));
+    else loose.click();
   });
   file.addEventListener("input", () => { for (const f of file.files) window.__early.push(f.text()); });   // a site that takes the file at the first event
   const got = async (files) => { for (const f of files) window.__files.push({ name: f.name, text: /text|json|csv/.test(f.type) || /\.(csv|txt|env|json)$/.test(f.name) ? await f.text() : null, size: f.size }); };
