@@ -110,13 +110,15 @@ function grown(box, tag, value) {
  *   - values: this text gets tags of its own, the same words the same one, and no later text gets them
  * The user's private words are hidden however long the text is: whether they are found is not counted.
  */
-const WORDS = 600, VALUES = 300;   // at once; and then one word or value a second
-const runs = (text) => without(text, findTags(text), " ").match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
+// At once, and how much comes back in a second. Past WORDS a password that comes back alone goes out, so ordinary use must never get there;
+// a list of every eight-digit number is nine thousand times as long. Past VALUES a value is hidden all the same, now and when it comes back, only its placeholder is a new one each time.
+const WORDS = 10000, VALUES = 300, BACK = { words: 10 };
+const runs = (text) => without(text, findTags(text), " ").match(/[\p{L}\p{N}]+|[^\p{L}\p{N}\s]{4,}/gu)?.length ?? 0;
 const linesOf = (text) => [...new Set(text.split(/[\r\n]+/).map((p) => p.replace(/\s+/g, " ").trim()))];
 class Meter {
-  constructor(now = () => Date.now()) { this.now = now; this.left = new Map(); this.paid = new Set(); this.size = 0; this.onTake = null; }
+  constructor(now = () => Date.now()) { this.now = now; this.left = new Map(); this.paid = new Map(); this.last = null; this.onTake = null; }
   take(kind, n, most) {
-    const now = this.now(), old = this.left.get(kind) ?? { n: most, at: now }, there = Math.min(most, old.n + Math.max(0, now - old.at) / 1000), enough = n <= there;
+    const now = this.now(), old = this.left.get(kind) ?? { n: most, at: now }, there = Math.min(most, old.n + (Math.max(0, now - old.at) / 1000) * (BACK[kind] ?? 1)), enough = n <= there;
     this.left.set(kind, { n: enough ? there - n : there, at: now });
     if (enough && n) this.onTake?.([...this.left].map(([k, v]) => [k, v.n, v.at]));
     return enough;
@@ -130,17 +132,23 @@ class Meter {
   }
   /** May the words of this text be compared? A line that was compared before, in a paste for one, is not counted again: no value reaches over its end. */
   words(text) {
+    if (this.last?.text === text && (this.last.yes || this.now() - this.last.at < 5000)) return this.last.yes;   // one press looks at the box several times
     const parts = linesOf(text), cost = parts.filter((p) => !this.paid.has(p)).reduce((n, p) => n + runs(p), 0);
-    if (!this.take("words", cost, WORDS)) return false;
-    this.knows(text);
-    return true;
+    this.last = { text, yes: this.take("words", cost, WORDS), at: this.now() };
+    return this.last.yes;
   }
-  /** size: how many values the vault holds. With a new one in it, a line that was compared before says something new. */
-  knows(text, size = this.size) { if (size !== this.size || this.paid.size > 20000) this.paid.clear(); this.size = size; for (const p of linesOf(text)) this.paid.add(p); }
-  /** (type, value, written) => tag, for the values of one text. written: as it stands there, with a tag in it perhaps, which must not show whose name is behind it. */
+  /** Lines to remember, as they are after hiding: what a paste held before that is no business of the page. The last ones only: a page could try them again on every value that comes later. */
+  knows(text) {
+    this.last = { text, yes: true };
+    for (const p of linesOf(text)) { this.paid.delete(p); this.paid.set(p, runs(p)); }
+    let all = 0;
+    for (const n of this.paid.values()) all += n;
+    for (const [p, n] of this.paid) { if (all <= WORDS && this.paid.size <= 5000) break; this.paid.delete(p); all -= n; }
+  }
+  /** (type, value, written) => tag, for the values of one text. written: as it stands there, with a tag in it perhaps; how many there are must not depend on whose name is behind it. */
   tags(vault, list) {
     const kinds = new Map(), fresh = new Map(), name = (type) => KIND[type]?.[0];
-    for (const e of list) kinds.set(name(e.type), (kinds.get(name(e.type)) ?? new Set()).add(e.value));
+    for (const e of list) kinds.set(name(e.type), (kinds.get(name(e.type)) ?? new Set()).add(e.written));
     const own = new Set([...kinds].filter(([kind, values]) => !this.take(kind, values.size, VALUES)).map(([kind]) => kind));
     return (type, value, written) => vault.tagFor(type, value, own.has(name(type)) ? fresh : null, written);
   }
@@ -174,11 +182,11 @@ function plan(box, vault, allowed = new Set(), settings = {}, commit = true, met
   if (longer.length) found = join(found.concat(longer.map((e) => ({ ...e, value: box.slice(e.start, e.end) }))), box);
 
   const items = [], edits = [], covered = new Set();
-  found = found.map((f) => ({ ...f, value: real.slice(realAt(f.start, false), realAt(f.end)) }));
+  found = found.map((f) => ({ ...f, value: real.slice(realAt(f.start, false), realAt(f.end)), written: box.slice(f.start, f.end) }));
   const tagOf = !commit ? () => null : meter ? meter.tags(vault, found) : (type, value) => vault.tagFor(type, value);
   for (const f of found) {
     for (let i = firstAfter(mine, f.start); mine[i]?.start < f.end; i++) covered.add(mine[i]);
-    const { start, end, value } = f, from = box.slice(start, end), tag = tagOf(f.type, value, from);
+    const { start, end, value, written: from } = f, tag = tagOf(f.type, value, from);
     if (commit && compared && value === from) for (const p of f.parts ?? []) vault.repeats().add(p.type, p.value);   // "BK445566" inside a longer find comes back alone
     items.push({ tag, type: f.type, value, hidden: false, start, end });
     edits.push({ start, end, from, to: tag });
@@ -187,10 +195,10 @@ function plan(box, vault, allowed = new Set(), settings = {}, commit = true, met
   for (const s of spans) if (s.tag && !covered.has(s)) items.push({ tag: s.tag, type: s.v.type, value: s.v.value, hidden: true, start: s.b0, end: s.b1 });
   items.sort((a, b) => a.start - b.start);
   for (const i of items) i.category = categoryOf(i);
-  if (meter && compared && commit) meter.knows(apply(box, edits), vault.byTag.size);
+  if (meter && compared && commit) meter.knows(apply(box, edits));
   /** The place in the box that stands for a place in the real text: with realAt, it keeps the caret where it was. */
   const boxAt = (r) => { const s = spans.find((x) => r <= x.r1); return !s ? box.length : s.tag ? (r === s.r0 ? s.b0 : s.b1) : s.b0 + (r - s.r0); };
-  return { items, edits, real, boxAt, realAt };
+  return { items, edits, real, boxAt, realAt, compared };
 }
 
 function apply(box, edits) {
@@ -227,8 +235,8 @@ async function scanLong(text, vault, allowed, settings, pause = async () => {}, 
   await pause();
   const real = (e) => vault.restore(text.slice(e.start, e.end), true).map((p) => p.text).join("");   // a file can hold our own tags: "[NAME_KQT1] Ben Salah" stands for the whole name
   items = hidden.concat(rest.map((e) => ({ ...e, value: real(e), hidden: false, category: categoryOf(e) }))).sort((a, b) => a.start - b.start);
-  const edits = () => { const list = items.filter((i) => !i.hidden), tagOf = meter ? meter.tags(vault, list) : (type, value) => vault.tagFor(type, value); return list.map((i) => ({ ...i, to: tagOf(i.type, i.value, text.slice(i.start, i.end)) })); };
-  return { items, edits, mask: () => apply(text, edits()) };
+  const edits = () => { const list = items.filter((i) => !i.hidden).map((i) => ({ ...i, written: text.slice(i.start, i.end) })), tagOf = meter ? meter.tags(vault, list) : (type, value) => vault.tagFor(type, value); return list.map((i) => ({ ...i, to: tagOf(i.type, i.value, i.written) })); };
+  return { items, compared, edits, mask: () => apply(text, edits()) };
 }
 
 DM.plan = { DEFAULTS, plan, apply, detect, categoryOf, untitled, scanLong, Meter };

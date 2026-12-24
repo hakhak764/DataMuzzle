@@ -44,6 +44,11 @@ const STRINGS = {
   "alert.review.title": ["Hidden. Check it, then send.", "Masqué. Vérifiez, puis envoyez.", "أُخفي. راجِع الرسالة ثم أرسلها."],
   "alert.reload.title": ["DataMuzzle was updated", "DataMuzzle a été mis à jour", "جرى تحديث DataMuzzle"],
   "alert.reload.body": ["Reload this page to finish. Your messages are still being masked.", "Rechargez la page pour terminer. Vos messages restent masqués.", "أعد تحميل الصفحة لإكمال التحديث. ما زالت رسائلك تُخفى."],
+  "alert.long.title": ["Long text: look it over", "Texte long : relisez-le", "نصّ طويل: راجِعه"],
+  "alert.long.body": [
+    "Private values in it are hidden as usual, but one you hid earlier is not recognised here unless its name stands beside it.",
+    "Les valeurs privées y sont masquées comme d'habitude, mais une valeur masquée plus tôt n'y est pas reconnue sans son nom à côté.",
+    "أُخفيت القيم الخاصة فيه كالعادة، لكن قيمة أخفيتها سابقا لا تُعرف هنا إلا إذا كان اسمها بجانبها."],
   "alert.unread.title": ["{file} was not checked", "{file} n'a pas été vérifié", "لم يُفحص {file}"],
   "alert.unread.body": [
     "DataMuzzle can't look into this kind of file. It goes to {site} as it is.",

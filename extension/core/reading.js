@@ -223,7 +223,7 @@ function seen(text, terms) {
   return found;
 }
 /** "First name: Mary\nLast name: Lopez": the detector can take the next label, or the title of a column, for a name. */
-const TITLED = /(?<!\p{L})(?:M\.?|Mr\.?|Mrs\.?|Ms\.?|Mme|Mlle|Dr\.?|Me|Monsieur|Madame|Mademoiselle|Maître) (?!(?:la|le|les) )/u;   // Mme Roussel Responsable Paie
+const TITLED = /(?<!\p{L})(?:M|MR|Mr|MRS|Mrs|Ms|MME|Mme|MLLE|Mlle|DR|Dr|Prof|Monsieur|Madame|Mademoiselle|Maître)\.?[ \u00a0](?!(?:la|le|les) )/u;   // Mme Roussel Responsable Paie
 const PRODUCT = /(?:^|\s)(?:Code|Config|Protocol|Privacy|Desktop|Studio|Cloud|API|Prompt|Context|Chat|Assistant|Mode|Settings|Menu|Browser|Extension|Plugin|Script|Framework|Library|Database|Workflow|Docs?)(?=\s|$)/;   // Claude Code, Model Context Protocol
 function isName(text, e) {
   if (e.type !== "PER") return false;

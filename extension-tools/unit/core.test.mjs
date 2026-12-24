@@ -437,7 +437,7 @@ test("a file that already holds our own tags is masked with the values behind th
   assert.equal(back(v, masked), "Nom: Nadia Trabelsi Ben Salah\n");
 });
 test("no text makes the page stand still", () => {
-  for (const s of ["x.y.z.", "a-", "password=", "insert into a (password) values ('x'), (", '"password":"', "<password>", "mysql -p", "http://a:", "((((", "[[[[", "const a = ", "password is ", "password;b\n", "a  "]) {
+  for (const s of ["x.y.z.", "a-", "password=", "insert into a (password) values ('x'), (", '"password":"', "<password>", "mysql -p", "http://a:", "((((", "[[[[", "const a = ", "password is ", "password;b\n", "a  ", "paie " + "net\t".repeat(16) + "ZZZ\n"]) {
     const text = s.repeat(Math.ceil(100_000 / s.length)), t = performance.now();
     plan(text, new Vault("KQT"), new Set(), {});
     assert.ok(performance.now() - t < 2000, `${s} took ${Math.round(performance.now() - t)} ms`);
@@ -508,7 +508,7 @@ test("amounts and dates on a payslip stay, streets and numbers of any kind go", 
 });
 
 // ---- found by the security review of the fifth round: a page can put its guesses on the clipboard, or list them before the value comes
-test("a list of guesses gets tags of its own, in a box, a paste or a file, and lends them to no later text", async () => {
+test("a list of guesses gets tags of its own, in a box, a paste or a file, and no later text gets them", async () => {
   const cin = (i) => String(8_452_000 + i).padStart(8, "0"), list = Array.from({ length: 1000 }, (_, i) => `CIN: ${cin(i)}`).join("\n"), go = (text, v, meter) => apply(text, plan(text, v, new Set(), {}, true, meter).edits);
   const tags = (text) => text.match(/\[ID_KQT\d+\]/g);
   const v = new Vault("KQT"), meter = new Meter(() => 0), old = v.tagFor("NATID", cin(196));
@@ -526,12 +526,12 @@ test("a list of guesses gets tags of its own, in a box, a paste or a file, and l
 test("only so many words are compared with what was hidden, however they are parted and however often it is asked", () => {
   const v = new Vault("KQT"); v.tagFor("SECRET", "Kestrel19"); v.tagFor("NATID", "11 45 21 17 93");
   const count = (text, v, meter) => plan(text, v, new Set(), {}, true, meter).items.length, found = (text, meter) => count(text, v, meter) - count(text, new Vault("KQT"), null), code = (i) => `x${i}y`;
-  for (const sep of [" ", "/", "·", ":", "\u200b", ".", "_"]) assert.equal(found(`${Array.from({ length: 700 }, (_, i) => code(i)).join(sep)}${sep}Kestrel19`, new Meter(() => 0)), 0, JSON.stringify(sep));
-  assert.equal(found(`${"12 34 ".repeat(400)} ref 11 45 21 17 93 z`, new Meter(() => 0)), 0, "few pieces, many numbers");
+  for (const sep of [" ", "/", "·", ":", "\u200b", ".", "_"]) assert.equal(found(`${Array.from({ length: 10500 }, (_, i) => code(i)).join(sep)}${sep}Kestrel19`, new Meter(() => 0)), 0, JSON.stringify(sep));
+  assert.equal(found(`${"12 34 ".repeat(5200)} ref 11 45 21 17 93 z`, new Meter(() => 0)), 0, "few pieces, many numbers");
   let now = 0;
-  const meter = new Meter(() => now), ask = (n) => found(`${Array.from({ length: 200 }, (_, i) => code(i + n)).join(" ")} Kestrel19`, meter);
+  const meter = new Meter(() => now), ask = (n) => found(`${Array.from({ length: 4000 }, (_, i) => code(i + 5000 * n)).join(" ")} Kestrel19`, meter);
   assert.deepEqual([1, 2, 3].map(ask), [1, 1, 0], "one press after another");
-  now = 300_000; assert.equal(ask(4), 1, "later there is room again");
+  now = 900_000; assert.equal(ask(4), 1, "later there is room again");
   const mine = new Meter(() => 0), text = `${Array.from({ length: 40 }, (_, i) => `${i}. Please look at this contract and tell me what it means.`).join("\n")}\nclient Kestrel19`, masked = apply(text, plan(text, v, new Set(), {}, true, mine).edits);
   assert.ok(!masked.includes("Kestrel19"));
   assert.equal(found(`${masked}\nand what about Kestrel19 then?`, mine), 2, "a paste is not counted twice");
@@ -559,10 +559,39 @@ test("a list of names around a tag doesn't say whose name is behind it", () => {
 test("a value that reaches over the end of a sentence is counted, and a line that was compared before counts again for a new value", () => {
   const v = new Vault("KQT"), meter = new Meter(() => 0), go = (text) => plan(text, v, new Set(), {}, true, meter);
   v.tagFor("SECRET", "x.Zorvath9");
-  assert.equal(go(Array.from({ length: 700 }, (_, i) => `K. Zorvath${i}`).join(" ")).items.filter((i) => i.type === "SECRET").length, 0);
-  assert.ok(meter.words("one two three")); meter.knows("one two three", 1);
-  assert.equal(meter.take("words", 598, 600), false); assert.ok(meter.words("one two three"));
-  meter.knows("four", 2); assert.ok(!meter.paid.has("one two three"));
+  assert.equal(go(Array.from({ length: 5200 }, (_, i) => `K. Zorvath${i}`).join(" ")).items.filter((i) => i.type === "SECRET").length, 0);
+});
+test("ordinary use stays under the limit, and only the last lines are remembered", () => {
+  const v = new Vault("KQT"), meter = new Meter(() => 0), go = (text) => apply(text, plan(text, v, new Set(), {}, true, meter).edits);
+  let box = go(`mot de passe : Kestrel19\n${"Voici un long texte que je colle avant de poser ma question. ".repeat(30)}`);   // one long line
+  for (let i = 0; i < 6; i++) { box = go(`${box}\nMme Martine DUBOIS${"abcdef"[i]}, tél. 98 45 21 1${i}, ${"et la suite du dossier ".repeat(12)}`); assert.ok(!go(`${box}\nKestrel19 marche encore ?`).includes("Kestrel19"), `paste ${i}`); }
+  for (let i = 0; i < 60; i++) meter.knows(Array.from({ length: 300 }, (_, k) => `g${i}x${k}`).join(" "));
+  assert.ok([...meter.paid.values()].reduce((a, b) => a + b, 0) <= 10000);
+});
+test("what a paste held before it was masked is not remembered", () => {
+  const v = new Vault("KQT"), meter = new Meter(() => 0);
+  plan("mot de passe : Kestrel19", v, new Set(), {}, true, meter);
+  assert.deepEqual([...meter.paid.keys()], ["mot de passe : [SECRET_KQT1]"]);
+});
+test("one press counts a text once, and a password from a very long table is known when it comes back alone", () => {
+  const v = new Vault("KQT"), meter = new Meter(() => 0), look = (text, commit) => plan(text, v, new Set(), {}, commit, meter);
+  look("mot de passe : Kestrel19x", true);
+  const text = `${Array.from({ length: 5200 }, (_, i) => `mot${i}`).join(" ")} Kestrel19x marche encore ?`;
+  for (const commit of [false, false, false, true]) assert.equal(look(text, commit).edits.length, 1);
+  const table = `Compte;Mot de passe\n${Array.from({ length: 320 }, (_, i) => `c${i};Soleil${i}x!`).join("\n")}`, w = new Vault("KQT"), m = new Meter(() => 0), masked = apply(table, plan(table, w, new Set(), {}, true, m).edits);
+  assert.ok(!/Soleil/.test(masked)); assert.equal(back(w, masked), table);
+  assert.ok(!apply("Et Soleil77x! alors ?", plan("Et Soleil77x! alors ?", w, new Set(), {}, true, m).edits).includes("Soleil"));
+  assert.ok(new Meter(() => 0).words("!!??") && !new Meter(() => 0).words(Array.from({ length: 10500 }, (_, i) => "!?#*$%&@"[i % 8] + "#?!!").join(" ")));
+});
+test("a text that was too long to compare is compared again when there is room", () => {
+  let now = 0;
+  const meter = new Meter(() => now), text = Array.from({ length: 9000 }, (_, i) => `w${i}`).join(" ");
+  assert.ok(meter.words("a ".repeat(5000))); assert.ok(!meter.words(text)); assert.ok(!meter.words(text));
+  now = 600_000; assert.ok(meter.words(text));
+});
+test("how many names stand around a tag doesn't depend on whose name is behind it", () => {
+  const ask = (name) => { const v = new Vault("KQT"), text = ["Mme [NAME_KQT1] Haddad", ...Array.from({ length: 300 }, (_, i) => `Mme ${["Leila", "Sonia", "Nadia"][i % 3]}${"abcdefghij"[i % 10]}${"klmnopqrst"[Math.floor(i / 30)]} Haddad`)].join("\n"); v.tagFor("PER", name); return apply(text, plan(text, v, new Set(), {}, true, new Meter(() => 0)).edits); };
+  assert.equal(ask("Leilaak"), ask("Zohra"));
 });
 test("what was spent before a reload stays spent", () => {
   let kept = null;
@@ -574,5 +603,5 @@ test("what was spent before a reload stays spent", () => {
 test("a phone after a short date is hidden, the date and an account number are not; a name before a job is hidden", () => {
   check("05/12/26 98 45 21 17 appel manqué\n06-12-26 22 145 789", ["98 45", "22 145 789"], ["05/12/26", "06-12-26"]);
   assert.equal(hide("30/11/26 641100 Salaires bruts"), "30/11/26 641100 Salaires bruts");
-  check("Mme Roussel Responsable Paie\nM. Fournier Directeur", ["Roussel", "Fournier"], ["Mme"]);
+  check("Mme Roussel Responsable Paie\nM. Fournier Directeur\nMME\u00a0Roussel Responsable Paie", ["Roussel", "Fournier"], ["Mme"]);
 });

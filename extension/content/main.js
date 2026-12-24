@@ -128,6 +128,7 @@ async function hideAll(ed) {
     }
     await wait(SETTLE + pass * 50);                  // the editor may redraw the box from its own copy: only what survives that counts
     now = look(ed, true);
+    if (first.compared && !now.compared) return false;   // the box has changed so much meanwhile that it can't be checked in full any more
     if (now.edits.length) continue;
     if (squash(now.real) !== before) return false;   // the same message, nothing lost or doubled
     if (first.edits.length) ed.setCaret(at === null || ed.read().trimEnd() !== wanted ? Infinity : now.boxAt(at));   // where the user left it; after any other change of the page's, it would say how long the value is
@@ -156,7 +157,7 @@ async function hideThenSend(target, resend, press, round = 0) {
   const { button, sure = true } = press;
   const ed = wrap(target);
   let clean = false;
-  const n = (() => { try { return look(ed).items.length; } catch { return 0; } })();
+  const n = (() => { try { const p = look(ed); if (!p.compared && vault.byTag.size) tooLong(); return p.items.length; } catch { return 0; } })();
   try { clean = await hideAll(ed); } catch { clean = false; }
   soon(0);
   if (!clean) return stopped(target, resend, press);
@@ -217,9 +218,12 @@ function unsafe(el, e) {
     let full = byHand(e);
     if (!full && !gesture.used && performance.now() - gesture.at < 1000) full = gesture.used = true;   // the site's own way of sending, after a press we did not recognise: one full check, and only to stop it
     // Even then the answer says no more than the underlines do: nothing about values hidden earlier, or a page could try out its guesses.
-    return (byHand(e) ? look(wrap(el)) : lookAsStranger(wrap(el), full && el === box?.el && own ? active().terms : [])).edits.length > 0;
+    const p = byHand(e) ? look(wrap(el)) : null;
+    if (p && !p.compared && vault.byTag.size) tooLong();
+    return (p ?? lookAsStranger(wrap(el), full && el === box?.el && own ? active().terms : [])).edits.length > 0;
   } catch (err) { failure = err; return true; }
 }
+const tooLong = () => overlay.alert("long", vars(), [["alert.close"]], { ms: 9000 });   // it depends on how long the text is, and says nothing about what is in it
 function hold(e, el, resend, press) { stop(e); byHand(e) ? hideAndSend(el, resend, press) : stopped(el, resend, press); }
 
 function onKey(e) {
@@ -358,7 +362,7 @@ function onPaste(e) {
   if (!text && (!html || data.files.length)) return void files.handle(e);   // a file or a copied picture
   const parts = html ? takeApart(html) : null;
   text ||= parts.words;
-  const p = DM.plan.plan(text, vault, allowed, active(), true, meter), masked = DM.plan.apply(text, p.edits);
+  const earlier = vault.byTag.size, p = DM.plan.plan(text, vault, allowed, active(), true, meter), masked = DM.plan.apply(text, p.edits);
   if (!p.edits.length && !(parts && carriesMore(parts))) { files.handle(e); return soon(); }
   // Only the plain text goes in. Copying from Excel or Word also puts a picture of the cells on the clipboard: left out too.
   stop(e);                                          // the site never sees the real values
@@ -366,6 +370,7 @@ function onPaste(e) {
   if (el !== boxOf(target)) { el.focus(); wrap(el).caretToEnd?.(); }
   wrap(el).insert(masked);
   if (p.items.length) celebrate(p.items.length);
+  if (!p.compared && earlier) tooLong();
   soon();
 }
 
@@ -400,16 +405,18 @@ function onBlur(e) {
 
 /** The name of a file goes to the site as well. "Fiche_paie-Mehdi.xlsx" is read as words. */
 function checkName(name) {
-  const [, stem, ext] = /^(.*?)(\.[^.]*)?$/s.exec(name), words = stem.replace(/[_\-.+]/g, " "), look = (commit) => DM.plan.plan(words, vault, allowed, active(), commit);
+  const [, stem, ext] = /^(.*?)(\.[^.]*)?$/s.exec(name), words = stem.replace(/[_\-.+]/g, " "), look = (commit) => DM.plan.plan(words, vault, allowed, active(), commit, meter);
   return { items: look(false).items, mask: () => { const p = look(true); return p.edits.length ? DM.plan.apply(words, p.edits) + (ext ?? "") : name; } };
 }
+/** A file too long to compare with what was hidden before is said to be so, as in a box. */
+const told = async (read) => { const earlier = vault.byTag.size, found = await read(); if (!found.compared && earlier) tooLong(); return found; };
 let asking = Promise.resolve();
 const files = new DM.Files({
-  check: (text) => DM.plan.scanLong(text, vault, allowed, active(), () => wait(0), undefined, undefined, meter),
+  check: (text) => told(() => DM.plan.scanLong(text, vault, allowed, active(), () => wait(0), undefined, undefined, meter)),
   checkName,
   async open(file) {
     const slow = setTimeout(() => overlay.alert("reading", {}, [], { body: false }), 700);   // without the file's name: the page can read our alerts, and has not got the file yet
-    try { return await DM.documents.open(file, { home: overlay.layer, check: (doc) => DM.document.scan(doc, vault, allowed, active(), () => wait(0), meter) }); }
+    try { return await DM.documents.open(file, { home: overlay.layer, check: (doc) => told(() => DM.document.scan(doc, vault, allowed, active(), () => wait(0), meter)) }); }
     finally { clearTimeout(slow); overlay.hideAlert("reading"); }
   },
   ask: (file, { items = [], notes = [], kind = null, refused = null }) => asking = asking.then(() => new Promise((resolve) => {   // one question after the other: a second file waits for the first

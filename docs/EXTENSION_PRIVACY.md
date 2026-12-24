@@ -22,6 +22,7 @@ All of this happens inside your browser, on your device.
 |---|---|---|
 | Which placeholder stands for which real value | in memory (`chrome.storage.session`), never on disk | until you close the browser, or press "Forget all real values now" in the settings |
 | A file you choose, while it is checked | in memory | until you have answered |
+| How many words and values were compared with that list lately: numbers only, a limit against sites that guess | in memory, never on disk | the same |
 | Your settings: what to hide, sites switched off, language | in this browser, on this device | until you remove the extension |
 | The words you ask it to always hide, if you add any | in this browser, on this device, not encrypted | until you delete them |
 

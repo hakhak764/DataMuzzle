@@ -493,7 +493,7 @@ async function scan(doc, vault, allowed, settings, pause, meter = null) {
     }
     return out;
   };
-  return { items: found.items, cells };
+  return { items: found.items, compared: found.compared, cells };
 }
 
 DM.document = { scan, flatten, title, fits };
