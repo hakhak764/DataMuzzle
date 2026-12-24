@@ -35,6 +35,7 @@ function inContext(t, text, others, row = others) {
   if (/^n(?:umero)? (?:de )?(?:la )?piece$/.test(name) && beside(/^(?:nature|type) (?:de )?(?:la )?piece/u) && !beside(LEDGER)) return { kind: "NATID", sure: true, head: true };
   if (!t) return t;
   if (name === "mp" && t.kind === "SECRET" && !row.some((o) => LOGIN.test(norm(o)))) return { ...t, kind: "" };   // "matières premières"
+  if (/^cles?$/.test(name) && !t.kind && others.some((o) => /^(?:wi ?fi|reseau|ssid|(?:live|free|sfr )?box)(?!\p{L})/u.test(norm(o)))) return { ...t, kind: "SECRET" };
   if (!t.kind && CODE.test(name) && row.some((o) => LOGIN.test(norm(o)))) return { ...t, kind: "SECRET" };
   if (t.kind === "ACCOUNT" && /compte|cpte/.test(name) && !/banc|ccp|courant|postal|paiement/.test(name) && !/benefic|titulaire|fournisseur|client|salarie/.test(name) && beside(LEDGER) && (beside(BOOKS) || !beside(PAID))) return { ...t, kind: "" };
   if (t.kind === "?" && NAMED.test(name) && !beside(GOODS) && !beside(BOOKS)) return { ...t, kind: "PER" };
@@ -132,6 +133,9 @@ function titled(cells, rows, isNumber, isName, heading = false, tick = () => {})
     }
     return { n, labels, atOnce, titled, any: n > 0 || passed, yes: yes && (atOnce || labels * 3 <= n) };
   }
+  /** "Employeur ; Salarié" on a payslip: the name comes first, and then the labels of the form. */
+  const plainLabel = (i) => { const t = T(i); return !!t?.sure && !isPrivate(t) && !SUM.test(cells[i].trim()) && !SECTION.test(norm(cells[i])); };
+  const mostlyLabels = (r, c) => { let n = 0, labels = 0; for (let k = r + 1; k < rows.length && k < r + 25; k++) { const i = rows[k][c] ?? -1; if (i >= 0) { n++; if (plainLabel(i)) labels++; } } return labels > 3 && labels * 2 > n; };
   const near = (r, c) => [-2, -1, 1, 2].map((k) => rows[r + k]?.[c] ?? -1).filter((x) => x >= 0).map((x) => cells[x]);
   const isPrivate = (t) => t?.kind.length > 1 || t?.kind === "?";
   const canBeValue = (t, s) => !isPrivate(t) || WHOM.test(s) || /^\s*\p{Ll}\S*\s*$/u.test(s);   // "Page", "Parent", "contact": also names and passwords
@@ -173,7 +177,9 @@ function titled(cells, rows, isNumber, isName, heading = false, tick = () => {})
     }
     return gap || at.length >= held ? null : first ? "section" : (full[r + 1]?.length ?? 0) > at.length ? "data" : null;
   }
+  const row0 = (c) => norm(cells[rows[top][c]] ?? "");
   function isTop(r, list, at) {
+    if (at.length > 1 && top >= 0 && at.every((c) => row0(c) === norm(cells[rows[r][c]]))) return true;                  // the same titles again, for the next department
     const row = rows[r], jobs = JOB.test(cells[row[at[0]]] ?? "") && !at.some((c, n) => n && list[c] && !WHOM.test(cells[row[c]]));   // "Fonction ; Agent ; Chauffeur": people across
     const own = at.filter((c, n) => list[c] && !(jobs && n) && !(under[c]?.job && WHOM.test(cells[row[c]]) && !(at.length > 1 && !under[at[0]]?.section && at.every((k) => list[k])))), mine = new Set(own), rest = at.filter((c) => !mine.has(c));
     const met = new Set(), twice = own.filter((c) => { const again = met.has(cells[row[c]]); met.add(cells[row[c]]); return again && list[c].kind.length < 2 && row[c] !== row[c - 1]; }), sure = own.length - twice.length;   // "Site ; Banque ; Sage ; Banque"
@@ -233,9 +239,9 @@ function titled(cells, rows, isNumber, isName, heading = false, tick = () => {})
       const second = top === r - 1, people = tops.some((c) => list[c]?.kind.length > 1);
       for (const c of tops) {
         const i = row[c] ?? -1, t = list[c], up = under[c], wide = i >= 0 && (row.indexOf(i) !== row.lastIndexOf(i) || [row[c - 1], row[c + 1]].some((x) => x >= 0 && cells[x] === cells[i]));
-        if (i < 0 && !t) { if (!second && c && row[c - 1] >= 0 && under[c - 1]?.kind.length > 1 && [1, 2].some((k) => (rows[r + k]?.[c] ?? -1) >= 0)) { under[c - 1].wide = true; under[c] = { ...under[c - 1], spread: true }; } continue; }   // a title written over two columns without joining them
+        if (i < 0 && !t) { if (!second && c && row[c - 1] >= 0 && under[c - 1]?.kind.length > 1 && rows.slice(r + 1, under[c - 1].kind === "SECRET" ? r + 60 : r + 3).some((x) => x[c] >= 0)) { under[c - 1].wide = true; under[c] = { ...under[c - 1], spread: true }; } continue; }   // a title written over two columns without joining them
         if (second && up?.wide && (up.kind === "SECRET" ? !(t && (told || BESIDE.test(cells[i]))) : numbered(up.kind) && !t?.kind)) continue;   // "Mots de passe" over "CNSS", "Impôts"; "Date de naissance" over "Jour", "Mois", "Année"
-        under[c] = heading && !t && i >= 0 ? { kind: "SECRET", strong: true } : t ? { kind: t.kind === "?" ? (people || person(r, c) ? "PER" : "") : t.kind, strong: true, wide, job: JOB.test(cells[i] ?? ""), section: PLACE.test(norm(cells[i] ?? "")) } : second && up ? up : { kind: "", strong: true };
+        under[c] = heading && !t && i >= 0 ? { kind: "SECRET", strong: true } : t ? { kind: t.kind === "?" ? (people || person(r, c) ? "PER" : "") : t.kind, strong: true, wide, job: JOB.test(cells[i] ?? ""), section: PLACE.test(norm(cells[i] ?? "")), form: t.kind === "PER" && i >= 0 && mostlyLabels(r, c) } : second && up ? up : { kind: "", strong: true };
       }
       if (!at.length || tops.length === width) {
         if (two) r++;
@@ -244,6 +250,7 @@ function titled(cells, rows, isNumber, isName, heading = false, tick = () => {})
       }
     }
     if (section === "section") gap = false;
+    for (const c of at) if (under[c]?.form && plainLabel(row[c])) { under[c] = null; for (let k = c + 1; under[k]?.spread; k++) under[k] = null; }
     const strong = at.filter((c) => under[c]?.strong).length;
     const listed = at.length === 1 && under[at[0]]?.strong && !title(cells[row[at[0]]]) && (under[at[0]].kind !== "PER" || PEOPLE.test(cells[row[at[0]]])) && (!data || (at[0] > 0 && under[at[0]].kind === "PER") || (full[r + 1]?.length === 1 && full[r + 1][0] === at[0]) || (under[at[0]].kind === "PER" && !titlesNext(r)));   // names alone in their rows: a list to sign
     const aside = gap && !listed && strong < Math.min(2, under.filter((u) => u?.strong).length);   // one cell after an empty row: a heading, or the end
@@ -399,7 +406,7 @@ function* inGroups(doc, at, found, tick) {
       for (const i of list) lonely.add(i);
       // a list of one column below its title; between paragraphs only what looks like one
       const isNumber = (i) => (amounts.has(i) ? "amount" : numbers.has(i));
-      for (const [i, type] of titled(doc.cells, group, isNumber, (i) => names.has(i), false, tick).found) if (at[i] >= 0 && (doc.kind === "sheet" || type !== "PER" || PEOPLE.test(doc.cells[i])) && (doc.kind === "sheet" || doc.cells[i].length < 60)) yield whole(type, i);
+      for (const [i, type] of titled(doc.cells, group, isNumber, (i) => names.has(i), false, tick).found) if (at[i] >= 0 && (doc.kind === "sheet" || (doc.cells[i].length < 60 && (type === "PER" ? PEOPLE.test(doc.cells[i]) : type !== "SECRET" || (/^(?:[^:=]{1,40}[:=])?\s*\S+\s*$/.test(doc.cells[i]) && !title(doc.cells[i])?.sure))))) yield whole(type, i);
       const start = at[list[0]], text = list.map((i) => doc.cells[i]).join("\n");
       const starts = []; let p = 0;
       for (const i of list) { starts.push(p); p += doc.cells[i].length + 1; }

@@ -102,7 +102,7 @@ async function read(zip, main, body, doc, author) {
   /** The text of a paragraph, and the number Word shows in front of it. A number that holds words, "Mot de passe 1 :", is text like any other. */
   function paragraph(p, later) {
     const props = kid(p, "pPr"), mark = listOf(props), text = words(p, later, [], hidden(props)).join("");
-    return /\p{L}{2}|\p{Nd}{4}/u.test(mark) ? [`${mark} ${text}`, ""] : [text, mark && `${mark} `];
+    return /\p{L}{2}|\p{Nd}{4}/u.test(mark.replace(/\s+/g, "")) ? [`${mark} ${text}`, ""] : [text, mark && `${mark} `];
   }
 
   function blocks(node) {

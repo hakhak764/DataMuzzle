@@ -228,6 +228,39 @@ test("a PDF form reads as the page shows it; a row centred over two lines, a cel
   for (const s of ["Ghozzi", "Hsouna", "tournesol", "caravane", "Zribi", "Nabiha", "544", "021 17", "123", "456 91", "Mzoughi", "Khelifi", "90 05", "91 11", "08005422058791589062", "143361"]) assert.ok(!raw.includes(s), `${s} in ${raw}`);
   for (const s of [/Nom et prénom\t\[NAME/, /Mot de passe\t\[SECRET/, /Ville\tNabeul/, /☒ ?\t?CDI\t☐ ?\t?CDD/, /N° Sécurité sociale/, /1 785,70/, /1,825\.482\t\[BANK/]) assert.match(raw, s);
 });
+/** A PDF of one page, from what a program would draw: text in Helvetica of 10 points, where a digit is 5.56 wide. */
+function pdf(draw) {
+  const parts = ["<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>", "<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>>>",
+    `<</Length ${draw.length}>>stream\n${draw}\nendstream`, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>"], at = [];
+  let out = "%PDF-1.4\n";
+  parts.forEach((o, n) => { at.push(out.length); out += `${n + 1} 0 obj\n${o}\nendobj\n`; });
+  return Uint8Array.from(`${out}xref\n0 6\n0000000000 65535 f \n${at.map((n) => `${String(n).padStart(10, "0")} 00000 n \n`).join("")}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${out.length}\n%%EOF`, (c) => c.charCodeAt(0));
+}
+const put = (x, y, s) => `BT /F 10 Tf 1 0 0 1 ${x} ${y} Tm (${s}) Tj ET\n`;
+const TIGHT = [[[50, "Nom"], [120, "CIN"], [190, "Fonction"]], [[50, "Zouaghi"], [147.1, "9412783"], [190, "Coupeur"]], [[50, "Kchaou"], [147.1, "4718825"], [190, "Magasinier"]]];
+const lines = (rows, one) => rows.map((r, n) => r.map(([x, s]) => one(x, 800 - 14 * n, s)).join("")).join("");
+test("a PDF table with hardly any room between its columns keeps them apart, however the program wrote it", async () => {
+  const want = "Nom|CIN|Fonction\nZouaghi|9412783|Coupeur\nKchaou|4718825|Magasinier", title = put(50, 830, "Etat du personnel de la soci\\351t\\351 au mois de novembre");
+  assert.ok(text(await read(pdf(lines(TIGHT, put)))).endsWith(want), "a piece of text for each cell");
+  assert.ok(text(await read(pdf(title + lines(TIGHT, put)))).endsWith(want), "and words with spaces above");
+  const jump = (rows) => rows.map((r, n) => `BT /F 10 Tf 1 0 0 1 50 ${800 - 14 * n} Tm [${r}] TJ ET\n`).join("");
+  assert.ok(text(await read(pdf(title + jump(["(Nom) -4889 (CIN) -5278 (Fonction)", "(Zouaghi) -6100 (9412783) -398 (Coupeur)", "(Kchaou) -6322 (4718825) -398 (Magasinier)"])))).endsWith(want), "one piece of text for a row");
+  const word = (x, y, s) => put(x, y, s) + put(x + { Nom: 21.11, CIN: 17.22, Fonction: 38.35, Zouaghi: 36.13, Kchaou: 33.91, Coupeur: 37.24, Magasinier: 48.36 }[s] || x + 38.92, y, " ");
+  assert.ok(text(await read(pdf(title + lines(TIGHT.map((r) => r.map(([x, s]) => [x === 147.1 ? 142 : x, s])), word)))).endsWith(want), "a space after each cell, as Word writes it");
+  const cut = [[[50, "PRENOM"], [92.2, "C.I.N"]], [[50, "Wided"], [92.2, "09412783"]], [[50, "Oumaima K"], [92.2, "12846091"]]];
+  assert.equal(text(await read(pdf(put(50, 830, "Etat du personnel") + lines(cut, put)))).split("\n\n").at(-1), "PRENOM|C.I.N\nWided|09412783\nOumaima K|12846091", "names cut off where the next cell starts");
+});
+test("a PDF whose words are placed one by one stays text, and spaced letters stay a word", async () => {
+  const at = { Le: 50, bureau: 63.9, ferme: 97.9, en: 126.2, "ao\\373t.": 140.1 }, words = Object.entries(at).map(([s, x]) => [x, s]);
+  assert.equal(text(await read(pdf(lines([words, [[50, "Merci"], [77.8, "de"], [91.7, "votre"], [116.7, "visite."]]], put)))), "Le bureau ferme en août.\nMerci de votre visite.");
+  assert.equal(text(await read(pdf("BT /F 10 Tf 3 Tc 1 0 0 1 50 800 Tm (FACTURE) Tj 0 Tc ET\n" + put(50, 780, "Net 12 dinars")))).replaceAll(" ", "").split("\n")[0], "FACTURE");
+});
+test("a PDF payroll book: the same titles above each department", async () => {
+  const head = [[50, "MLE"], [80, "NOM"], [140, "DT NAISS"], [200, "N\\260 CIN"], [260, "NET"]], one = (n, name, born, cin) => [[50, n], [80, name], [140, born], [200, cin], [260, "1210.332"]];
+  const { raw } = await mask(pdf(put(50, 830, "ATELIER COUPE du mois") + lines([head, one("100", "ZOUAGHI", "12/04/1987", "9412783"), [[50, "TOTAL"], [260, "1210.332"]], [[50, "ATELIER MONTAGE"]], head, one("101", "MZOUGHI", "09/09/1968", "2957314")], put)));
+  for (const s of ["ZOUAGHI", "12/04/1987", "9412783", "MZOUGHI", "09/09/1968", "2957314"]) assert.ok(!raw.includes(s), `${s} in ${raw}`);
+  assert.equal(raw.match(/MLE\tNOM\tDT NAISS\tN° CIN\tNET/g)?.length, 2, raw);
+});
 test("Excel: what stands outside the cells is named", async () => {
   const row = `<row r="1">${str("A1", "vu")}</row>`, one = async (o) => notes(await read(await book(row, o)));
   assert.deepEqual(await one({}), []);
@@ -287,11 +320,11 @@ test("Word: list numbers, fractions, raised figures, boxes to tick, and what sta
   assert.deepEqual(text(again).split("\n").filter(Boolean), ["Article 1. Durée", "1.a) essai", "1.b) congés", "Article 2. Salaire", "• Prime", "1 850,500 1", "1850/26", "☑ Marié ☐ Célibataire", "resté"]);
 });
 test("Word: a list number that holds words is checked like the text, and signs of the font Symbol are read", async () => {
-  const numbering = `<w:numbering ${W}>${["Dossier Mehdi Trabelsi - %1.", "Mot de passe %1 :", "%1."].map((v, n) => `<w:abstractNum w:abstractNumId="${n}"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="${v}"/></w:lvl></w:abstractNum>`).join("")}${[0, 1, 2].map((n) => `<w:num w:numId="${n + 1}"><w:abstractNumId w:val="${n}"/></w:num>`).join("")}</w:numbering>`;
+  const numbering = `<w:numbering ${W}>${["Dossier Mehdi Trabelsi - %1.", "Mot de passe %1 :", "%1.", "98 412 706 -"].map((v, n) => `<w:abstractNum w:abstractNumId="${n}"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="${v}"/></w:lvl></w:abstractNum>`).join("")}${[0, 1, 2, 3].map((n) => `<w:num w:numId="${n + 1}"><w:abstractNumId w:val="${n}"/></w:num>`).join("")}</w:numbering>`;
   const item = (id, t) => `<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="${id}"/></w:numPr></w:pPr><w:r><w:t>${t}</w:t></w:r></w:p>`, sym = (char, font = "Symbol") => `<w:sym w:font="${font}" w:char="${char}"/>`, t = (s) => `<w:t xml:space="preserve">${s}</w:t>`;
-  const body = item(1, "avenant") + item(2, "tournesol") + item(3, "Durée") + `<w:p><w:r>${t("Solde ")}${sym("F0B3")}${t(" 500 ")}${sym("F0A3")}${t(" 20 ")}${sym("F0A0")}${t(" ")}${sym("F052", "Wingdings 2")}${t(" oui")}${sym("F0A7", "Wingdings")}</w:r><w:r><w:rPr><w:rFonts w:ascii="Symbol"/></w:rPr>${t("\uf0b1")}</w:r></w:p>`;
+  const body = item(1, "avenant") + item(2, "tournesol") + item(4, "fixe") + item(3, "Durée") + `<w:p><w:r>${t("Solde ")}${sym("F0B3")}${t(" 500 ")}${sym("F0A3")}${t(" 20 ")}${sym("F0A0")}${t(" ")}${sym("F052", "Wingdings 2")}${t(" oui")}${sym("F0A7", "Wingdings")}</w:r><w:r><w:rPr><w:rFonts w:ascii="Symbol"/></w:rPr>${t("\uf0b1")}</w:r></w:p>`;
   const { raw, again } = await mask(await pack([["_rels/.rels", rels(["r1", "officeDocument", "word/document.xml"])], ["word/document.xml", `<w:document ${W}><w:body>${body}</w:body></w:document>`], ["word/_rels/document.xml.rels", rels(["r1", "numbering", "numbering.xml"])], ["word/numbering.xml", numbering]]));
-  for (const s of ["Trabelsi", "tournesol"]) assert.ok(!raw.includes(s), `${s} in ${raw}`);
+  for (const s of ["Trabelsi", "tournesol", "412 706"]) assert.ok(!raw.includes(s), `${s} in ${raw}`);
   assert.deepEqual(text(again).split("\n").filter(Boolean).slice(-2), ["1. Durée", "Solde ≥ 500 ≤ 20 € ☑ oui•±"]);
 });
 test("only pictures, sound and film pass at once; a file of any other kind waits for an answer", async () => {

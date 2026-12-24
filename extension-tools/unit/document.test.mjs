@@ -185,6 +185,24 @@ test("one column alone, and the manager's name above the table", async () => {
   await marked("Date de naissance\n~12/05/1985\n~13/05/1986\n~14/05/1987");
   for (const above of ["ETAT DES SALAIRES\n", "Liste nominative du personnel\n", ""]) for (const gap of ["\n", "\n\n"]) await marked(`${above}Gérant|~ZORVAN Brenko|Période|Décembre 2026${gap}Nom|CIN|Brut|Poste\n~KRASNIC Tirvo|~08765432|2000|Chauffeur\n~ILIC Vesna|~08765433|2100|Agent`);
 });
+test("a payslip with \"Employeur\" and \"Salarié\" above its lines keeps the names of the lines", async () => {
+  const got = await hide(table("Employeur|||Salarié\nSTE CONFECTION DU CAP|||ZOUAGHI Wided\nEmploi|Couturière|CIN|09412783\nCatégorie|4|Échelon|3\n|||\nRubrique|Base|Taux|Gain\nSalaire de base|208|6.25|1300\nPrime de présence|26|0.5|13\nCNSS|1313|9,18%|120.533\nNet à payer|||1098.857"));
+  for (const s of ["ZOUAGHI", "09412783"]) assert.ok(!got.includes(s), got);
+  for (const s of ["Emploi|Couturière", "Rubrique|Base|Taux|Gain", "Salaire de base|208|6.25|1300", "CNSS|1313|9,18%|120.533", "Net à payer|||1098.857"]) assert.ok(got.includes(s), `${s} not in\n${got}`);
+});
+test("a second password in a column without a title, the key of a network, short titles", async () => {
+  await marked("Client|Mot de passe|\nAmal|~tournesol|\nLac|~olivier|\nModerne|~garage|~marguerite");
+  await marked("Wifi bureau|\nRéseau|Livebox-A1\nClé|~cormoran2026");
+  await marked("السيد(ة) :|~الزواغي وداد\nالقسم :|الإدارة");
+  await marked("Resp. dossier|~ZOUAGHI Wided\nChef d'équipe|~Mzoughi\nNaiss.|~12/04/1987");
+  await marked("N° Nom|Prénom\n~1 ZOUAGHI|~Wided\n~2 KCHAOU|~Anouar");
+});
+test("a manual with a chapter about access stays readable", async () => {
+  const lines = ["Manuel interne", "Accès", "tournesol", "Le bureau ouvre tôt", "Congés", "Quinze jours par an", "Mots de passe", "CNSS : olivier", "Parking au sous-sol"];
+  const got = await hide({ cells: lines, numbers: [], groups: [lines.map((_, i) => [i])], kind: "word" });
+  for (const s of ["tournesol", "olivier"]) assert.ok(!got.includes(s), got);
+  for (const s of ["Le bureau ouvre tôt", "Congés", "Quinze jours par an", "Parking au sous-sol"]) assert.ok(got.includes(s), got);
+});
 test("forms with two labels in a row", async () => {
   await gone("Mot de passe :|tournesol|Service :|Paie", "tournesol");
   await gone("Nom et prénom :|ZORVAN Milka|Mode de paiement :|Virement", "ZORVAN");

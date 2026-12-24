@@ -145,13 +145,18 @@ What to know before you trust it:
 
 - **It misses names here too**, as in messages: in a sentence, in a column without a title, or under a title the rules don't know. Logins
   are not hidden.
-- **Strange layouts can confuse it.** On 4,000 random sheets made for this test, with two or three tables beside, below or against each
-  other, 5 of some 44,000 values under a known title were left. Real files can be stranger than ours.
-- **Too much is hidden at times:** a bare number of eight digits, about 1 title in 25, and a single word below "Mot de passe" on a form.
+- **Strange layouts can confuse it.** On 4,500 random sheets made for this test, with two or three tables beside, below or against each
+  other, 4 of some 71,000 values under a known title were left. Real files can be stranger than ours.
+- **Too much is hidden at times:** about 1 plain number in 100, 1 title in 200, a bare number of eight digits, and a single word below
+  "Mot de passe" on a form.
 - **It reads what the file says, not what you see.** Letters in white or under a black box are read and checked like the rest. Text in
   a picture is not read; the window says that there are pictures. A PDF can also be made so that it shows one letter and stores another.
 - **The copy is plain.** Colours, fonts, column widths, charts and formulas are gone. In a PDF, columns printed over each other can run
   together: check the figures you rely on.
+- **A PDF knows no tables.** Columns are found from where the letters stand. That works for the ways Excel, LibreOffice and most programs
+  write a PDF. It can fail where a program draws no spaces and leaves less than the height of a letter between two columns, or prints a
+  table as lines of typewriter text with one space between the columns: of our tables written that way, about 1 value in 20 stayed.
+- **Some things are not looked for:** vehicle plates, a place of birth, an address or a name that stands alone without a title.
 - **Limits:** 25 MB, 1.5 million characters, 250,000 cells, 500 PDF pages, 40 seconds to read and 30 to check.
 
 ## How it was tested
@@ -167,8 +172,8 @@ What to know before you trust it:
   A real site can behave differently, and changes without notice. Please [report](https://github.com/hakhak764/DataMuzzle/issues) what
   you see.
 - **Excel, Word and PDF files.** French and Arabic payroll and accounting files with invented people, written by openpyxl, python-docx,
-  reportlab and LibreOffice, not by Excel or Word themselves. They are read, masked, written and read again on every pull request, and
-  chosen on the stand-in pages in Chromium and Firefox. Two AI reviewers who had not written the code built some 200 more files to break
+  reportlab and LibreOffice, not by Excel or Word themselves; for PDF, tables were also drawn the ways other programs do it. They are read, masked, written and read again on every pull request, and
+  chosen on the stand-in pages in Chromium and Firefox. Over several rounds, AI reviewers who had not written the code built hundreds more files to break
   it. What they found was fixed, each with a test, or is in the limits above. Also tried: zip bombs, damaged files, XML that defines entities, cells that
   contradict each other, and a page that attacks the frame the file is read in.
 - **A hostile page.** Tests play a website that turns against the extension: made-up clicks, a sheet over the panel, a panel that
