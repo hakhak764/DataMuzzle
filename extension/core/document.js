@@ -28,6 +28,7 @@ const LEDGER = /^(?:debit|credit|soldes?|intitule|designation|mouvements?|classe
 const CODE_OF = /^codes? (?!(?:postal|postale|clients?|fournisseurs?|articles?|produits?|services?|banques?|agences?|guichet|barres?|analytique|journal|comptes?|tva|naf|ape|pays|villes?|societe|dossier|salaries?|employes?|emploi|risque|devise|section|taxe|rubrique|operation|nature|type|motif|activite|exploitation|famille|depot|unite|magasin|couleur|taille|rayon|lot|projet|equipe|region)(?!\p{L}))\p{L}+(?: \p{L}+)?$/u;   // "Code CNSS" beside "Login CNSS"
 const USER = /^(?:login|identifiants?|utilisateur|user(?:name)?|اسم المستخدم|المستخدم)(?!\p{L})/u, BOOKS = /^(?:debit|credit|journal|n ecriture|المدين|الداين)(?!\p{L})/u, PAID = /^(?:noms?(?! (?:du |de )?compte)|salaries?|employes?|banques?|(?:nom (?:du |des )?)?(?:benefic\p{L}*|titulaire)|الاسم|البنك)(?!\p{L})/u;
 /** others: the titles around it. row: for a label, the cells of its own row. */
+const RATE = /^\s*\d{1,2}(?:[.,]\d+)?\s?%\s*$/;
 function inContext(t, text, others, row = others) {
   const name = t || text.length < 40 ? norm(text) : "", beside = (rx) => others.some((o) => rx.test(norm(o)));
   const last = name.split(" ").at(-1), logged = (o) => { const n = norm(o); return USER.test(n) || (/^id /.test(n) && n.endsWith(` ${last}`)); };   // "ID CNSS" beside "Code CNSS"
@@ -38,6 +39,7 @@ function inContext(t, text, others, row = others) {
   if (/^cles?$/.test(name) && !t.kind && others.some((o) => /^(?:wi ?fi|reseau|ssid|(?:live|free|sfr )?box)(?!\p{L})/u.test(norm(o)))) return { ...t, kind: "SECRET" };
   if (!t.kind && CODE.test(name) && row.some((o) => LOGIN.test(norm(o)))) return { ...t, kind: "SECRET" };
   if (t.kind === "ACCOUNT" && /compte|cpte/.test(name) && !/banc|ccp|courant|postal|paiement/.test(name) && !/benefic|titulaire|fournisseur|client|salarie/.test(name) && beside(LEDGER) && (beside(BOOKS) || !beside(PAID))) return { ...t, kind: "" };
+  if (t.kind === "NATID" && /^(?:cnss|css|cnrps|cnam|cavis|caf|urssaf|securite sociale)(?!\p{L})/u.test(name) && row.some((o) => RATE.test(o))) return { ...t, kind: "" };   // "CNSS ; 1313 ; 9,18% ; 120.533" on a payslip
   if (t.kind === "?" && NAMED.test(name) && !beside(GOODS) && !beside(BOOKS)) return { ...t, kind: "PER" };
   return t;
 }
@@ -61,7 +63,7 @@ function fits(type, value, number = false) {
   if (type === "PER") return /\p{L}{2}/u.test(value) && (value.match(/\p{L}/gu).length > digits(value)) && value.split(/\s+/).length < 12;
   if (type === "LOC") return !number && /\p{L}/u.test(value) && (/\p{Nd}/u.test(value) || value.split(/\s+/).length > 1);
   if (type === "EMAIL") return /@|^\S{5,}$/.test(value);
-  if (type === "DOB") return number ? /^(?:\p{Nd}{4,5}|(?:0?[1-9]|[12]\d|3[01])(?:0[1-9]|1[0-2])(?:19|20)\d\d)$/u.test(value) : digits(value) > 1;   // 31121: a day as Excel counts them, in a cell without a format; 3011981: a date typed without signs
+  if (type === "DOB") return number ? /^(?:\p{Nd}{4,5}|(?:0?[1-9]|[12]\d|3[01])(?:0[1-9]|1[0-2])(?:19|20)\d\d)$/u.test(value) : digits(value) > 1 && (DAY.test(value) || !/^-?(?:\p{Nd}{1,3}(?:[ .,\u00a0\u202f]\p{Nd}{3})+|\p{Nd}{3,}[.,]\p{Nd}{1,3}|(?!19|20)\p{Nd}{3,5})$/u.test(value));   // no amount; 31121: a day as Excel counts them, in a cell without a format; 3011981: a date typed without signs
   if (!NUMBERED.has(type)) return true;
   if (DAY.test(value)) return false;
   if (type === "CARD") return digits(value) >= 3;                       // the three digits on the back
@@ -135,7 +137,7 @@ function titled(cells, rows, isNumber, isName, heading = false, tick = () => {})
   }
   /** "Employeur ; Salarié" on a payslip: the name comes first, and then the labels of the form. */
   const plainLabel = (i) => { const t = T(i); return !!t?.sure && !isPrivate(t) && !SUM.test(cells[i].trim()) && !SECTION.test(norm(cells[i])); };
-  const mostlyLabels = (r, c) => { let n = 0, labels = 0; for (let k = r + 1; k < rows.length && k < r + 25; k++) { const i = rows[k][c] ?? -1; if (i >= 0) { n++; if (plainLabel(i)) labels++; } } return labels > 3 && labels * 2 > n; };
+  const mostlyLabels = (r, c) => { let n = 0, labels = 0; for (let k = r + 1; k < rows.length && k < r + 25; k++) { const i = rows[k][c] ?? -1; if (i < 0) continue; if (full[k].length > 1 && plainLabel(i)) labels++; if (labels) n++; } return labels * 2 >= n && (labels > 1 ? labels * 2 > n : labels > 0 && n < 3); };   // counted from the first one on
   const near = (r, c) => [-2, -1, 1, 2].map((k) => rows[r + k]?.[c] ?? -1).filter((x) => x >= 0).map((x) => cells[x]);
   const isPrivate = (t) => t?.kind.length > 1 || t?.kind === "?";
   const canBeValue = (t, s) => !isPrivate(t) || WHOM.test(s) || /^\s*\p{Ll}\S*\s*$/u.test(s);   // "Page", "Parent", "contact": also names and passwords
@@ -250,7 +252,7 @@ function titled(cells, rows, isNumber, isName, heading = false, tick = () => {})
       }
     }
     if (section === "section") gap = false;
-    for (const c of at) if (under[c]?.form && plainLabel(row[c])) { under[c] = null; for (let k = c + 1; under[k]?.spread; k++) under[k] = null; }
+    if (full[r].length > 1) for (const c of at) if (under[c]?.form && plainLabel(row[c])) { under[c] = null; for (let k = c + 1; under[k]?.spread; k++) under[k] = null; }
     const strong = at.filter((c) => under[c]?.strong).length;
     const listed = at.length === 1 && under[at[0]]?.strong && !title(cells[row[at[0]]]) && (under[at[0]].kind !== "PER" || PEOPLE.test(cells[row[at[0]]])) && (!data || (at[0] > 0 && under[at[0]].kind === "PER") || (full[r + 1]?.length === 1 && full[r + 1][0] === at[0]) || (under[at[0]].kind === "PER" && !titlesNext(r)));   // names alone in their rows: a list to sign
     const aside = gap && !listed && strong < Math.min(2, under.filter((u) => u?.strong).length);   // one cell after an empty row: a heading, or the end
@@ -316,10 +318,11 @@ function flatten(doc) {
   const at = new Int32Array(doc.cells.length).fill(-1), numbers = new Set(doc.numbers);
   for (const rows of doc.groups) {
     for (const row of rows) {
+      const rate = row.some((i) => i >= 0 && RATE.test(doc.cells[i]));
       let last = -1;
       for (const i of row) if (i >= 0) {
         const kind = last >= 0 && !title(doc.cells[i]) ? title(doc.cells[last])?.kind : null;
-        if (last >= 0) text += kind && pick(kind, doc.cells[i], numbers.has(i)) ? (COLON.test(doc.cells[last]) ? " " : " : ") : " ; ";   // "Nom | Trabelsi" on a form reads "Nom : Trabelsi"; "CNSS | 169.9" doesn't
+        if (last >= 0) text += kind && !(rate && kind === "NATID") && pick(kind, doc.cells[i], numbers.has(i)) ? (COLON.test(doc.cells[last]) ? " " : " : ") : " ; ";   // "Nom | Trabelsi" on a form reads "Nom : Trabelsi"; "CNSS | 169.9" doesn't
         at[i] = text.length; text += doc.cells[i]; last = i;
       }
       text += row.length > 1 || /\p{Nd}\s*$/u.test(doc.cells[last] ?? "") ? " ;\n" : "\n";   // two amounts below each other are no phone number either

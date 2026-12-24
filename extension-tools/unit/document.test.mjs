@@ -188,6 +188,8 @@ test("one column alone, and the manager's name above the table", async () => {
 test("a payslip with \"Employeur\" and \"Salarié\" above its lines keeps the names of the lines", async () => {
   const got = await hide(table("Employeur|||Salarié\nSTE CONFECTION DU CAP|||ZOUAGHI Wided\nEmploi|Couturière|CIN|09412783\nCatégorie|4|Échelon|3\n|||\nRubrique|Base|Taux|Gain\nSalaire de base|208|6.25|1300\nPrime de présence|26|0.5|13\nCNSS|1313|9,18%|120.533\nNet à payer|||1098.857"));
   for (const s of ["ZOUAGHI", "09412783"]) assert.ok(!got.includes(s), got);
+  const pdf = { cells: ["Date de naissance", "12/04/1987", "Gain", "Net", "1300", "1100", "CNSS", "1313", "9,18%", "120.533"], numbers: [], groups: [[[0, 1, -1, -1], [2, 3, -1, -1], [4, 5, -1, -1], [6, 7, 8, 9]]], kind: "pdf" };   // a PDF doesn't say what is a number
+  assert.equal(await hide(pdf), "Date de naissance|[BIRTHDATE_KQT1]||\nGain|Net||\n1300|1100||\nCNSS|1313|9,18%|120.533");
   for (const s of ["Emploi|Couturière", "Rubrique|Base|Taux|Gain", "Salaire de base|208|6.25|1300", "CNSS|1313|9,18%|120.533", "Net à payer|||1098.857"]) assert.ok(got.includes(s), `${s} not in\n${got}`);
 });
 test("a second password in a column without a title, the key of a network, short titles", async () => {
@@ -243,7 +245,8 @@ test("titles that say nothing private stay, and so does what stands under them",
 });
 test("fits: what can stand under a title such as CIN", () => {
   for (const [type, value, number, want] of [["NATID", "08452196", false, true], ["NATID", "8452196", true, true], ["NATID", "169.9", true, false], ["NATID", "1700", true, false], ["NATID", "en cours", false, false], ["NATID", "BK445566", false, true],
-    ["NATID", "1 850,500 DT", false, false], ["CARD", "123", false, true], ["PHONE", "98 452 117", false, true], ["PHONE", "71.234.567", false, true], ["PER", "12", false, false], ["PER", "Total", false, false], ["SECRET", "abc", false, true], ["TAXID", "1234567A/A/M/000", false, true]])
+    ["NATID", "1 850,500 DT", false, false], ["CARD", "123", false, true], ["PHONE", "98 452 117", false, true], ["PHONE", "71.234.567", false, true], ["PER", "12", false, false], ["PER", "Total", false, false], ["SECRET", "abc", false, true], ["TAXID", "1234567A/A/M/000", false, true],
+    ["DOB", "1300", false, false], ["DOB", "120.533", false, false], ["DOB", "1 210,332", false, false], ["DOB", "1987", false, true], ["DOB", "12.05.87", false, true], ["DOB", "12 mai 1987", false, true], ["DOB", "13", false, true]])
     assert.equal(fits(type, value, number), want, `${type} ${value}`);
 });
 
