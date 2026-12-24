@@ -170,6 +170,6 @@ def find_intl_ids(text: str) -> list[tuple[str, int, int]]:
             s, e = m.span("v") if "v" in rx.groupindex else m.span()
             if check(text[s:e]):
                 add(etype, s, e)
-                for a, b in more_numbers(text, e, text[s:e]) if etype in LISTS else ():
+                for a, b in more_numbers(text, s, e) if etype in LISTS else ():
                     add(etype, a, b)
     return out

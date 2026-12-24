@@ -41,6 +41,9 @@ Arabic, English and Turkish, 2.5 million characters) the new rules fire 0 times.
 - **Columns made of spaces**, as in some payslips copied from a PDF.
 - **Amounts.** Salaries, bonuses and deductions stay visible (41 of 868 are hidden by accident, 88 with table reading). They are the next change for these offices.
 - Labels we don't know, or a label more than 24 characters away from its number.
+- A list after a label in the singular, unless it has "et", "and" or "و": "matricule 4512, 1850" is an employee and a salary.
+- "salarié 4512" without "n°", and "Patente 350000" without "n°" or ":", because these are usually amounts.
+- A phone followed by an amount: "+216 98 765 432 - 980,500" hides half of the amount. The phone rule does this on main too.
 - Short employee numbers (one or two digits), and years: "matricule 2024" is read as a year.
 - Company names. Put your clients' names in the term list ([docs/15](15-secrets-terms-output-injection.md)).
 

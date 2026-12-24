@@ -33,7 +33,7 @@ _COIN = (r"(?:[€$%]|(?i:[km]?dt|tnd|[km]?dhs?|mad|[km]?da|dzd|k?eur|usd|sar|ae
 _COUNT = (r"(?:(?i:j|h|jours?|heures?|mois|ans?|days?|hours?|months?|enfants?|children|salari[ée]s|employ[ée]s|agents|personnes|affili[ée]s|assur[ée]s|employees|"
           r"workers|people|lignes)(?![^\W_])|يوم|أيام|ايام|ساع|شهر|أشهر|اشهر|أبناء|ابناء|أطفال|عامل|موظف|أجير)")
 # " 1 250,000", " 900 DT", " 26 jours", " 01/01/2026": what may follow a number on a payslip
-_AMOUNT = (rf" {{1,3}}(?:\d{{1,3}}(?:[ .]?\d{{3}}){{0,3}}(?:[.,]\d|\s?(?:{_COIN}|{_COUNT}))|"
+_AMOUNT = (rf" {{1,3}}(?:(?:(?!0\d)\d{{1,3}}(?:[ .]?\d{{3}}){{0,2}}|000(?:[ .]?000){{0,2}})(?:[.,]\d|\s?(?:{_COIN}|{_COUNT}))|"
            r"\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}(?!\d))")
 _NOT_A_DATE = (r"(?!\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}(?!\d))(?!(?:19|20)\d\d[/.\-]\d{1,2}[/.\-]\d{1,2}(?!\d))"
                r"(?!(?:19|20)\d\d\s?[/\-]\s?(?:(?:19|20)\d\d|\d\d)(?!\d))(?!(?:0?[1-9]|1[0-2])/(?:19|20)\d\d(?!\d))")   # nor "2025/2026", "01/2026"
@@ -47,7 +47,7 @@ _SHORT = rf"(?:(?={_AMOUNT})|(?![ .,/\-]?\d))"                                  
 
 def _digits(least: int, most: int, marks: str = r"[.\-/]") -> str:
     """So many digits, perhaps in groups. The groups never reach into an amount, and stop at the last one when they can."""
-    groups = rf"\d(?:(?!{_AMOUNT})(?: ?{marks} ?| {{0,2}})\d){{{least - 1},{most - 1}}}"
+    groups = rf"\d(?:(?!{_AMOUNT})(?:{marks} ?| {marks}| {{0,2}})\d){{{least - 1},{most - 1}}}"
     return _NOT_A_DATE + rf"(?<![\d.,])(?:{groups}(?:(?={_AMOUNT})|(?![ .\-/]?\d))|{groups})"
 
 
@@ -61,8 +61,8 @@ def _rule(label: str, value: str, gap: str = _GAP) -> re.Pattern:
 
 
 def _said_after(label: str, value: str) -> re.Pattern:
-    """ "5585918073 هو رقم الاشتراك", "8302160584 est mon numéro CNSS", "732829320 (SIREN)" """
-    return re.compile(rf"(?P<v>{value})(?!\d)(?:\s{{0,3}}[,،(]?\s{{0,3}}(?:هو|هي|is|est|c.est)\s+(?:(?:le|la|the|mon|son|my|his|her|our|notre)\s+)?|\s?\(\s?)"
+    """ "5585918073 هو رقم الاشتراك", "8302160584 est mon numéro CNSS" """
+    return re.compile(rf"(?P<v>{value})(?!\d)(?:\s{{0,3}}[,،(]?\s{{0,3}}(?:هو|هي|is|est|c.est)\s+(?:(?:le|la|the|mon|son|my|his|her|our|notre)\s+)?)"
                       rf"(?:num[ée]ro\s+|n[°ºo]\s*)?{label}")
 
 
@@ -71,11 +71,11 @@ _SOCIAL = _label(
     rf"c\.?n\.?s\.?s\.?|cnrps|cnas|casnos|cnops|cimr|cnam|urssaf|nssf|gosi|{_N}(?:s\.?\s?s\.?|s[ée]cu(?:rit[ée])?|assur[ée]e?s?|affili[ée]e?s?|affiliation|immatriculation|"
     r"employeurs?|adh[ée]rente?s?)|n\.?i\.?r\.?|s[ée]curit[ée]\s+sociale|social\s+(?:security|insurance)|(?:insurance|pension|employer)\s+(?:numbers?|no\.?|card)|"
     r"affili[ée]e?|assur[ée]e?|affiliation|adh[ée]rent|raqa?m\s+(?:el\s+)?(?:damen|daman|dhaman)|S21\.G00\.30\.001",
-    r"NSS|AMO",
+    r"NSS|AMO(?=\s*(?:n[°o]|:))",
     "رقم ال?ضمان|ال?ضمان ال?اجتماعي|رقم ال?انتساب|رقم بطاقة ال?(?:تامين|ضمان)|رقم ال?تامين(?:ات)?|الرقم التاميني|ال?تامينات ال?اجتماعية|"
     "رقم ال?(?:انخراط|اشتراك|مشترك|منخرط|مؤمن|تقاعد|معاش|كناس)|رقم (?:صاحب العمل|ال?مؤجر|ال?مشغل)|رقم ال?صندوق")
 _TAX = _label(
-    rf"matricules?\s+fisca(?:le?|ux)|identifiants?\s+fisca(?:l|ux)|{_N}(?:fiscal|tva|identification\s+fiscale)|tva\s+intra\w*|patente|taxe\s+professionnelle|"
+    rf"matricules?\s+fisca(?:le?|ux)|identifiants?\s+fisca(?:l|ux)|{_N}(?:fiscal|tva|identification\s+fiscale)|tva\s+intra\w*|(?:patente|taxe\s+professionnelle)(?=\s*(?:n[°o]|:))|"
     r"(?:sales\s+)?(?:tax|vat)\s+(?:id|numbers?|no\.?|registration|reg\.?|card|file)(?:\s+(?:number|no\.?))?|"
     r"raqa?m\s+(?:el\s+)?(?:tharibi|dharibi|daribi|jibaei|jibai)",
     r"M\.?F\.?|N\.?I\.?F\.?|I\.?F\.?(?!\s+\w+\s*[<>=])|TRN|TIN",
@@ -89,8 +89,8 @@ _COMPANY = _label(
     "ال?سجل ال?تجاري|ال?سجل الوطني للمؤسسات|الرقم (?:الموحد|الاحصائي)|رقم التعريف الاحصائي|رقم ال?(?:منشاة|رخصة|شركة)|ال?رخصة ال?تجارية|"
     "التعريف الموحد للمقاولة|ال?مادة ال?ضريبية")
 _STAFF = _label(
-    r"(?:matricules?|mles?|matr?\.)(?!\s+(?:fisca|cnss|cnrps|social))|mat(?=\s*[:.]?\s*[a-z]{0,3}\d{3})|emp\.?\s+no\.?|id\s+(?:salari[ée]|employ[ée])e?|codes?\s+paie|"
-    r"(?:employees?|staff|personnel|payroll|worker|student|badge)[\s_]*(?:ids?|numbers?|no\.?|codes?|#)|(?:badge|employee|employ[ée]e?|salari[ée]e?)(?=\s?(?:n[°o]\s?)?\d{4})|"
+    r"(?:matricules?|mles?|matr?\.)(?!\s+(?:fisca|cnss|cnrps|social))|mat(?=\s*[:.]?\s*[a-z]{0,3}\d{3,6}(?!\s?(?:[g×x*]|inox|acier|\d)))|emp\.?\s+no\.?|id\s+(?:salari[ée]|employ[ée])e?|"
+    r"(?:employees?|staff|personnel|payroll|worker|student|badge)[\s_]*(?:ids?|numbers?|no\.?|codes?|#)|(?:badge|employee|employ[ée]e?|salari[ée]e?)\s?n[°o]|"
     rf"{_N}(?:salari[ée]e?|employ[ée]e?|agent|badge|[ée]tudiante?|inscription|dossier\s+(?:du\s+)?personnel)|identifiant\s+(?:interne|salari[ée]e?|agent)|S21\.G00\.30\.019",
     r"MLE|BADGE",
     "ال?رقم ال?(?:وظيفية?|جامعي|دراسي|امتحاني|اداري|ذاتي|مهني)|الرقم الالي|"
@@ -102,16 +102,18 @@ _ACCOUNT = _label(_ACCOUNT_WORDS[0], r"RIB", _ACCOUNT_WORDS[1])
 _ACCOUNT_WORD = _label(r"comptes?|accounts?|acct?", r"RIB", "ال?حساب(?:ي|ه|ها|ك)?")   # ledger accounts have up to 8 digits
 
 _VAT_FR = r"(?i:FR)\s?\d{2}(?:\s?\d{3}){3}"
+_L = r"[A-Za-zء-ي]"
+_LONE = r"(?![A-Za-zء-ي°'’]|\.[A-Za-z])"                                                 # a letter alone, not the start of "Le", "R.C." or "n°"
 # 1234567A, 1234567/A/B/M/000, 1234567 A B M 000, 1234567a/m/000, 1234567أ/م/000. Not the next label: "1234567 CIN AB123456", "1250000 DT".
-_TN_TAX = (r"\d{6,7}(?:(?: ?[/.\-] ?)?[A-Za-zء-ي]| [A-Z](?![A-Z])| (?=[A-Z]{2,3} ?00\d(?! ?\d))[A-Z])"
-           r"(?:(?: ?[/.\-] ?)?[A-Za-zء-ي]| [A-Z](?![A-Z])){0,2}(?:(?: ?[/.\-] ?| )?\d{3})?(?![A-Za-zء-ي\d])")
+_TN_TAX = (rf"\d{{6,7}}(?:{_L}|(?:[/.\-]| [/\-] ){_L}{_LONE}|[/.\-]{_L}{{2,3}}(?=[/.\-]?0\d\d(?!\d))| [A-Z](?![A-Z])| (?=[A-Z]{{2,3}} ?00\d(?! ?\d))[A-Z])"
+           rf"(?:{_L}|(?:[/.\-]| [/\-] ){_L}{_LONE}| [A-Z](?![A-Z])){{0,2}}(?:(?: ?[/.\-] ?| )?0\d\d(?!\d))?(?![A-Za-zء-ي\d])")
 _KEY = r"\s?(?:(?i:cl[ée])|ال?مفتاح)\s?:?\s?\d{2}".replace("ال?", "(?:ال)?")
 _POSTAL = r"\d{6,12}" + _KEY                                                            # Algerian postal account (CCP)
 _NOT_IBAN = r"(?![A-Za-z]{2}\d\d ?(?:[\dA-Z]{4} ?){3})"
 _NOT_YEAR = r"(?!(?:19|20)\d\d(?![ ./\-]?\d))"
 # Employee numbers: 412, 4512, E-3845, TN-HR-4512, 4512-A. "Matricule" is also the plate of a car: 12345-A-67 whole, "136 تونس 3518" is a plate.
 _BADGE = (r"(?!\d{1,3}\s?(?:تونس|(?i:tun?)(?![a-zA-Z]))\s?\d)" + _NOT_YEAR + _NOT_A_DATE + rf"(?<![^\W_])(?:\d{{3}}{_SHORT}|"
-          r"(?=[A-Za-z\-/]{0,9}\d[\dA-Za-z\-/]{0,9}\d|[A-Z]{1,3} \d\d)(?!\d{1,3}(?![\dA-Za-z\-/]))(?:[A-Za-z]{1,5}[\-/]){0,2}[A-Za-z]{0,5} ?\d{1,12}[A-Za-z]{0,2}(?:[\-/][A-Za-z\d]{1,8}){0,3}(?: ?[ء-ي] ?\d{1,2}(?!\d))?)")
+          r"(?=[A-Za-z\-/]{0,9}\d[\dA-Za-z\-/]{0,9}\d|[A-Z]{1,3} \d\d)(?!\d{1,3}(?![\dA-Za-z\-/]))(?:[A-Za-z]{1,5}[\-/]){0,2}[A-Za-z]{0,5} ?\d{1,12}[A-Za-z]{0,2}(?:[\-/](?:\d{1,8}[A-Za-z]{0,2}|[A-Za-z]{1,2}(?![A-Za-z]))){0,3}(?: ?[ء-ي] ?\d{1,2}(?!\d))?)")
 
 
 def _luhn(value: str) -> bool:
@@ -143,7 +145,7 @@ LABELLED_NUMBERS = [
     # the rest need their label
     ("TAXID", _rule(_TAX, rf"{_VAT_FR}|{_TN_TAX}|{_NOT_IBAN}(?:[A-Za-z]{{2}} ?)?{_digits(6, 20)}"), _any),
     ("TAXID", _rule(rf"(?:{_ar('المعرف')}|(?i:identifiant|login))", _TN_TAX, gap=r"\s*[:=]?\s*"), _any),
-    ("SOCIALID", _rule(_SOCIAL, rf"[12]\s?\d\d\s?\d\d\s?2[AB]\s?\d{{3}}\s?\d{{3}}(?:\s?\d\d)?|\d{{8}}[/-]\d\d(?!\d)|{_digits(7, 20, '[./_-]')}(?:{_KEY})?|\d{{6}}"), _any),
+    ("SOCIALID", _rule(_SOCIAL, rf"[12]\s?\d\d\s?\d\d\s?2[AB]\s?\d{{3}}\s?\d{{3}}(?:\s?\d\d)?|\d{{8}} ?[/-] ?\d\d(?![\d/.,]| \d)|\d{{8}}[/-]\d\d(?!\d)|{_digits(7, 20, '[./_-]')}(?:{_KEY})?|\d{{6}}"), _any),
     ("COMPANYID", _rule(_label("sirens?", "SIREN", "رقم سيران"), r"\d{3} \d{3} \d{3}(?! ?\d{5}(?!\d))(?!\d)"), _any),
     ("COMPANYID", _rule(_COMPANY, r"\d{1,7}\s?/\s?[A-Z]\s?/\s?\d{2,4}|" + _TN_TAX + r"|(?:[A-Z]{1,2}[ \-]?|[A-Z]{3,6}[/\-])?" + _NOT_YEAR + _digits(4, 15)), _any),
     ("RIB", _rule(_ACCOUNT, r"\d{5}\s?\d{5}\s?[\dA-Z]{11}\s?\d{2}|\d{20}(?!\d)|\d\d \d{3} \d{13} \d\d(?!\d)|" + _digits(20, 24)), _any),
@@ -155,20 +157,28 @@ LABELLED_NUMBERS = [
     ("SOCIALID", _said_after(_SOCIAL, _first(7, 20, "[ /-]")), _any),
     ("TAXID", _said_after(_TAX, _first(6, 20)), _any),
     ("COMPANYID", _said_after(_COMPANY, _first(5, 15)), _any),
+    # in brackets, whole numbers only: "Charges 1250000 (CNSS)" is an amount
+    ("COMPANYID", re.compile(r"(?<![\d.,])(?P<v>\d(?: ?\d){8,14})(?=\s?\(\s?(?:SIREN|SIRET|ICE|NIF|NIS)\s?\))"), _any),
+    ("SOCIALID", re.compile(r"(?<![\d.,])(?P<v>\d{8}[/\-]?\d\d)(?=\s?\(\s?(?:n[°o]\s?)?CNSS\s?\))"), _any),
+    ("STAFFID", re.compile(r"(?<![\w.,])(?P<v>[A-Z]{0,3}-?\d{3,8})(?=\s?\(\s?(?i:matricule|mle)\s?\))"), _any),
     ("COMPANYID", re.compile(r"(?<![\d.,])(?P<v>\d{3} ?\d{3} ?\d{3})(?= ?R\.?C\.?S\.?(?![^\W_]))"), _any),              # "732 829 320 RCS Paris"
     ("STAFFID", _said_after(_STAFF, r"(?<![^\W_])[A-Z]{1,4}[ \-/]?\d{2,10}|" + _first(3, 12, "[-/]")), _any),
     ("ACCOUNT", _said_after(_ACCOUNT, _first(8, 28)), _any),
 ]
 
-_NEXT = re.compile(rf"[\"']?\s{{0,2}}(?:[,;،/]|(?:et|and|ou|or|à|to|&)(?![^\W_]))?\s{{0,3}}(?:(?:et|and)\s|و\s?)?[\"']?{_NOT_A_DATE}(?P<v>(?:[A-Za-z]{{1,4}}[\-/]?)?\d(?:[ .\-/]?\d){{2,27}}){_END}")
+_NEXT = re.compile(rf"[\"']?\s{{0,2}}(?P<mark>[,;،/|\-]|(?:et|and|ou|or|à|to|&)(?![^\W_]))?\s{{0,3}}(?:(?:et|and)\s|و\s?)?[\"']?{_NOT_YEAR}{_NOT_A_DATE}"
+                   rf"(?P<v>(?:[A-Za-z]{{1,4}}[\-/]?)?\d(?:[ .\-/]?\d){{2,27}}){_END}(?!\s?(?:[^\W\d_]{{4}}|(?:de|net)\s))")
+_LISTED = re.compile(r"(?i)(?:s|ids|numbers|numéros|[أا]رقام\s\S{1,12}|\sin)[\s\"':(\[]{0,6}$")
 
 
-def more_numbers(text: str, end: int, first: str) -> list[tuple[int, int]]:
-    """ "matricules 4512, 4513 et 4517": the numbers that follow a labelled one in a list, as long as they have about as many digits."""
-    digits, spans = len(re.sub(r"\D", "", first)), []
+def more_numbers(text: str, start: int, end: int) -> list[tuple[int, int]]:
+    """ "matricules 4512, 4513 et 4517": the numbers that follow a labelled one in a list, as long as they have about as many digits. After a
+    label in the singular, "matricule 4512, 1850" is an employee and a salary: there the list needs its "et"."""
+    digits, spans, joined = len(re.sub(r"\D", "", text[start:end])), [], _LISTED.search(text[max(0, start - 30):start]) is not None
     m = _NEXT.match(text[end:end + 60])
     while m and m.start("v") > 0 and digits - 2 < len(re.sub(r"\D", "", m.group("v"))) < digits + 2:
+        joined = joined or re.search(r"[^\W\d_&]|&", text[end:end + m.start("v")]) is not None
         spans.append((end + m.start("v"), end + m.end("v")))
         end += m.end("v")
         m = _NEXT.match(text[end:end + 60])
-    return spans
+    return spans if joined else []

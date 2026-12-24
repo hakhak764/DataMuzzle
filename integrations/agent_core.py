@@ -37,8 +37,6 @@ PLACEHOLDER = re.compile(r"\[DM_([A-Z]+)_(\d+)\]")
 # Types that are never masked in the dev profile: places collide with words in code ("route", "Avenue"), and a bare
 # run of digits is not a value on its own. Names are kept: in code they are mostly real author names.
 _DEV_SKIP = {"LOC", "NUMSEQ", "PLATE", "UNVERIFIED"}
-# Found by a label or a check digit only (gateway/rules/labelled_numbers.py), so a bare run of digits is a value.
-_LABELLED = {"TAXID", "SOCIALID", "COMPANYID", "STAFFID", "ACCOUNT"}
 # A run of digits and separators only ("1734567890", "2006-2008", "98 452 117"): kept only next to a label.
 _BARE = re.compile(r"[\d\s.,|\-/()]+")
 # Shapes that are a phone or a US SSN even without a label: 415-555-0132, (415) 555-0132, 536-22-8714.
@@ -46,7 +44,8 @@ _SHAPED = re.compile(r"\(?\d{3}\)?[\s.\-]\d{3}[\-.]\d{4}|\d{3}-\d{2}-\d{4}|784-?
 _LABEL = re.compile(
     r"(?i)(?:(?<![a-z])(?:national\s*id|id\s*(?:no|number|card|#)|iqama|qid|cin|cnie|nir|ssn|social\s*security|passport|"
     r"emirates\s*id|civil\s*id|qatar\s*id|tel|t[ée]l[ée]?phone|phone|mobile|cell|whats\s?app|fax|num[ée]ro|iban|rib|bic|account|compte|"
-    r"card|carte|cpf|cnpj|matricule|cnss|cnam)(?![a-z])|"
+    r"card|carte|cpf|cnpj|matricules?|cnss|cnam|cnrps|cnas|urssaf|siren|siret|nif|fiscale?|tva|vat|tax|commerce|"
+    r"(?:employee|staff|payroll|badge)[\s_]*(?:id|number|no))(?![a-z])|"
     r"هوية|الهوية|هويته|هويتي|رقم|هاتف|جوال|موبايل|محمول|واتساب|حساب|الحساب|بطاقة|جواز|القومي|الوطني|الإقامة|الاقامة|"
     r"الآيبان|الايبان|آيبان|ايبان)")
 _LABEL_WINDOW = 40
@@ -89,8 +88,6 @@ def keep(text: str, e: Entity, prof: str = "dev") -> bool:
     if e.type == "UNVERIFIED" or not e.value.strip():
         return False
     if prof == "full":
-        return True
-    if e.type in _LABELLED:
         return True
     if e.type in _DEV_SKIP:
         return False

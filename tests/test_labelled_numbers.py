@@ -1,4 +1,5 @@
 """Company, tax, social security, employee and account numbers next to their label. Every number here is invented."""
+import random
 import re
 import sys
 import time
@@ -208,6 +209,39 @@ def test_the_text_around_the_number_stays(text, masked):
     # the number first
     ("732 829 320 RCS Paris", "[COMPANYID_1] RCS Paris"),
     ("4512 (matricule)", "[STAFFID_1] (matricule)"),
+    # words, labels, amounts, dates and places after the number stay as they are
+    ("MF 1234567 - TEL 216 71 234 567", "MF [TAXID_1] - TEL [PHONE_1] 567"),
+    ("RC 526669 - RIB 082 0360 0050 4012 3456 78", "RC [COMPANYID_1] - RIB [RIB_1]"),
+    ("RC 526669. RC n° 403851", "RC [COMPANYID_1]. RC n° [COMPANYID_2]"),
+    ("RC 526669 - ICE 001234567000012", "RC [COMPANYID_1] - ICE [COMPANYID_2]"),
+    ("MF 1234567B/N.I.F 430627336599943", "MF [TAXID_1]/N.I.F [TAXID_2]"),
+    ("RC 526669. Le gérant est absent", "RC [COMPANYID_1]. Le gérant est absent"),
+    ("السجل التجاري 433078. تم الدفع", "السجل التجاري [COMPANYID_1]. تم الدفع"),
+    ("CNSS 1234567890 - 57 462 DA", "CNSS [SOCIALID_1] - 57 462 DA"),
+    ("CNSS 1234567890 - 1 250,000 DT", "CNSS [SOCIALID_1] - 1 250,000 DT"),
+    ("SIRET 73282932000074 - 1 250,00 €", "SIRET [COMPANYID_1] - 1 250,00 €"),
+    ("CNSS 1234567890 - 08/12/2026", "CNSS [SOCIALID_1] - 08/12/2026"),
+    ("RC 12345 - 75001 Paris", "RC [COMPANYID_1] - 75001 Paris"),
+    ("RC 123456 - 98 123 456", "RC [COMPANYID_1] - [PHONE_1]"),
+    ("MF 1234567/A/M/000 1 250,000 DT", "MF [TAXID_1] 1 250,000 DT"),
+    ("matricule 4512, 2026", "matricule [STAFFID_1], 2026"),
+    ("Matricule 4512, 1850 brut", "Matricule [STAFFID_1], 1850 brut"),
+    ("Matricule 4512;1850;1420;430", "Matricule [STAFFID_1];1850;1420;430"),
+    ("matricule 4512, 1250 pièces", "matricule [STAFFID_1], 1250 pièces"),
+    ("RC 12345, 75001 Paris", "RC [COMPANYID_1], 75001 Paris"),
+    ("matricules 4512 - 4513 - 4517", "matricules [STAFFID_1] - [STAFFID_2] - [STAFFID_3]"),
+    ("RC 326084 et 326085", "RC [COMPANYID_1] et [COMPANYID_2]"),
+    ("Part salarié 1250", "Part salarié 1250"),
+    ("Coût employé 3200 par mois", "Coût employé 3200 par mois"),
+    ("Codes paie : 1000, 2000 et 3000", "Codes paie : 1000, 2000 et 3000"),
+    ("Mat 1200 g/m2", "Mat 1200 g/m2"),
+    ("Charges 1250000 (CNSS)", "Charges 1250000 (CNSS)"),
+    ("Montant 1250 (matricule 4512)", "Montant 1250 (matricule [STAFFID_1])"),
+    ("Patente 350000", "Patente 350000"),
+    ("AMO 1250000", "AMO 1250000"),
+    ("matricule 4512-Salaire 1200", "matricule [STAFFID_1]-Salaire 1200"),
+    ("matricule 4512-A", "matricule [STAFFID_1]"),
+    ("732829320 (SIREN)", "[COMPANYID_1] (SIREN)"),
     # links
     ("https://impots.example/?matriculeFiscal=1234567A&an=2026", "https://impots.example/?matriculeFiscal=[TAXID_1]&an=2026"),
 ])
@@ -245,3 +279,28 @@ def test_the_readme_shows_what_the_code_does():
         for _sector, typed, shown in rows:
             if "`" not in typed:
                 assert redact(typed)[0] == shown.removesuffix(" |").replace("`", ""), name
+
+
+VALUES = {   # each value as people type it after its label
+    "MF": ("1234567/A/M/000", "1234567A", "7654321 B P 000"), "CNSS": ("1234567890", "12345678-90", "0123456789"), "SIREN": ("123456789", "123 456 789"),
+    "SIRET": ("123 456 789 00012", "12345678900012"), "RC": ("326084", "B 123456"), "NIF": ("001216098765432",), "ICE": ("001 525 713 000 023", "001525713000023"),
+    "matricule": ("4512", "E-3845", "412"), "RIB": ("08006012345678901234", "08 006 0123456789012 34"), "CIN": ("08123456",), "Tél": ("+216 98 765 432", "71 234 567"),
+    "رقم الضمان الاجتماعي": ("1234567890",), "المعرف الجبائي": ("1234567أ/م/000", "1234567"), "الرقم الوظيفي": ("4512",), "رقم الحساب": ("1985007903",),
+}
+AMOUNTS = ("1 250,000 DT", "980,500", "2 500,00 €", "57 462 DA", "26 jours", "01/03/2026")
+
+
+def test_two_things_on_one_line_never_cut_each_other():
+    """Every labelled value is hidden whole, and an amount or a date beside it is never cut in half: "500,000 DT" for "2 500,000 DT"."""
+    rnd, wrong = random.Random(24), []
+    for _ in range(3000):
+        label, other = rnd.sample(sorted(VALUES), 2)
+        value, second = rnd.choice(VALUES[label]), rnd.choice(VALUES[other])
+        between, colon = rnd.choice((" ", " - ", ", ", "\n", " / ", "  ", " ; ")), rnd.choice((" ", " : ", ": "))
+        amount = label != "Tél" and rnd.random() < .5        # a phone and an amount: known limit of the phone rule
+        text = f"{label}{colon}{value}{between}{(rest := rnd.choice(AMOUNTS)) if amount else other + colon + second}"
+        masked = redact(text)[0]
+        shown = re.sub(r"\[[A-Z]+_\d+\]", "§", masked)
+        if any(map(str.isdigit, shown.replace(rest, "", 1) if amount else shown)):
+            wrong.append((text, masked))
+    assert not wrong, (len(wrong), wrong[:12])
