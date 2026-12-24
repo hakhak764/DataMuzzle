@@ -208,10 +208,9 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
             rule_spans += [(t, s, e, True) for t, s, e in presidio_spans(norm)]
         except Exception:
             found.append(Entity("UNVERIFIED", 0, 0, ""))   # fail closed: enabled but not running
-    before = list(taken)
     for etype, s, e, _strong in sorted(rule_spans, key=lambda x: (x[1], -(x[2] - x[1]))):
-        if etype == "PER" and before[s]:   # an account number took "MZOUGHI" of "MZOUGHI NADIA"
-            while s < e and (before[s] or norm[s] in " \u00a0\t\n"):
+        if etype == "PER" and taken[s]:   # an account number took "MZOUGHI" of "MZOUGHI NADIA"
+            while s < e and (taken[s] or norm[s] in " \u00a0\t\n"):
                 s += 1
         if s >= e or any(taken[s:e]):
             continue
