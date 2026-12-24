@@ -437,7 +437,7 @@ test("a file that already holds our own tags is masked with the values behind th
   assert.equal(back(v, masked), "Nom: Nadia Trabelsi Ben Salah\n");
 });
 test("no text makes the page stand still", () => {
-  for (const s of ["x.y.z.", "a-", "password=", "insert into a (password) values ('x'), (", '"password":"', "<password>", "mysql -p", "http://a:", "((((", "[[[[", "const a = ", "password is ", "password;b\n", "a  "]) {
+  for (const s of ["x.y.z.", "a-", "password=", "insert into a (password) values ('x'), (", '"password":"', "<password>", "mysql -p", "http://a:", "((((", "[[[[", "const a = ", "password is ", "password;b\n", "a  ", "paie " + "net\t".repeat(16) + "ZZZ\n"]) {
     const text = s.repeat(Math.ceil(100_000 / s.length)), t = performance.now();
     plan(text, new Vault("KQT"), new Set(), {});
     assert.ok(performance.now() - t < 2000, `${s} took ${Math.round(performance.now() - t)} ms`);
