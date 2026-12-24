@@ -60,6 +60,8 @@ from tables import table_spans  # noqa: E402
     ("رقم الحساب 1985007903", "ACCOUNT", "1985007903"),
     ("CCP : 1234567 CLE : 89", "ACCOUNT", "1234567 CLE : 89"),
     ("الرقم الضريبى 850436740", "TAXID", "850436740"),
+    ("الفاتورة بدها رقم الضريبة، هيو 788112601", "TAXID", "788112601"),
+    ("https://registry.example/extract?cr=265571", "COMPANYID", "265571"),
     ("ICE 001525713 000071", "COMPANYID", "001525713 000071"),
     ("employee Ali (EMP-20931)", "STAFFID", "EMP-20931"),
     ("mon compte 1234567890 est bloqué", "ACCOUNT", "1234567890"),
@@ -156,7 +158,7 @@ def test_other_columns_of_an_accountant_stay():
     ("CNSS : 12 345 678 900 DT", "CNSS : 12 345 678 900 DT"),
     # an IBAN with a wrong check digit is still one value
     ("RIB MA64 0115 1900 0001 2050 0053 4921", "RIB [IBAN_1]"),
-    # the comma ends the label
+    # another label begins after the comma
     ("MF non reçu, RIB 08006012345678901234", "MF non reçu, RIB [RIB_1]"),
     # a value that is already masked
     ("matricule : [DM_STAFFID_123]", "matricule : [DM_STAFFID_123]"),

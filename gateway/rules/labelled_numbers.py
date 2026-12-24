@@ -32,8 +32,8 @@ _AMOUNT = rf" {{1,3}}\d{{1,3}}(?:[ .]?\d{{3}}){{0,3}}(?:[.,]\d|\s?(?:{_COIN}|{_T
 _NOT_A_DATE = (r"(?!\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}(?!\d))(?!(?:19|20)\d\d[/.\-]\d{1,2}[/.\-]\d{1,2}(?!\d))"
                r"(?!(?:19|20)\d\d\s?[/\-]\s?(?:(?:19|20)\d\d|\d\d)(?!\d))")            # nor "2025/2026"
 # "N° CNSS du salarié : 1234", or the value on the next line. Not "compte eg1837...": letters that touch the digits belong to them. Not
-# "MF non reçu, RIB 1234": a comma ends the label, unless the number comes right after it.
-_GAP = r"(?:[^\d\n,;،]{0,24}?[,;،]?[^\dA-Za-z_\n]|[ \t:]*\r?\n(?:[^\d\n]{0,5}?[^\dA-Za-z\n])??)??"
+# "MF non reçu, RIB 1234": there another label begins after the comma.
+_GAP = r"(?:(?:[^\d\n,;،]|[,;،](?!\s*(?:[A-Z]{2}|رقم|(?:ال)?(?:حساب|بطاقة|هاتف|جواز)))){0,24}?[^\dA-Za-z_\n]|[ \t:]*\r?\n(?:[^\d\n]{0,5}?[^\dA-Za-z\n])??)??"
 _END = r"(?![^\W_])(?![.,]\d)" + _CURRENCY                                             # an amount is not a number of this kind
 _ALONE = rf"(?![^\W_])(?:(?={_AMOUNT})|(?![ .,/\-]?\d))" + _CURRENCY                   # short numbers: nor a part of a longer one
 
@@ -77,7 +77,7 @@ _TAX = _label(
 _COMPANY = _label(
     r"sir(?:en|et)|S21\.G00\.06\.001|r\.?c\.?s\.?|registre\s+d[eu]\s+commerce|identifiant\s+(?:unique|statistique)|article\s+d.imposition|art\.?\s+imp(?:osition|\.)?|"
     r"commercial\s+regist(?:er|ry|ration)|(?:trade|business|commercial)\s+licen[cs]e|company\s+(?:number|no\.?|registration)|registration\s+(?:number|no\.?)|sijil+\s+(?:el\s+)?t[iou]jari",
-    r"R\.?C\.?|RNE|I\.?C\.?E\.?|A\.I\.?|CR(?=\s*(?:n[°o]|no\.?|number|:))",
+    r"R\.?C\.?|RNE|I\.?C\.?E\.?|A\.I\.?|CR(?=\s*(?:n[°o]|no\.?|number|[:=]))",
     "ال?سجل ال?تجاري|ال?سجل الوطني للمؤسسات|الرقم (?:الموحد|الاحصائي)|رقم التعريف الاحصائي|رقم ال?(?:منشاة|رخصة|شركة)|ال?رخصة ال?تجارية|"
     "التعريف الموحد للمقاولة|ال?مادة ال?ضريبية")
 _STAFF = _label(

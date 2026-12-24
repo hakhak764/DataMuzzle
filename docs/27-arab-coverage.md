@@ -14,7 +14,7 @@ Values hidden completely in the frozen test part, with the false alarms on harml
 | change | Arab countries, detector | with table reading | payroll texts, detector | with table reading | false alarms (detector) |
 |---|---|---|---|---|---|
 | start (`b3349d9`) | 33.1% | 46.4% | 31.7% | 43.1% | 94/488 and 25/136 |
-| company, tax, social security, employee and account numbers ([docs/28](28-office-numbers.md)) | 37.6% | 52.5% | 39.4% | 52.9% | 94/488 and 25/136 |
+| company, tax, social security, employee and account numbers ([docs/28](28-office-numbers.md)) | 37.6% | 52.5% | 39.4% | 52.8% | 94/488 and 25/136 |
 
 ## The detector alone (gateway)
 
