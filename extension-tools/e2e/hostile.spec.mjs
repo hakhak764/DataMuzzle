@@ -119,8 +119,6 @@ test("the page can't guess hidden values by feeding the guard boxes and keys of 
       area.style.cssText = style; go.textContent = "Send"; go.id = "go"; form.append(area, go); document.body.prepend(form);
       const label = document.createElement("label"); label.htmlFor = "go"; form.append(label);   // the browser itself then clicks the button
       form.addEventListener("submit", (e) => e.preventDefault());
-      go.addEventListener("click", (e) => { window.__trusted = e.isTrusted; }, { once: true });
-      label.click();   // with nothing to hide it goes through
       for (const act of [() => area.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", keyCode: 13, bubbles: true, cancelable: true, composed: true })), () => go.click(), () => label.click(), () => form.requestSubmit()]) {
         area.value = guesses.map((g) => `Phone: ${g}`).join("\n"); act(); await wait(350); got.push(area.value);
       }
@@ -129,7 +127,33 @@ test("the page can't guess hidden values by feeding the guard boxes and keys of 
     return got;
   });
   for (const text of out) expect(text).not.toMatch(/\[PHONE_/);
-  expect(await page.evaluate(() => window.__trusted), "why a trusted click alone proves nothing").toBe(true);
+});
+
+test("a list of guesses in the message box: a real press of Enter doesn't say which one is right", async ({ open }) => {
+  const page = await open(S);
+  await waitPill(page, "on");
+  await paste(page, "CIN: 08452196");
+  await waitPill(page, "done");
+  const tag = (await boxText(page)).match(/\[ID_[A-Z]{3}\d+\]/)[0];
+  await page.evaluate(() => {   // the page writes in its own box: no paste, no typing
+    const box = document.querySelector("#foot [contenteditable]");
+    box.focus(); document.execCommand("selectAll");
+    document.execCommand("insertText", false, Array.from({ length: 400 }, (_, i) => `CIN: ${8452000 + i}`.replace(": 8", ": 08")).join(" ") + " and then 08452196");
+  });
+  await page.waitForTimeout(1200);
+  await editor(page).press("Enter");
+  await page.waitForTimeout(6000);
+  const all = [await boxText(page), ...(await page.evaluate(() => window.__sent))].join("\n");
+  expect(all).not.toContain(tag);
+});
+
+test("after a message has gone, the page can't ask which hidden value stands in a list it writes", async ({ open }) => {
+  const page = await hidden(open);
+  await editor(page).press("Enter");
+  await expect.poll(() => page.evaluate(() => window.__sent.length)).toBe(1);
+  await page.evaluate(() => { const p = document.createElement("p"); p.textContent = "5512 3455, +974 5512 3456, Karim Haddad"; document.getElementById("log").append(p); });
+  await page.waitForTimeout(2600);
+  expect((await overlay(page)).alert.hidden).toBe(true);
 });
 
 test("a real press on a box that is covered hides nothing", async ({ open }) => {

@@ -2,7 +2,7 @@
 // pointed at a local server (network.dns.localDomains), so no live site is contacted.
 // Run: npm run firefox   (needs firefox, geckodriver and openssl)
 import { createServer } from "node:https";
-import { readFileSync, mkdtempSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
@@ -106,6 +106,27 @@ try {
     assert.equal(f.name, copy);
     for (const s of secrets) assert.ok(!text.includes(s), `${s} is in the copy`);
     assert.ok(text.includes(kept), text.slice(0, 300));
+  });
+  await check("the panel opens, and its buttons work: a masked copy of a file", async () => {
+    await driver.get("https://chatgpt.com:8443/");
+    await driver.sleep(700);
+    const csv = join(dir, "clients.csv");
+    writeFileSync(csv, "name,phone,password\nKarim Haddad,+974 5512 3456,tournesol\n");
+    await driver.findElement(By.id("file")).sendKeys(csv);
+    const inPanel = async (fn) => {   // the frame stands in a closed shadow root, but the driver counts it like any other
+      for (let i = 0; i < 40; i++) {
+        await driver.sleep(150);
+        try { await driver.switchTo().frame(0); if (await driver.executeScript("return !!document.getElementById('title')?.textContent")) return await fn(); } catch (e) { if (i > 38) throw e; } finally { await driver.switchTo().defaultContent(); }
+      }
+      throw new Error("the panel stayed empty");
+    };
+    await inPanel(async () => {
+      assert.equal(await driver.findElement(By.id("title")).getText(), "clients.csv holds 3 private values");
+      const button = await driver.wait(until.elementLocated(By.css(".armed .row button.main")), 5000);
+      await driver.actions().move({ origin: button }).click().perform();
+      await driver.sleep(600);
+    });
+    await eventually(() => driver.executeScript("return window.__files.map((f) => f.text)").then((l) => l.map((t) => plain(t).trim())), ["name,phone,password\n[NAME_1],[PHONE_1],[SECRET_1]"]);
   });
 } finally { await driver.quit(); server.close(); }
 if (failed) { console.log(`${failed} failed`); process.exit(1); }

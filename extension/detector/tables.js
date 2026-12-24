@@ -279,6 +279,7 @@ function _pair(text, row, delimiter, header, message) {
 const NOTHING = [null, 0];
 // message: people paste code too, and its indentation or its aligned columns are no table
 const CODE_LINE = /[;{(\[]\s*$|^\s*[)}\]]|^\s*(?:\/\/|\/\*|\*[ \/]|#\s*include|(?:func|type|var|const|return|if|for|def|class|import|package|case|from|export|public|private)\b)|\s(?::=|=>|==|->|&&|\|\||=)\s|\w\((?:\)|[^)\n]*[.,*&"'=\[(:])|\s(?:[*&]|\[\d*\])\w[\w.]*(?:\s|$)/;
+const LABELLED = /\p{L}\s*[:：]\s*[\p{L}\p{N}]/u;   // message: "Nom : Karim Haddad      CIN : 08452196" holds the values, not the titles of what stands below
 const TYPED = /^(?:['`]|[*&\[\]]+\w|(?:u?int\d+|u?int|float\d*|double|byte|rune|error|struct)\b)/;
 const CODE_TITLE = /\w\.[A-Za-z]{2}|[=;{}<>&@$]|\w\((?:\)|[^)]*[.,*&"'=\[(])/;
 function _isCode(text, rows, n, delimiter) {
@@ -292,7 +293,7 @@ function _titles(text, rows, n, delimiter, underTitles, ruled, first, message) {
   if ((spaced && search(R._CALL, line)) || (delimiter === "\t" && "\t ".includes(line[0]) && search(R.TAB_CODE, line))) return NOTHING;
   const raw = row.cells.map(([a, b]) => text.slice(a, Math.min(b, a + 300))), titles = raw.map((t) => trim(_bare(t))), plain = titles.map(_plain);
   let kinds = plain.map((p, i) => _kind(p) || _kind(_plain(raw[i])));
-  if (!kinds.some(Boolean) || (message && _isCode(text, rows, n, delimiter))) return NOTHING;
+  if (!kinds.some(Boolean) || (message && (_isCode(text, rows, n, delimiter) || raw.some((c) => LABELLED.test(c))))) return NOTHING;
   const below = rows.slice(n + 1, n + 21).filter((r) => r.cells.some(([a, b]) => a < b) && !(delimiter === "|" && isSeparator(text, r)));
   if (!below.length) return NOTHING;
   if (plain.includes("pass") && plain.some((p) => full(R.TEST_RESULT, p))) {   // test results

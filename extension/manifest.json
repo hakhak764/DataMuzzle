@@ -64,6 +64,7 @@
         "core/settings.js",
         "core/vault.js",
         "core/named.js",
+        "core/people.js",
         "core/reading.js",
         "core/plan.js",
         "core/titles.js",

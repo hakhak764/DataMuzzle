@@ -5,7 +5,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const EXT = join(dirname(fileURLToPath(import.meta.url)), "../../extension");
-for (const f of ["detector/runtime.js", "detector/detector.js", "detector/table-rules.js", "detector/tables.js", "core/placeholder.js", "core/vault.js", "core/named.js", "core/reading.js", "core/plan.js", "core/titles.js", "core/document.js"]) await import(join(EXT, f));
+for (const f of ["detector/runtime.js", "detector/detector.js", "detector/table-rules.js", "detector/tables.js", "core/placeholder.js", "core/vault.js", "core/named.js", "core/people.js", "core/reading.js", "core/plan.js", "core/titles.js", "core/document.js"]) await import(join(EXT, f));
 const { Vault, document: { scan, fits } } = globalThis.DataMuzzle;
 
 /** "a|b\nc|" -> a document of one table. "\\n" in a cell is a line end. Bare numbers are number cells, as Excel stores them. */

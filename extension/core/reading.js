@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Everything private in a text. The detector reads a text as it stands; pasted text also holds values it can't see that way:
 //   - beside its name: "Password: tournesol", DB_PASS=..., <pin>4821</pin>     (core/named.js)
+//   - a person the detector doesn't know: Sophie MARTIN, "la paie de MARTIN"   (core/people.js)
 //   - under the title of a column, in a table                                  (detector/tables.js)
 //   - spelled another way: ada%40mail.tn in a link, \u0646 in JSON, &#1606; in HTML  (unfold)
 //   - named by the link itself: ?cin=08452196, wa.me/21698452117               (inLinks)
@@ -18,10 +19,11 @@ function unlabelled(e) {
   const m = VALUE[e.type]?.exec(e.value);
   return m && m.index && e.value.length - m.index >= 6 && LABEL.test(e.value.slice(0, m.index)) ? { ...e, start: e.start + m.index, value: e.value.slice(m.index) } : e;
 }
-/** Two lines, or two cells of a row, are two values, and the tab between them has to stay. */
+/** Two lines, or two cells of a row, are two values, and the tab between them has to stay. "14 220,50" above "411000" is no phone number: each part of a number has to be one by itself. */
 function apart(e) {
   if (MULTILINE.has(e.type) || !/[\t\r\n|]/.test(e.value)) return [e];
-  return [...e.value.matchAll(/[^\s|](?:[^\t\r\n|]*[^\s|])/g)].map((m) => ({ ...e, start: e.start + m.index, end: e.start + m.index + m[0].length, value: m[0] }));
+  const parts = [...e.value.matchAll(/[^\s|](?:[^\t\r\n|]*[^\s|])/g)].map((m) => ({ ...e, start: e.start + m.index, end: e.start + m.index + m[0].length, value: m[0] }));
+  return parts.length < 2 || e.type === "PER" || e.type === "LOC" ? parts : parts.filter((p) => DM.detect(p.value).some((x) => x.type !== "PER" && x.type !== "LOC"));
 }
 
 // ---------------------------------------------------------------- other spellings
@@ -199,6 +201,7 @@ const PIN = /(?<![\p{L}\p{N}])(?:pin|code pin|pin code|passcode|otp|code (?:secr
 const MAIL = /(?<![\p{L}\p{N}._%+\-:/@])[\p{L}\p{N}._%+\-]{1,64}@(?:[\p{L}\p{N}\-]{1,63}\.){1,8}\p{L}{2,24}(?![\p{L}\p{N}]|:\S)/gu;   // not git@host:path
 function seen(text, terms) {
   const { found, code } = DM.named.named(text);
+  found.push(...DM.people.people(text));
   for (const e of DM.detect(text, terms)) {
     if (e.end <= e.start || (e.type === "SECRET" && code.has(e.start) && !DM.detect(e.value).some((x) => x.type === "SECRET"))) continue;   // sk_live_... is a key whatever stands before it
     for (const part of apart(unlabelled({ type: e.type, start: e.start, end: e.end, value: e.value }))) if (!isName(text, part)) found.push(part);
@@ -209,7 +212,7 @@ function seen(text, terms) {
 function isName(text, e) {
   if (e.type !== "PER") return false;
   const label = (v) => !!(DM.named.kindOf(v) ?? DM.titleKind(v)) || /^(?:N[ée]e?|T[ée]l)$/.test(v);
-  if (/^\p{L}+$/u.test(e.value) && label(e.value)) return true;
+  if (/^\p{L}+$/u.test(e.value) && (label(e.value) || /^(?:Mr|Mrs|Ms|Miss|Mme|Mlle|Dr|Prof|Monsieur|Madame|Mademoiselle|السيد|السيدة|الدكتور|الدكتورة|الأستاذ|الأستاذة)$/i.test(e.value))) return true;
   const rest = /^([^\n:：]{0,30})[:：]/.exec(text.slice(e.end, e.end + 32));
   return !!rest && !/[\p{L}\p{N}][^\n]*$/u.test(text.slice(text.lastIndexOf("\n", e.start - 1) + 1, e.start)) && label(e.value + rest[1]);
 }

@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 EXT = ROOT / "extension"
 VERSION = "0.1.0"
-CONTENT = ["detector/runtime.js", "detector/detector.js", "detector/table-rules.js", "detector/tables.js", "core/placeholder.js", "core/strings.js", "core/settings.js", "core/vault.js", "core/named.js", "core/reading.js", "core/plan.js", "core/titles.js", "core/document.js",
+CONTENT = ["detector/runtime.js", "detector/detector.js", "detector/table-rules.js", "detector/tables.js", "core/placeholder.js", "core/strings.js", "core/settings.js", "core/vault.js", "core/named.js", "core/people.js", "core/reading.js", "core/plan.js", "core/titles.js", "core/document.js",
            "content/sites.js", "ui/fox.js", "content/editor.js", "content/pill.js", "content/replies.js", "content/documents.js", "content/files.js", "content/main.js"]
 DESCRIPTION = {
     "en": "Hides names, phones, IDs, bank details and keys before your message reaches ChatGPT, Claude, Gemini and more. All on your device.",

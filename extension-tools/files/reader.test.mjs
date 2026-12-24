@@ -14,7 +14,7 @@ globalThis.DOMParser = class { parseFromString(s, t) { return new DOMParser({ on
 const lib = await import(join(EXT, "vendor/pdfjs/pdf.min.mjs"));
 lib.GlobalWorkerOptions.workerSrc = join(EXT, "vendor/pdfjs/pdf.worker.min.mjs");
 globalThis.DataMuzzle = { pdfjs: lib };
-for (const f of ["detector/runtime.js", "detector/detector.js", "detector/table-rules.js", "detector/tables.js", "core/placeholder.js", "core/strings.js", "core/vault.js", "core/named.js", "core/reading.js", "core/plan.js", "core/titles.js", "core/document.js",
+for (const f of ["detector/runtime.js", "detector/detector.js", "detector/table-rules.js", "detector/tables.js", "core/placeholder.js", "core/strings.js", "core/vault.js", "core/named.js", "core/people.js", "core/reading.js", "core/plan.js", "core/titles.js", "core/document.js",
   "reader/zip.js", "reader/sheet.js", "reader/word.js", "reader/pdf.js", "reader/reader.js", "content/documents.js", "content/files.js"]) await import(join(EXT, f));
 const { Vault, document: { scan }, reader: { read, write }, office: { pack, Zip }, sheet, strings, documents: { looksLikeOne, isDocument } } = globalThis.DataMuzzle;
 
