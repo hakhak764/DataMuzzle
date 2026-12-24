@@ -79,11 +79,11 @@ _YEAR = r"(?:1[34]|19|20)\d\d"   # Hijri years too
 _ERA = r"(?:\s?(?:هـ|هجري|[هم](?!\w)))?"
 _BIRTH_DATE = (rf"(?:\d{{1,2}}(?:er|st|nd|rd|th)?\s{{1,3}}(?:من\s)?{_MONTH}\s{{0,2}},?\s{{0,2}}(?:(?:سنة|عام)\s)?{_YEAR}|{_MONTH}\s{{1,3}}\d{{1,2}}(?:st|nd|rd|th)?,?\s{{1,3}}{_YEAR}|"
                rf"\d{{1,2}}\s?[/.\-]\s?\d{{1,2}}\s?[/.\-]\s?(?:{_YEAR}|\d\d)|{_YEAR}[/.\-]\d{{1,2}}[/.\-]\d{{1,2}}|\d\d\s\d\d\s{_YEAR})(?!\d){_ERA}")
-_BORN = (r"(?:(?<![^\W_])(?i:(?:né|nee)(?:e?s?|\(e\)|[·./]e)(?=[\s:(|;,*])|ne(?:\(e\))?(?=\s+(?:le|en)\s+\d|\s?:)|(?<!prime )(?<!prime de )(?<!allocation )(?<!cong[ée] )(?<!cong[ée] de )(?<!extrait de )(?<!extraits de )(?<!acte de )(?:date(?:de)?)?nais(?:s(?:ances?)?)?\.?|d\.?d\.?n\.?|dn(?=\s?:)|date[\s_]?of[\s_]?birth|birth(?:[\s_]?da(?:te|y))?(?!\scertif)|anniversaire|mawlouda?|d\.?o\.?b\.?|born)(?![^\W_])|"
+_BORN = (r"(?:(?<![^\W_])(?i:(?:né|nee)(?:e?s?|\(e\)|[·./]e)(?=[\s:(|;,*])|ne(?:\(e\))?(?=\s+(?:le|en)\s+\d|\s?:)|(?<!prime )(?<!prime de )(?<!allocation )(?<!cong[ée] )(?<!cong[ée] de )(?<!extrait de )(?<!extraits de )(?<!acte de )(?:date(?:de)?)?nais(?:s(?:ances?)?)?\.?|d\.?d\.?n\.?|dn(?=\s?:)|date[\s_]?of[\s_]?birth|birth(?:[\s_]?da(?:te|y))?(?!\scertif)|anniv(?:ersaire|\.)?|mawlouda?|d\.?o\.?b\.?|born)(?![^\W_])|"
          r"(?<!مضمون )(?<!شهادة )(?<!مضمون ال)(?<!شهادة ال)(?:(?:ال)?(?:ميلاد|ولادة|تولد|ازدياد)|(?<!ال)(?:ميلاد|ولادت|ازدياد)(?:ي|ك|ه|ها|نا))(?!\w)|ت\.\s?م\.?|(?:ال)?(?:مولود|مزداد)ة?(?!\w)|مواليد|(?<!\w)ولدت?(?!\w)|خلقان|خلقت|زايدة?)")
 # what else has a date in the same line: "né à Tunis, embauché le 01/02/2020"
-_LATER = (r"(?!(?i:embauch|recrut|(?<![^\W_])(?:entr[ée]e|d[ée]livr|expir|issued|hired|joined|sign[ée]|contrat(?:\s\w+)?\s(?:du|le)|depuis|jusqu|factur|invoice|police|d[ée]pos|avant\s+le|before|pay[ée]|re[çc]u|received|livr(?:[ée]|aison)e?s?(?![^\W_])))|"
-          r"توظيف|انتداب|تعيين|صدر|إصدار|انتهاء|عقد|فاتورة|قبل|اجتماع|موعد|دفع|تسليم)")
+_LATER = (r"(?!(?i:(?:embauch|recrut)(?!ée?\s?:)|(?<![^\W_])(?:entr[ée]e|d[ée]livr|expir|issued|hired|joined|sign[ée]|contrat(?:\s\w+)?\s(?:du|le)|depuis|jusqu|factur|invoice|police|d[ée]pos|avant\s+le|before|pay[ée]|re[çc]u|received|livr(?:[ée]|aison)e?s?(?![^\W_])))|"
+          r"توظيف|انتداب|تعيين|صدر|إصدار|انتهاء|عقد|فاتورة|قبل(?!\w)|اجتماع|موعد|دفع|تسليم)")
 
 _DISTRICT = r"(?<!\d)(?:\d{1,2}(?:er?|[èe]me)(?![^\W_])|(?<=\()\d{2,5}(?=\)))"   # "née à Paris 12e", "née à Lyon (69)"
 
@@ -93,12 +93,14 @@ def _any(_value: str) -> bool:
 
 
 WITH_CODE = [
-    ("PHONE", re.compile(rf"(?<![\w+])(?P<v>(?:{_WITH_CODE})(?:\s?/\s?\d{{2,3}}(?![\d.,:/ \-]))?)"), _any),
+    ("PHONE", re.compile(rf"(?<![\w+])(?P<v>(?:{_WITH_CODE})(?:\s?/\s?\d{{1,3}}(?![\d.,:/ \-]))?)"), _any),
     ("DOB", re.compile(rf"{_BORN}(?=[^\d\n]{{0,60}}(?:\n[^\d\n]{{0,15}})?\d)(?:{_LATER}(?:[^\d\n]|{_DISTRICT})){{0,45}}?(?:\n[^\d\n]{{0,3}}?)?(?<![\d.,/\-])(?P<v>{_BIRTH_DATE})"), _any),
     ("DOB", re.compile(rf"(?:(?<![^\W_])(?i:(?<!entreprise )(?<!société )n[ée]e?\s(?:en|in)|born\s(?:in|on)|ann[ée]e\s+de\s+naissance)|مواليد|مولودة?|ولدت?|زايدة?)\s?[:=]?\s?(?:(?:في|سنة|عام)\s){{0,2}}(?P<v>{_YEAR})(?![\d/.\-]){_ERA}"), _any),
 ]
 _AFTER = rf"(?:(?!{_SUM})[ .\-]{{0,2}}\d)"
-_BARE = rf"{_DATE}{_ROUND}(?!\d \d{{3}} \d{{3}}(?!\d))(?P<v>\(\d{{2,4}}\){_AFTER}{{5,9}}|\d{_AFTER}{{6,10}})(?![\d%]|[.,]\d){MONEY}"
+# the columns of a budget: "Téléphone 1 450 1 480", "1200 1350 1400", "31231 49710", "67.029 25.375"
+_AMOUNTS = r"(?![1-9]\d{0,2} \d{3} \d{1,3} \d{3}(?!\d))(?!\d{3} \d \d{3}(?!\d))(?!\d{4} \d{4} \d{4}(?!\d))(?![1-9]\d{3,4} [1-9]\d{4}(?!\d))(?![1-9]\d{4} [1-9]\d{3}(?!\d))(?!\d{1,3}\.\d{2,3} \d)"
+_BARE = rf"{_DATE}{_ROUND}{_AMOUNTS}(?!\d \d{{3}} \d{{3}}(?!\d))(?P<v>\(\d{{2,4}}\){_AFTER}{{5,9}}|\d{_AFTER}{{6,10}})(?![\d%]|[.,]\d){MONEY}"
 # the next number of a list: "Tél : 98123456/20345678". What is found already reads \ue000.
 _NEXT = ("PHONE", re.compile(rf"{_PHONE_WORD}{_BETWEEN}(?:\ue000+\s?(?:[/,;\-]|et|ou|or|and|و|أو)\s?){{1,3}}{_BARE}"), _any)
 AFTER_A_WORD = [

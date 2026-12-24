@@ -59,7 +59,7 @@ PATTERNS = [  # order = priority when spans overlap
     ("PHONE", re.compile(r"(?<![\d+])(?:966|971)5\d{8}(?!\d)")),                              # Gulf mobile written without "+": 966551234567
     ("PHONE", re.compile(r"(?<![\d+])(?:\+?1[\s.\-])?(?:\(\d{3}\)\s?|\d{3}[\s.\-])\d{3}[\s.\-]\d{4}(?!\d)")),   # US/CA: (415) 555-2671, 415-555-2671
     ("NATID", re.compile(r"(?<!\d)[12]\d{9}(?!\d)")),                     # Saudi national ID / iqama (10)
-    ("PHONE", re.compile(r"(?<!\d)(?<!0x)(?<!(?:19|20)\d\d-)(?!\d\d[ .]\d{3}[ .]\d{3},\d{1,3}(?!\d| \d{3}))(?!(?<=\d[/.\-])(?:19|20)\d\d)(?!(?:19|20)\d\d-\d{4}(?!\d))(?!\d\d[-/.]\d\d[-/.](?:19|20)\d\d(?!\d))(?!(?:19|20)\d\d[-/.]\d\d[-/.]\d\d)(?!(?:19|20)\d\d\s?/\s?\d{3,4}(?!\d))[2-9](?:" + _SEP + r"\d){7}(?!\d)" + MONEY)),  # Tunisia 8-digit (also spaced out)
+    ("PHONE", re.compile(r"(?<!\d)(?<!0x)(?<!(?:19|20)\d\d-)(?!\d\d[ .]\d{3}[ .]\d{3},\d{1,3}(?!\d| \d{3}))(?!(?<=\d[/.\-])(?:19|20)\d\d(?!\d))(?!(?:19|20)\d\d-\d{4}(?!\d))(?!\d\d[-/.]\d\d[-/.](?:19|20)\d\d(?!\d))(?!(?:19|20)\d\d[-/.]\d\d[-/.]\d\d)(?!(?:19|20)\d\d\s?/\s?\d{3,4}(?!\d))[2-9](?:" + _SEP + r"\d){7}(?!\d)" + MONEY)),  # Tunisia 8-digit (also spaced out)
     ("NATID", re.compile(r"(?<!\d)[01]\d{7}(?!\d)")),                     # Tunisia CIN (8)
     ("PHONE", re.compile(r"(?<!\d)\(\d{2}\)\s?9?\d{4}-?\d{4}(?!\d)")),             # Brazil local: (11) 91234-5678
     *[(etype, rx) for etype, rx, _ in AFTER_A_WORD],   # "Tél. : 3215230"

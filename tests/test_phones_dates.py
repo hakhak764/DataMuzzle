@@ -184,6 +184,26 @@ def test_every_country_however_it_is_written(country):
     ("Né à Lyon 3e (69003) le 28/11/1990", "Né à Lyon 3e (69003) le [DOB_1]"),
     ("Date et lieu de naissance : Paris 1er arrondissement, 23/04/1988", "Date et lieu de naissance : Paris 1er arrondissement, [DOB_1]"),
     ("Naissances : Adam 23/04/2018", "Naissances : Adam [DOB_1]"),
+    # the fourth independent review
+    ("Contact : 98412377/20345678", "Contact : [PHONE_1]/[PHONE_2]"),
+    ("98412377.20345678", "[PHONE_1].[PHONE_2]"),
+    ("98412377-20345678", "[PHONE_1]-[PHONE_2]"),
+    ("Tel 98412377.20345678", "Tel [PHONE_1].[PHONE_2]"),
+    ("رقمي 98412377/20345678", "رقمي [PHONE_1]/[PHONE_2]"),
+    ("Téléphone 1 450 1 480", "Téléphone 1 450 1 480"),
+    ("هاتف وإنترنت 1200 1350 1400", "هاتف وإنترنت 1200 1350 1400"),
+    ("Téléphone 67.029 25.375", "Téléphone 67.029 25.375"),
+    ("Téléphone 450 1 480", "Téléphone 450 1 480"),
+    ("Tél 966 501 234 567", "Tél [PHONE_1]"),
+    ("Tél 212 661 234 567", "Tél [PHONE_1]"),
+    ("Tél 0522 12 34 56", "Tél [PHONE_1]"),
+    ("anniv 25/03/1990", "anniv [DOB_1]"),
+    ("anniv. : 25/03/1990", "anniv. : [DOB_1]"),
+    ("Date de naissance du nouvel embauché : 25/03/1990", "Date de naissance du nouvel embauché : [DOB_1]"),
+    ("+961 1 345 678/9", "[PHONE_1]"),
+    ("Le 25/03/2012 98123456", "Le 25/03/2012 [PHONE_1]"),
+    ("Le 25/03/2012 1234", "Le 25/03/2012 1234"),
+    ("Téléphone 31231 49710", "Téléphone 31231 49710"),
 ])
 def test_other_forms(text, masked):
     assert redact(text)[0].replace("à [PER_1]", "à Tanger").replace("à [LOC_1]", "à Tanger") == masked.replace("à [LOC_1]", "à Tanger")
