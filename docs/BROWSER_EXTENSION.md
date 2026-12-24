@@ -100,12 +100,12 @@ Known limits:
 - **The clipboard.** A site you once allowed to read your clipboard can read an answer you copy from the panel.
 - **A site that attacks its own users** can put guesses into its message box, or on your clipboard, and learn, when you press Enter,
   click its Send button or paste, whether one of them equals a value you hid: 600 words and 300 values of each kind at first, then
-  one a second. While you type, it can learn the same about your private words, from what is underlined. It can do neither
-  without your key press or click. In Firefox it can also cover the panel, and so get a click on "Let the site see it" that was
+  one a second. For the private words in your settings there is no such limit, because they are hidden however long a text is: a
+  list of company names, and one press, tells such a site which of them you hide. It can do neither without your key press or click. In Firefox it can also cover the panel, and so get a click on "Let the site see it" that was
   meant for something else.
 - **Very long texts stand alone.** For the same reason, a text with more than 300 names, or 300 numbers of a kind, gets placeholders
-  that no other text shares: ask about a long list by its row rather than by a name. And after 600 new words, in one text or several
-  in a row, a value hidden earlier is no longer recognised without its label for a few minutes.
+  that no other text shares: ask about a long list by its row rather than by a name. In a text with more than 600 new words, or
+  after several that add up to it within a few minutes, a value hidden earlier is not recognised without its label.
 - **What doesn't pass the message box** is not checked: a question sent through the address bar or a search shortcut, a voice message.
 - **Links in an answer keep their placeholders.** A real value filled into a web address would go out with one click, so
   `https://…?q=[PHONE_KQT1]` stays as it is, with a note. Commands and code are another matter: `curl https://… -d [PHONE_KQT1]` is
@@ -140,7 +140,7 @@ What it defends: real values must not reach the site unless you choose it, even 
 |---|---|
 | The site's scripts read a value shown on screen | Real values are drawn only in a page of the extension, in a frame. A closed shadow root is not enough: page scripts can search inside one with `window.find` or read it with "select all" |
 | The site covers or moves the panel to trick you into clicking "Let the site see it" | The panel sits in the browser's top layer, and goes back above anything the page opens there. Its buttons work only once it has been in plain view, unmoved, for a third of a second, and after each click the browser is asked again whether anything covers it (IntersectionObserver v2). Clicks made by scripts are ignored. Firefox has no such check: there only the top layer protects, and a page can get above it |
-| The site tests guesses against your hidden values or private words | Hiding starts only from a real key press or click, in a box that is on screen. The detector never reads what is behind a placeholder, only the text around it. Everything that is compared with hidden values, in a box, a paste or a file, is counted, and what is spent comes back at one word or value a second. How the guard reacts to the page's own events, and what it underlines or counts, never depends on hidden values, and on private words only right after your own key press |
+| The site tests guesses against your hidden values or private words | Hiding starts only from a real key press or click, in a box that is on screen. The detector never reads what is behind a placeholder, only the text around it. Everything that is compared with hidden values, in a box, a paste or a file, is counted, across reloads too, and what is spent comes back at one word or value a second (private words are not counted, see the limits). How the guard reacts to the page's own events, and what it underlines or counts, never depends on hidden values, and on private words only right after your own key press |
 | The site takes a file while you are still choosing | The file is taken out of the upload field at once and given back only after your choice. Upload fields an ordinary site never put on the page are covered too; a site that wants to can get round it |
 | The site rewrites its page to get ahead of the guard | The guard comes back, and a red alert says you are not protected there |
 | The site opens the panel's page in a frame or tab of its own | Each frame the extension opens carries a one-time ticket. A frame without one is told nothing |

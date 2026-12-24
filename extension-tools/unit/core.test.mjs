@@ -532,10 +532,10 @@ test("only so many words are compared with what was hidden, however they are par
   const meter = new Meter(() => now), ask = (n) => found(`${Array.from({ length: 200 }, (_, i) => code(i + n)).join(" ")} Kestrel19`, meter);
   assert.deepEqual([1, 2, 3].map(ask), [1, 1, 0], "one press after another");
   now = 300_000; assert.equal(ask(4), 1, "later there is room again");
-  const mine = new Meter(() => 0), text = `${"Please look at this contract and tell me what it means. ".repeat(40)}\nclient Kestrel19`, masked = apply(text, plan(text, v, new Set(), {}, true, mine).edits);
+  const mine = new Meter(() => 0), text = `${Array.from({ length: 40 }, (_, i) => `${i}. Please look at this contract and tell me what it means.`).join("\n")}\nclient Kestrel19`, masked = apply(text, plan(text, v, new Set(), {}, true, mine).edits);
   assert.ok(!masked.includes("Kestrel19"));
   assert.equal(found(`${masked}\nand what about Kestrel19 then?`, mine), 2, "a paste is not counted twice");
-  assert.equal(found(`${masked.replace("this contract and", "this long contract, then")}\nand Kestrel19 again?`, mine), 2, "nor when a word in it has changed");
+  assert.equal(found(`${masked.replace("20. Please look at this contract and", "20. Please look at this long contract, then")}\nand Kestrel19 again?`, mine), 2, "nor when a word in it has changed");
 });
 
 // ---- found by the sixth review: titles and labels that only one half of the rules knew
@@ -547,4 +547,32 @@ test("a title of a column is known by the same words as a label beside a value",
   check("Date et lieu de naissance : 14/02/1979 à Tunis. Né à Sousse le 05/12/1986.\nتاريخ ومكان الولادة: 03/09/1997 صحار", ["14/02/1979", "05/12/1986", "03/09/1997"]);
   check("Rappeler au 02 98 44 17 63 ou 04.13.55.12.34, matr. 338, employee no. 40318, titre de séjour n° 9903084512, véhicule GH-418-ZT", ["02 98", "04.13", "338", "40318", "9903084512", "GH-418"]);
   for (const s of ["Responsable\tService\nle siège\tAchats\nl'agence\tVentes", "30/11/26 641100 Salaires bruts 2 450,00\n30/11/26  421000  Personnel  1 911,36", "CNSS                9,18%      125,565\nIRPP                 230,410\nNET À PAYER 1 744,790", "CNSS : 125,565\nIRPP : 230,410", "Cher Client, le Service Social et le Crédit Mutuel"]) assert.equal(hide(s), s);
+});
+
+// ---- found by the security review of the sixth round: other ways around the limit
+test("a list of names around a tag doesn't say whose name is behind it", () => {
+  const v = new Vault("KQT"), names = Array.from({ length: 400 }, (_, i) => ["Mehdi", "Karim", "Sami", "Walid", "Nabil"][i % 5] + " " + ["Haddad", "Trabelsi", "Gharbi", "Mansouri"][i % 4] + "a".repeat(Math.floor(i / 20)));
+  v.tagFor("PER", names[7].split(" ")[0]);   // the first name of one of them
+  const list = `[NAME_KQT1] ${names[7].split(" ")[1]}\n${names.join("\n")}`, tags = apply(list, plan(list, v, new Set(), {}, true, new Meter(() => 0)).edits).split("\n");
+  assert.equal(tags.slice(1).filter((t) => t === tags[0]).length, 0, tags[0]);
+});
+test("a value that reaches over the end of a sentence is counted, and a line that was compared before counts again for a new value", () => {
+  const v = new Vault("KQT"), meter = new Meter(() => 0), go = (text) => plan(text, v, new Set(), {}, true, meter);
+  v.tagFor("SECRET", "x.Zorvath9");
+  assert.equal(go(Array.from({ length: 700 }, (_, i) => `K. Zorvath${i}`).join(" ")).items.filter((i) => i.type === "SECRET").length, 0);
+  assert.ok(meter.words("one two three")); meter.knows("one two three", 1);
+  assert.equal(meter.take("words", 598, 600), false); assert.ok(meter.words("one two three"));
+  meter.knows("four", 2); assert.ok(!meter.paid.has("one two three"));
+});
+test("what was spent before a reload stays spent", () => {
+  let kept = null;
+  const one = new Meter(() => 1000); one.onTake = (left) => { kept = left; };
+  assert.ok(one.take("ID", 250, 300));
+  const two = new Meter(() => 2000); assert.ok(two.take("ID", 20, 300)); two.merge(kept);
+  assert.ok(!two.take("ID", 40, 300)); assert.ok(two.take("ID", 30, 300));
+});
+test("a phone after a short date is hidden, the date and an account number are not; a name before a job is hidden", () => {
+  check("05/12/26 98 45 21 17 appel manqué\n06-12-26 22 145 789", ["98 45", "22 145 789"], ["05/12/26", "06-12-26"]);
+  assert.equal(hide("30/11/26 641100 Salaires bruts"), "30/11/26 641100 Salaires bruts");
+  check("Mme Roussel Responsable Paie\nM. Fournier Directeur", ["Roussel", "Fournier"], ["Mme"]);
 });

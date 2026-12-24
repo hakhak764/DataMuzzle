@@ -17,16 +17,16 @@ class Vault {
   }
 
   /** The placeholder for this value: the one it already has, or a new one. fresh: a map of its own to go by, for a text that mustn't show which values are known; no later text gets a tag from it. */
-  tagFor(type, value, fresh = null) {
+  tagFor(type, value, fresh = null, written = value) {
     const name = KIND[type]?.[0] ?? "PRIVATE";
     const key = `${name}\n${value}`;
-    let tag = (fresh ?? this.byValue).get(key);
+    let tag = fresh ? fresh.get(`${name}\n${written}`) : this.byValue.get(key);
     if (!tag) {
       let n = this.counters.get(name) ?? 0;
       do tag = `[${name}_${this.code}${++n}]`; while (this.byTag.has(tag));   // the same random code can come up again after a reload
       this.counters.set(name, n);
       this.put(tag, value, type, !!fresh);
-      fresh?.set(key, tag);
+      fresh?.set(`${name}\n${written}`, tag);
       this.onAdd?.(tag, value, type, !!fresh);
     }
     return tag;
