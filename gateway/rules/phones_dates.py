@@ -76,11 +76,12 @@ _MONTH = (r"(?:(?i:janv(?:ier)?|f[ée]v(?:rier)?|mars|avr(?:il)?|mai|juin|juil(?
           r"أغسطس|اغسطس|غشت|كانون\s+(?:ال)?(?:ثاني|أول|اول)|شباط|آذار|اذار|نيسان|أيار|ايار|حزيران|تموز|آب|أيلول|ايلول|تشرين\s+(?:ال)?(?:ثاني|أول|اول)|"
           r"محرم|صفر|ربيع\s+(?:ال)?(?:ثاني|أول|اول|آخر|اخر)|جماد[ىي]\s+(?:ال)?(?:أولى|اولى|ثانية|آخرة|اخرة)|رجب|شعبان|رمضان|شوال|ذو\s+(?:القعدة|الحجة)|ذي\s+(?:القعدة|الحجة))")
 _YEAR = r"(?:1[34]|19|20)\d\d"   # Hijri years too
+_DAY = r"(?:0?[1-9]|[12]\d|3[01])"   # or a month: 04/23/1988
 _ERA = r"(?:\s?(?:هـ|هجري|[هم](?!\w)))?"
 _BIRTH_DATE = (rf"(?:\d{{1,2}}(?:er|st|nd|rd|th)?\s{{1,3}}(?:من\s)?{_MONTH}\s{{0,2}},?\s{{0,2}}(?:(?:سنة|عام)\s)?{_YEAR}|{_MONTH}\s{{1,3}}\d{{1,2}}(?:st|nd|rd|th)?,?\s{{1,3}}{_YEAR}|"
-               rf"\d{{1,2}}\s?[/.\-]\s?\d{{1,2}}\s?[/.\-]\s?(?:{_YEAR}|\d\d)|{_YEAR}[/.\-]\d{{1,2}}[/.\-]\d{{1,2}}|\d\d\s\d\d\s{_YEAR})(?!\d){_ERA}")
-_BORN = (r"(?:(?<![^\W_])(?i:(?:né|nee)(?:e?s?|\(e\)|[·./]e)(?=[\s:(|;,*])|ne(?:\(e\))?(?=\s+(?:le|en)\s+\d|\s?:)|(?<!prime )(?<!prime de )(?<!allocation )(?<!cong[ée] )(?<!cong[ée] de )(?<!extrait de )(?<!extraits de )(?<!acte de )(?:date(?:de)?)?nais(?:s(?:ances?)?)?\.?|d\.?d\.?n\.?|dn(?=\s?:)|date[\s_]?of[\s_]?birth|birth(?:[\s_]?da(?:te|y))?(?!\scertif)|anniv(?:ersaire|\.)?|mawlouda?|d\.?o\.?b\.?|born)(?![^\W_])|"
-         r"(?<!مضمون )(?<!شهادة )(?<!مضمون ال)(?<!شهادة ال)(?:(?:ال)?(?:ميلاد|ولادة|تولد|ازدياد)|(?<!ال)(?:ميلاد|ولادت|ازدياد)(?:ي|ك|ه|ها|نا))(?!\w)|ت\.\s?م\.?|(?:ال)?(?:مولود|مزداد)ة?(?!\w)|مواليد|(?<!\w)ولدت?(?!\w)|خلقان|خلقت|زايدة?)")
+               rf"{_DAY}\s?[/.\-]\s?{_DAY}\s?[/.\-]\s?(?:{_YEAR}|\d\d(?![/.\-]\d))|{_YEAR}[/.\-]\d{{1,2}}[/.\-]\d{{1,2}}|\d\d\s\d\d\s{_YEAR})(?!\d){_ERA}")
+_BORN = (r"(?:(?<![^\W_])(?i:(?:né|nee)(?:e?s?|\(e\)|[·./]e)(?=[\s:(|;,*])|ne(?:\(e\))?(?=\s+(?:le|en)\s+\d|\s?:)|(?<!prime )(?<!prime de )(?<!allocation )(?<!cong[ée] )(?<!cong[ée] de )(?<!extrait de )(?<!extraits de )(?<!acte de )(?:date(?:de)?)?nais(?:s(?:ances?)?)?\.?|d\.?d\.?n\.?|d\.?n\.?(?=\s?:)|date[\s_]?of[\s_]?birth|birth(?:[\s_]?da(?:te|y))?(?!\scertif)|anniv(?:ersaire|\.)?|mawlouda?|natifs?|native|vu\s+le\s+jour|d\.?o\.?b\.?|born)(?![^\W_])|"
+         r"(?<!مضمون )(?<!شهادة )(?<!مضمون ال)(?<!شهادة ال)(?:(?:ال)?(?:ميلاد|ولاد[ةه]|تولد|ازدياد)|(?<!ال)(?:ميلاد|ولادت|ازدياد)(?:ي|ك|ه|ها|نا))(?!\w)|ت\.\s?م\.?|(?:ال)?(?:مولود|مزداد)(?:[ةه]|ين|ون|ات)?(?!\w)|مواليد|(?<!\w)(?:و?ولد|انولد|ازداد)ت?(?!\w)|خلقان|خلقت|زايدة?)")
 # what else has a date in the same line: "né à Tunis, embauché le 01/02/2020"
 _LATER = (r"(?!(?i:(?:embauch|recrut)(?!ée?\s?:)|(?<![^\W_])(?:entr[ée]e|d[ée]livr|expir|issued|hired|joined|sign[ée]|contrat(?:\s\w+)?\s(?:du|le)|depuis|jusqu|factur|invoice|police|d[ée]pos|avant\s+le|before|pay[ée]|re[çc]u|received|livr(?:[ée]|aison)e?s?(?![^\W_])))|"
           r"توظيف|انتداب|تعيين|صدر|إصدار|انتهاء|عقد|فاتورة|قبل(?!\w)|اجتماع|موعد|دفع|تسليم)")
@@ -93,7 +94,7 @@ def _any(_value: str) -> bool:
 
 
 WITH_CODE = [
-    ("PHONE", re.compile(rf"(?<![\w+])(?P<v>(?:{_WITH_CODE})(?:\s?/\s?\d{{1,3}}(?![\d.,:/ \-]))?)"), _any),
+    ("PHONE", re.compile(rf"(?<![\w+])(?P<v>(?:{_WITH_CODE})(?:\s?/\s?\d{{1,3}}(?![\d.,:/ h\-]))?)"), _any),
     ("DOB", re.compile(rf"{_BORN}(?=[^\d\n]{{0,60}}(?:\n[^\d\n]{{0,15}})?\d)(?:{_LATER}(?:[^\d\n]|{_DISTRICT})){{0,45}}?(?:\n[^\d\n]{{0,3}}?)?(?<![\d.,/\-])(?P<v>{_BIRTH_DATE})"), _any),
     ("DOB", re.compile(rf"(?:(?<![^\W_])(?i:(?<!entreprise )(?<!société )n[ée]e?\s(?:en|in)|born\s(?:in|on)|ann[ée]e\s+de\s+naissance)|مواليد|مولودة?|ولدت?|زايدة?)\s?[:=]?\s?(?:(?:في|سنة|عام)\s){{0,2}}(?P<v>{_YEAR})(?![\d/.\-]){_ERA}"), _any),
 ]
@@ -112,7 +113,7 @@ LOCAL_PHONES = [
     ("PHONE", re.compile(r"(?<![\w+.,/\-])(?P<v>0[19]\d{8})(?![\w.,\-/]?\d)"), _any),                       # Sudan, Syria, Somalia: 0997662228
 ]
 
-_NEXT_DATE = re.compile(rf"\s?(?:et|and|و|[/,&])\s?(?P<v>{_BIRTH_DATE})")
+_NEXT_DATE = re.compile(rf"\s?(?:et|and|و|[/,&])\s?(?P<v>{_BIRTH_DATE})(?!\s?(?:à|at|الساعة)\s?\d)")
 
 
 def more_dates(text: str, end: int) -> list[tuple[int, int]]:
