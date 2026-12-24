@@ -64,8 +64,8 @@ On our own labelled sets, which we wrote ourselves and are therefore optimistic 
 
 | | hidden in full |
 |---|---|
-| phones, emails, IDs, bank details, secrets | 201 of 209 |
-| names of people | 309 of 384 |
+| phones, emails, IDs, bank details, secrets | 203 of 209 |
+| names of people | 314 of 384 |
 | messages with nothing private that were flagged anyway | 6 of 159 |
 
 A separate reviewer (an AI) wrote 41 texts that people really paste: exports of password managers, `.env` files, connection strings,
@@ -74,25 +74,32 @@ texts are now a test, so the second number says how well the fixes worked, not h
 
 Known limits:
 
-- **Rare names get through.** Read your message before you send it; that is what the underlines are for.
+- **Rare names get through.** Read your message before you send it; that is what the underlines are for. French surnames in capitals
+  are found beside a common first name (LEFEBVRE Julien) or after a word about pay (la paie de MARTIN, 421000 MARTIN), not alone.
+- **Illness, pregnancy, a garnished salary** and the like are not values, and nothing warns you about them. With the name hidden the
+  site still reads them.
 - **Tables are read by their column titles.** Under a title such as Password, Phone, "Mot de passe" or "رقم الهاتف" every cell is hidden,
   whether the columns are split by tabs, commas, semicolons, `|` or a run of spaces. Without a title row, or with columns one space
   apart, only the usual rules apply, and a password that is a plain word stays visible.
 - **A password needs its name beside it**, or above it in a table: `Password: sunflower`, `DB_PASS=sunflower`,
   `<password>sunflower</password>`, `--password sunflower`. "ada:sunflower" and "Gmail / nadia / sunflower"
   say nowhere that it is a password, and it stays visible. In code, `password = user_password` is taken for the name of a variable.
-- **Too much is hidden at times.** In doubt about a password, it is hidden: "Password: tomorrow" loses its last word. In 1,500 files of
+- **Too much is hidden at times.** In doubt about a password, it is hidden: "Password: tomorrow" loses its last word. An eight-digit
+  account or order number can be taken for a phone number, and a word with a capital for a name. In 1,500 files of
   source code that mention passwords or tokens, half a percent of the characters were hidden. Click the pill to let a value through.
 - **While you type, the site can read its own box.** Hiding happens on paste and on send. Some sites save drafts or suggest
   endings while you type.
 - **Cities and countries stay visible** unless you turn that on: "restaurants in Tunis" has to stay a useful question. Street
   addresses are hidden.
 - **Files:** text files (CSV, TXT, JSON, code and similar, up to 1 MB) are checked and a masked copy is offered. Pictures, PDFs,
-  Office files, RTF and saved mails with coded text are not read; a note says so. Upload buttons that use the newer file-picker API can't be watched.
+  Office files, RTF and saved mails with coded text are not read: they go up as they are, and a note says so. The name of a file is
+  not changed, so `Payslip_Karim_Haddad.csv` still names him. Upload buttons that use the newer file-picker API can't be watched.
 - **Voice and live screen sharing** are not covered.
+- **The clipboard.** A site you once allowed to read your clipboard can read an answer you copy from the panel.
 - **A site that attacks its own users** can put guesses into its message box and learn, when you press Enter there or press its Send
-  button, whether one of them equals a value you hid earlier. While you type, it can learn the same about your private words, from what
-  is underlined. It can do neither without your key press or click.
+  button, whether one of them equals a value you hid earlier: up to 300 guesses with each press. While you type, it can learn the same about your private words, from what
+  is underlined. It can do neither without your key press or click. In Firefox it can also cover the panel, and so
+  get a click on "Let the site see it" that was meant for something else.
 - **Links in an answer keep their placeholders.** A real value filled into a web address would go out with one click, so
   `https://…?q=[PHONE_KQT1]` stays as it is, with a note. Commands and code are another matter: `curl https://… -d [PHONE_KQT1]` is
   filled in like any text. Read them before you run them.
@@ -125,9 +132,9 @@ What it defends: real values must not reach the site unless you choose it, even 
 | risk | what is done about it |
 |---|---|
 | The site's scripts read a value shown on screen | Real values are drawn only in a page of the extension, in a frame. A closed shadow root is not enough: page scripts can search inside one with `window.find` or read it with "select all" |
-| The site covers or moves the panel to trick you into clicking "Let the site see it" | The panel sits in the browser's top layer, and goes back above anything the page opens there. Its buttons work only once it has been in plain view, unmoved, for a third of a second, and after each click the browser is asked again whether anything covers it (IntersectionObserver v2). Clicks made by scripts are ignored. Firefox has no such check, so there only the top layer protects |
-| The site tests guesses against your hidden values or private words | Hiding starts only from a real key press, or a click that follows a real press, in a box that is on screen and not covered. One press never answers more than a few questions about a hidden value. How the guard reacts to the page's own events, and what it underlines or counts, never depends on hidden values, and on private words only right after your own key press |
-| The site takes a file while you are still choosing | The file is taken out of the upload field at once and given back only after your choice. Upload fields the site never put on the page are covered too |
+| The site covers or moves the panel to trick you into clicking "Let the site see it" | The panel sits in the browser's top layer, and goes back above anything the page opens there. Its buttons work only once it has been in plain view, unmoved, for a third of a second, and after each click the browser is asked again whether anything covers it (IntersectionObserver v2). Clicks made by scripts are ignored. Firefox has no such check: there only the top layer protects, and a page can get above it |
+| The site tests guesses against your hidden values or private words | Hiding starts only from a real key press or click, in a box that is on screen. The detector never reads what is behind a placeholder, only the text around it. A box with more than 300 words that you did not paste is not compared with values hidden before. How the guard reacts to the page's own events, and what it underlines or counts, never depends on hidden values, and on private words only right after your own key press |
+| The site takes a file while you are still choosing | The file is taken out of the upload field at once and given back only after your choice. Upload fields an ordinary site never put on the page are covered too; a site that wants to can get round it |
 | The site rewrites its page to get ahead of the guard | The guard comes back, and a red alert says you are not protected there |
 | The site opens the panel's page in a frame or tab of its own | Each frame the extension opens carries a one-time ticket. A frame without one is told nothing |
 | The site's editor puts the original text back | After hiding, the text is read again once the editor has settled. If anything is still there, the message is stopped |
