@@ -27,7 +27,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   const site = siteOf(sender);
   if (!site) return;
   const key = `vault:${site}`;
-  if (msg.type === "vault:load") { queue.then(() => chrome.storage.session.get(key)).then((r) => reply(r[key] ?? []), () => reply([])); return true; }
+  if (msg.type === "vault:load") { queue.then(() => chrome.storage.session.get([key, `meter:${site}`])).then((r) => reply({ entries: r[key] ?? [], meter: r[`meter:${site}`] ?? [] }), () => reply(null)); return true; }
+  if (msg.type === "meter" && Array.isArray(msg.left)) return void change(`meter:${site}`, () => msg.left.filter((e) => Array.isArray(e) && typeof e[0] === "string" && Number.isFinite(e[1]) && Number.isFinite(e[2])).slice(0, 40));
   if (msg.type === "vault:add" && Array.isArray(msg.entries)) {
     const good = msg.entries.filter((e) => Array.isArray(e) && (e.length === 3 || e.length === 4) && e.every((x) => typeof x === "string" && x.length < 5000));
     change(key, (old) => [...old, ...good].slice(-LIMIT));

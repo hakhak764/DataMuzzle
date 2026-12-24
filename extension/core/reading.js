@@ -205,20 +205,30 @@ class Again {
 // Two kinds of value the detector leaves out: a PIN of a few digits right after its name, and a mail address after a link in the same JSON.
 const PIN = /(?<![\p{L}\p{N}])(?:pin|code pin|pin code|passcode|otp|code (?:secret|confidentiel|(?:de )?(?:confirmation|v[ée]rification))|(?:verification|confirmation) code|الرقم السري|رمز (?:الدخول|التحقق|المرور|التأكيد)|الرمز السري) (?:is |est |هو |هي )?(\p{Nd}{4,10})(?!\p{Nd}|[.,]\p{Nd})/dgiu;
 const MAIL = /(?<![\p{L}\p{N}._%+\-:/@])[\p{L}\p{N}._%+\-]{1,64}@(?:[\p{L}\p{N}\-]{1,63}\.){1,8}\p{L}{2,24}(?![\p{L}\p{N}]|:\S)/gu;   // not git@host:path
+/** "30/11/26 641100" in an account book, "05/12/26 98 45 21 17" in a list of calls: the year of a short date is no part of a phone number. */
+function undated(text, e) {
+  if (e.type !== "PHONE") return [e];
+  const own = /^(?:0?[1-9]|[12]\d|3[01])([\/.\-])(?:0?[1-9]|1[0-2])\1\d\d\s+/.exec(e.value) ?? (/(?<!\d)(?:0?[1-9]|[12]\d|3[01])([\/.\-])(?:0?[1-9]|1[0-2])\1$/.test(text.slice(Math.max(0, e.start - 7), e.start)) ? /^\d\d\s+/.exec(e.value) : null);
+  if (!own) return [e];
+  const from = e.start + own[0].length;
+  return DM.detect(text.slice(from, from + 24).split(/[\r\n]/)[0]).filter((x) => x.type === "PHONE" && x.start === 0).map((x) => ({ type: "PHONE", start: from, end: from + x.end, value: x.value }));
+}
 function seen(text, terms) {
   const { found, code } = DM.named.named(text);
   found.push(...DM.people.people(text));
   for (const e of DM.detect(text, terms)) {
     if (e.end <= e.start || (e.type === "SECRET" && code.has(e.start) && !DM.detect(e.value).some((x) => x.type === "SECRET"))) continue;   // sk_live_... is a key whatever stands before it
-    for (const part of apart(unlabelled({ type: e.type, start: e.start, end: e.end, value: e.value }))) if (!isName(text, part)) found.push(part);
+    for (const part of apart(unlabelled({ type: e.type, start: e.start, end: e.end, value: e.value })).flatMap((x) => undated(text, x))) if (!isName(text, part)) found.push(part);
   }
   return found;
 }
 /** "First name: Mary\nLast name: Lopez": the detector can take the next label, or the title of a column, for a name. */
+const TITLED = /(?<!\p{L})(?:M\.?|Mr\.?|Mrs\.?|Ms\.?|Mme|Mlle|Dr\.?|Me|Monsieur|Madame|Mademoiselle|Maître) (?!(?:la|le|les) )/u;   // Mme Roussel Responsable Paie
 const PRODUCT = /(?:^|\s)(?:Code|Config|Protocol|Privacy|Desktop|Studio|Cloud|API|Prompt|Context|Chat|Assistant|Mode|Settings|Menu|Browser|Extension|Plugin|Script|Framework|Library|Database|Workflow|Docs?)(?=\s|$)/;   // Claude Code, Model Context Protocol
 function isName(text, e) {
   if (e.type !== "PER") return false;
-  if (PRODUCT.test(e.value)) return true;
+  const words = e.value.split(/\s+/);
+  if (PRODUCT.test(e.value) || (/^\p{Script=Latin}/u.test(e.value) && words.some(DM.people.office) && !words.some(DM.people.isFirst) && !/\p{Lu}{2}/u.test(e.value) && !TITLED.test(text.slice(Math.max(0, e.start - 12), e.start) + e.value))) return true;   // Cher Client, Service Social, Crédit Mutuel
   const label = (v) => !!(DM.named.kindOf(v) ?? DM.titleKind(v)) || /^(?:N[ée]e?|T[ée]l)$/.test(v);
   if (/^\p{L}+$/u.test(e.value) && (label(e.value) || /^(?:Mr|Mrs|Ms|Miss|Mme|Mlle|Dr|Prof|Monsieur|Madame|Mademoiselle|السيد|السيدة|الدكتور|الدكتورة|الأستاذ|الأستاذة)$/i.test(e.value))) return true;
   const rest = /^([^\n:：]{0,30})[:：]/.exec(text.slice(e.end, e.end + 32));

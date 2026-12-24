@@ -117,7 +117,7 @@ const squash = (s) => s.replace(/[\s\ufffc\u200b\ufeff]+/g, "");
 /** Hide everything, let the site's editor settle, and check its text again. Resolves to true only when the box is clean. */
 async function hideAll(ed) {
   if (!DM.editor.onScreen(ed.el)) return false;   // a page can keep a box of its own out of sight and ask about it
-  const first = look(ed, true), before = squash(first.real), caret = ed.caret(), at = caret === null ? null : first.realAt(caret);
+  const raw = ed.read(), first = look(ed, true), wanted = DM.plan.apply(raw, first.edits).trimEnd(), before = squash(first.real), caret = ed.caret(), at = caret === null ? null : first.realAt(caret);
   if (first.edits.length) stood = first.edits.map((e) => e.from);
   for (let now = first, pass = 0; pass < 4; pass++) {
     for (const e of [...now.edits].reverse()) {   // the last one first, so that everything before it stays where it was
@@ -130,7 +130,7 @@ async function hideAll(ed) {
     now = look(ed, true);
     if (now.edits.length) continue;
     if (squash(now.real) !== before) return false;   // the same message, nothing lost or doubled
-    if (first.edits.length) ed.setCaret(at === null ? Infinity : now.boxAt(at));   // where the user left it
+    if (first.edits.length) ed.setCaret(at === null || ed.read().trimEnd() !== wanted ? Infinity : now.boxAt(at));   // where the user left it; after any other change of the page's, it would say how long the value is
     return true;
   }
   return false;
@@ -253,12 +253,13 @@ const NOT_SEND = /\b(?:attach\w*|upload\w*|add|files?|mic|microphone|voice|dicta
 function sendTarget(node) {
   if (!(node instanceof Element) || boxOf(node)) return null;
   const named = site.send && node.closest(site.send);
-  let button = named || node.closest("button, [role=button], input[type=submit], input[type=button]") || node.closest("[class*=send i], [data-testid*=send i], [aria-label*=send i]")
+  const holds = (el) => (el && !el.querySelector("textarea, [contenteditable]:not([contenteditable=false])") ? el : null);   // what holds the message box is no button of it
+  let button = named || holds(node.closest("button, [role=button], input[type=submit], input[type=button]")) || holds(node.closest("[class*=send i], [data-testid*=send i], [aria-label*=send i]"))
     || (getComputedStyle(node).cursor === "pointer" && !node.closest("a[href], label, [role=menuitem], [role=option]") ? node : null);
   while (button && !(button instanceof HTMLElement)) button = button.parentElement;   // an icon can't be pressed, what holds it can
   if (!button) return null;
   const near = nearestBox(button) ?? (named && box?.el.isConnected ? box.el : null);
-  if (!near || button.contains(near) || button.getBoundingClientRect().height > 200) return null;   // a "button" around half the page would make every click a press of Send
+  if (!near || button.contains(near) || (!named && !button.matches("button, input") && button.getBoundingClientRect().height > 200)) return null;   // a "button" around half the page would make every click a press of Send
   if (named) return { button, el: near, sure: true };
   const words = [button.getAttribute("aria-label"), button.getAttribute("data-testid"), button.id, button.title, button.innerText?.slice(0, 40)].join(" ");
   if (NOT_SEND.test(words.replace(/[-_]/g, " ")) && !SENDISH.test(button.getAttribute("aria-label") ?? "")) return null;
@@ -568,7 +569,10 @@ function apply(s) { settings = s; DM.strings.setLanguage(s.language); if (overla
 
 let outbox = [];   // a file can bring thousands at once: one message for all of them
 vault.onAdd = (tag, value, type, apart) => { if (outbox.push(apart ? [tag, value, type, "apart"] : [tag, value, type]) === 1) queueMicrotask(() => { toWorker({ type: "vault:add", entries: outbox }); outbox = []; }); };
-toWorker({ type: "vault:load" }).then((entries) => { if (Array.isArray(entries)) { vault.merge(entries); replies?.soon(); } });
+toWorker({ type: "vault:load" }).then((kept) => {
+  if (Array.isArray(kept?.entries)) { meter.merge(kept.meter ?? []); vault.merge(kept.entries); replies?.soon(); }
+  meter.onTake = (left) => toWorker({ type: "meter", left });
+});
 
 function ready() {
   startOverlay();
