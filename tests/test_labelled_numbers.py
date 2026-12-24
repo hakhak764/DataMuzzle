@@ -9,7 +9,9 @@ import pytest
 from gateway.pii import detect, redact
 from gateway.rules.labelled_numbers import LABELLED_NUMBERS
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "integrations" / "mcp_server"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "integrations" / "mcp_server"))
+from integrations.agent_core import find  # noqa: E402
 from tables import table_spans  # noqa: E402
 
 
@@ -56,7 +58,18 @@ from tables import table_spans  # noqa: E402
     ("account number 373574374", "ACCOUNT", "373574374"),
     ("رقم الحساب eg183714219875811076613209293 باسم سارة", "IBAN", "eg183714219875811076613209293"),
     ("رقم الحساب 1985007903", "ACCOUNT", "1985007903"),
+    ("CCP : 1234567 CLE : 89", "ACCOUNT", "1234567 CLE : 89"),
+    ("الرقم الضريبى 850436740", "TAXID", "850436740"),
+    ("ICE 001525713 000071", "COMPANYID", "001525713 000071"),
+    ("employee Ali (EMP-20931)", "STAFFID", "EMP-20931"),
+    ("mon compte 1234567890 est bloqué", "ACCOUNT", "1234567890"),
+    ("virement vers 007 780 0001205000005349 10", "RIB", "007 780 0001205000005349 10"),
     # the number first, the label after it
+    ("850436740 est le numéro fiscal du client", "TAXID", "850436740"),
+    ("123456789 est le SIREN du client", "COMPANYID", "123456789"),
+    ("E-3845 est le matricule de Ali", "STAFFID", "E-3845"),
+    ("1985007903 هو رقم الحساب", "ACCOUNT", "1985007903"),
+    ("1234567890 est mon n° CNSS", "SOCIALID", "1234567890"),
     ("5585918073 هو رقم الاشتراك في التأمينات", "SOCIALID", "5585918073"),
     ("8302160584 est mon numéro CNSS", "SOCIALID", "8302160584"),
     # label on one line, number on the next, as in text copied from a PDF
@@ -88,6 +101,11 @@ def test_found_whole_next_to_its_label(text, kind, value):
     "Compte rendu de la réunion du 12 mars 2026, 45 personnes",
     "رقم التتبع MF178208427CN لم يتحدث",
     "IF 2024 > 2023 THEN 1",
+    "Attestation CNSS 2025/2026, RC 2025-26, الضمان الاجتماعي 2025/2026",
+    "Salaire net NIS 4500, CR 1250000 DR 1250000",
+    "IF amount >= 1000000 THEN",
+    "Le n° EMP n'est pas rempli, 20 lignes",
+    "12345678 est le total de la colonne",
     "worker 1234 started, 350 employees, employee count 1200, staff: 200 people",
 ])
 def test_accountants_numbers_that_identify_nobody_stay(text):
@@ -104,7 +122,8 @@ def test_check_digits_decide_without_a_label():
 def test_every_rule_has_its_value_group_and_stays_fast():
     for kind, rx, _check in LABELLED_NUMBERS:
         assert "v" in rx.groupindex, kind
-        for text in ("CNSS " * 4000, "12 " * 6000, "matricule n° de l'employé " * 800, "رقم " * 5000, "N° " * 6000, "\n" * 20000, "A1-" * 6000):
+        for text in ("CNSS " * 4000, "12 " * 6000, "matricule n° de l'employé " * 800, "رقم " * 5000, "N° " * 6000, "\n" * 20000, "A1-" * 6000, "1 " * 8000, "123 " * 5000,
+                     "12345678" + " " * 20000, "1 250,000 " * 2000):
             start = time.perf_counter()
             assert all(m.start("v") >= 0 for m in rx.finditer(text))
             assert time.perf_counter() - start < 1, (kind, re.sub(r"\s+", " ", text[:20]))
@@ -123,3 +142,52 @@ def test_pasted_tables_are_read_by_their_column_titles(text, hidden):
 def test_other_columns_of_an_accountant_stay():
     text = "Compte\tLibellé\tSolde\n4432\tRémunérations dues\t55 962,93\n4441\tCaisse nationale\t12 423,50\n5141\tBanques\t150 062,18\n"
     assert table_spans(text, "full", []) == []
+
+
+@pytest.mark.parametrize("text, masked", [
+    # the amount after the number stays whole: "[SOCIALID_1] 500,000 DT" would be a wrong amount
+    ("CNSS 1234567890 2 500,000 DT net", "CNSS [SOCIALID_1] 2 500,000 DT net"),
+    ("CNSS 12345678-90 1 250,000", "CNSS [SOCIALID_1] 1 250,000"),
+    ("MF 1234567 2 450,000 DT", "MF [TAXID_1] 2 450,000 DT"),
+    ("compte 1234567890 12 500,00 €", "compte [ACCOUNT_1] 12 500,00 €"),
+    ("SIREN 123456789 1 200 €", "SIREN [COMPANYID_1] 1 200 €"),
+    ("matricule 412 2 350,000 DT", "matricule [STAFFID_1] 2 350,000 DT"),
+    ("CNSS 1234567890 26 jours", "CNSS [SOCIALID_1] 26 jours"),
+    ("CNSS : 12 345 678 900 DT", "CNSS : 12 345 678 900 DT"),
+    # an IBAN with a wrong check digit is still one value
+    ("RIB MA64 0115 1900 0001 2050 0053 4921", "RIB [IBAN_1]"),
+    # the comma ends the label
+    ("MF non reçu, RIB 08006012345678901234", "MF non reçu, RIB [RIB_1]"),
+    # a value that is already masked
+    ("matricule : [DM_STAFFID_123]", "matricule : [DM_STAFFID_123]"),
+])
+def test_the_text_around_the_number_stays(text, masked):
+    assert redact(text)[0] == masked
+
+
+@pytest.mark.parametrize("text, hidden", [
+    ("المنتج,السعر,الضمان\nثلاجة,900,24 شهر\nغسالة,700,12 شهر\n", set()),                    # warranty, not social security
+    ("Item,USD,NIS\nBread,2,7\nOil,12,45\n", set()),                                          # shekels
+    ("Milk\nIce\nBread\nEggs\nOlive oil\n", set()),
+    ("Fournisseur;NIS;RC\nAlpha;001216098765499;55210\nBeta;001216098765498;4210\n", {"001216098765499", "55210", "001216098765498", "4210"}),
+    ("Nom de naissance\tDate et lieu de naissance\tCompte CCP\tCode accès\nGharbi\t14/05/1995 Nabeul\t1234567 89\tsoleil\nHamdi\t02/11/1990 Sousse\t7654321 12\tlune\n",
+     {"Gharbi", "14/05/1995 Nabeul", "1234567 89", "soleil", "Hamdi", "02/11/1990 Sousse", "7654321 12", "lune"}),
+    ("الاسم\tعدد الانخراط\tتاريخ ومكان الولادة\tرمز العبور\nأحمد\t12345678\t14/05/1995 نابل\tشمس\nعلي\t22345678\t12/05/1995 نابل\tقمر\n",
+     {"أحمد", "12345678", "14/05/1995 نابل", "شمس", "علي", "22345678", "12/05/1995 نابل", "قمر"}),
+])
+def test_titles_with_two_meanings_and_titles_of_personnel_files(text, hidden):
+    assert {text[a:b] for _kind, a, b in table_spans(text, "full", [])} == hidden
+
+
+def test_coding_agents_get_these_numbers_masked_too():
+    assert [e.value for e in find("cnss = '1234567890'  # NIF 099916000123456, employee number 20931", "dev")] == ["1234567890", "099916000123456", "20931"]
+    assert find("Fixes CR-12345, build 1234567890, worker 1234 started", "dev") == []
+
+
+def test_the_readme_shows_what_the_code_does():
+    for name in ("README.md", "README.fr.md"):
+        rows = [row.split(" | ") for row in (ROOT / name).read_text(encoding="utf-8").splitlines() if re.search(r"`\[[A-Z]+_1\]`", row) and row.count(" | ") == 2]
+        assert len(rows) > 3
+        for _sector, typed, shown in rows:
+            if "`" not in typed:
+                assert redact(typed)[0] == shown.removesuffix(" |").replace("`", ""), name

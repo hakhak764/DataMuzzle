@@ -257,9 +257,9 @@ All of these are also buttons on the [playground page](../README.md#try-it-in-60
 
 **What the external LLM receives**
 
-<p>Bonjour, je suis [PER_1], [NATID_1], RIB MA64 [RIB_1]. Mon numéro: [PHONE_1].</p>
+<p>Bonjour, je suis [PER_1], [NATID_1], RIB [IBAN_1]. Mon numéro: [PHONE_1].</p>
 
-**Masked:** `[PER_1]` person · `[NATID_1]` national ID · `[RIB_1]` bank account · `[PHONE_1]` phone
+**Masked:** `[PER_1]` person · `[NATID_1]` national ID · `[IBAN_1]` IBAN · `[PHONE_1]` phone
 
 **Left visible:** Nothing personal.
 

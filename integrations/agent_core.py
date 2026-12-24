@@ -38,7 +38,7 @@ PLACEHOLDER = re.compile(r"\[DM_([A-Z]+)_(\d+)\]")
 # run of digits is not a value on its own. Names are kept: in code they are mostly real author names.
 _DEV_SKIP = {"LOC", "NUMSEQ", "PLATE", "UNVERIFIED"}
 # Found by a label or a check digit only (gateway/rules/labelled_numbers.py), so a bare run of digits is a value.
-_LABELLED = {"SOCIALID", "COMPANYID", "STAFFID", "ACCOUNT"}
+_LABELLED = {"TAXID", "SOCIALID", "COMPANYID", "STAFFID", "ACCOUNT"}
 # A run of digits and separators only ("1734567890", "2006-2008", "98 452 117"): kept only next to a label.
 _BARE = re.compile(r"[\d\s.,|\-/()]+")
 # Shapes that are a phone or a US SSN even without a label: 415-555-0132, (415) 555-0132, 536-22-8714.

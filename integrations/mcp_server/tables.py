@@ -28,22 +28,23 @@ _FOLD = str.maketrans("أإآٱىة", "اااايه", "ـ" + "".join(map(chr, ra
 _TITLES = {   # the first match wins; titles go through _plain() first
     "SECRET": r"[a-z]{0,12}pass ?words?(?: ?hash)?|passwd|pwd|^pw$|^passe$|m d p|^pass$|"
               r"(?:user|ssh|db|sql|smtp|ftp|wi ?fi|admin|root|mail|api|login|app) ?pass|credentials?|recovery (?:codes?|keys?)|"
-              r"psw|p w|(?:root|user|admin|login|db) ?pw|(?:access|alarm|door|gate|activation) codes?|code (?:d )?(?:alarme?|activation|porte)|"
+              r"psw|p w|(?:root|user|admin|login|db) ?pw|(?:access|alarm|door|gate|activation) codes?|code (?:d )?(?:alarme?|acc[èe]s|activation|porte)|"
               r"licen[sc]e keys?|"
               r"pass ?(?:code|phrase)s?|mots?(?: de)? ?passe|mot ?de ?passe|"
               r"mdps?|secrets?(?: ?key)?|(?:api|access|private|security) ?keys?|(?:access|auth|api) ?tokens?|token|totp|otp(?: ?auth)?|"
-              r"pin(?: code)?|code (?:pin|secret|d acc[èe]s|confidentiel|wi ?fi)|cl[ée]s? (?:api|secr[èe]tes?|wi ?fi|wpa ?\d?)|r[ée]ponse secr[èe]te|"
-              r"security (?:code|answer)|كلم(?:ة|ات) (?:ال)?(?:مرور|سر|عبور)|(?:ال)?(?:رقم|رمز) (?:السري|المرور|الدخول)|(?:ال)?باس ?وورد|"
+              r"pin(?: code)?|code (?:pin|secret|confidentiel|wi ?fi)|cl[ée]s? (?:api|secr[èe]tes?|d acc[èe]s|wi ?fi|wpa ?\d?)|r[ée]ponse secr[èe]te|"
+              r"security (?:code|answer)|كلم(?:ة|ات) (?:ال)?(?:مرور|سر|عبور)|(?:ال)?(?:رقم|رمز) (?:السري|المرور|الدخول|العبور)|(?:ال)?باس ?وورد|"
               r"(?:ال)?باسورد|contrase[ñn]a|senha|passwort|kennwort|[şs]ifre|wachtwoord|пароль|密码|密碼|パスワード",
     "CARD": r"(?:card|cc) ?(?:number|no|n)|credit ?card|(?:num[ée]ro|n) (?:de |de la )?(?:carte|cb)|carte (?:bancaire|de cr[ée]dit|bleue)|^cb$|cvv2?|cvc|"
             r"رقم البطاقة البنكية",
-    "ACCOUNT": r"iban|r ?i ?b|c ?c ?p|acc(?:oun)?t ?(?:number|no|n)|bank ?account|(?:num[ée]ro|n) (?:de |du )?compte|compte (?:bancaire|postal)|coordonn[ée]es bancaires|"
+    "ACCOUNT": r"iban|r ?i ?b|c ?c ?p|acc(?:oun)?t ?(?:number|no|n)|bank ?account|(?:num[ée]ro|n) (?:de |du )?compte|compte (?:bancaire|postal|ccp)|coordonn[ée]es bancaires|"
                r"رقم (?:ال)?حساب|(?:ال)?حساب (?:ال)?(?:بنكي|بريدي|جاري)|(?:ال)?آيبان",
     "SOCIALID": r"(?:n |num |matricule |numero )?(?:cnss|cnrps|cnas|casnos|cnops|cimr|urssaf|nssf|gosi)(?: n| number| no)?|n ?s ?s|n s s|social (?:security|insurance)(?: (?:number|no|n))?|insurance (?:number|no)|"
-                r"s[ée]curit[ée] sociale|n s[ée]cu|(?:n|num[ée]ro) (?:d )?(?:affili[ée]?|affiliation|assur[ée]|immatriculation)|"
-                r"(?:رقم )?(?:ال)?ضمان(?: (?:ال)?اجتماعي)?|رقم (?:ال)?(?:تأمين|تأمينات|انخراط|اشتراك|مشترك|منخرط|مؤمن|تقاعد)(?: (?:ال)?اجتماعي(?:ة)?)?|الرقم التأميني|"
+                r"s[ée]curit[ée] sociale|n s[ée]cu|(?:n|num[ée]ro) (?:d )?(?:affili[ée]?|affiliation|assur[ée](?: social)?|immatriculation)|"
+                r"رقم (?:ال)?ضمان|(?:رقم )?(?:ال)?ضمان (?:ال)?اجتماعي|(?:رقم|عدد) (?:ال)?(?:تأمين|تأمينات|انخراط|اشتراك|مشترك|منخرط|مؤمن|تقاعد)(?: (?:ال)?اجتماعي(?:ة)?)?|الرقم التأميني|"
                 r"رقم (?:الصندوق|cnss)",
-    "COMPANYID": r"siren|siret|r ?c ?s|^r ?c$|n r ?c|rne|^ice$|n ice|^nis$|registre (?:de |du )?commerce|commercial regist(?:er|ry|ration)(?: (?:number|no|n))?|"
+    "LONGID": r"^(?:n )?(?:ice|nis)$",   # a company number of 15 digits in Morocco and Algeria; also frozen water and a currency
+    "COMPANYID": r"siren|siret|r ?c ?s|^r ?c$|n r ?c|rne|article d imposition|identifiant unique|registre (?:de |du )?commerce|commercial regist(?:er|ry|ration)(?: (?:number|no|n))?|"
                  r"(?:trade|business|commercial) licen[cs]e(?: (?:number|no|n))?|company (?:number|no|registration)|(?:رقم )?(?:ال)?سجل (?:ال)?تجاري|السجل الوطني للمؤسسات|"
                  r"الرقم (?:الموحد|الإحصائي)|رقم (?:ال)?(?:منشأة|رخصة|شركة)|(?:ال)?رخصة (?:ال)?تجارية",
     "PASSPORT": r"pass ?ports?(?: ?(?:number|no|num))?|(?:num ?)?passeports?|pasaporte|(?:رقم )?(?:ال)?جواز(?: السفر| سفر)?",
@@ -52,17 +53,17 @@ _TITLES = {   # the first match wins; titles go through _plain() first
              r"carte (?:nationale|d identit[ée]|de s[ée]jour)|(?:pi[èe]ces?|num[ée]ro) d identit[ée]|(?:num[ée]ro|n) (?:de )?pi[èe]ce|"
              r"(?:رقم )?(?:ال)?هوية(?: الوطنية)?|الرقم (?:الوطني|القومي|المدني|الشخصي)|(?:رقم )?بطاقة (?:ال)?تعريف(?: الوطنية)?|"
              r"رقم (?:البطاقة|الإقامة)|(?:n|num[ée]ro) (?:de |du )?permis|(?:driving|driver s) licen[sc]e|licen[sc]e (?:number|no)",
-    "TAXID": r"matricule fiscale?|identifiant fiscal|^mf$|tax (?:id|number|no|card)|(?:n|num[ée]ro) (?:de )?tva|tva intra\w*|vat (?:number|no|id)|"
-             r"^i ?f$|n ?i ?f|trn|^tin$|(?:ال)?(?:معرف|رقم|تعريف) (?:ال)?(?:جبائي|ضريبي)|(?:رقم )?(?:ال)?بطاقة (?:ال)?ضريبية|رقم (?:الضريبة|(?:حساب )?القيمة المضافة)",
+    "TAXID": r"matricule fiscale?|identifiant fiscal|tax (?:id|number|no|card)|(?:n|num[ée]ro) (?:de )?tva|tva intra\w*|vat (?:number|no|id)|"
+             r"^(?:n )?(?:mf|i ?f)$|n ?i ?f|trn|^tin$|رقم (?:ال)?تسجيل (?:ال)?ضريبي|(?:ال)?(?:معرف|رقم|تعريف) (?:ال)?(?:جبائي|ضريبي)|(?:رقم )?(?:ال)?بطاقة (?:ال)?ضريبية|رقم (?:الضريبة|(?:حساب )?القيمة المضافة)",
     "STAFFID": r"matricules?(?: interne)?|^mle$|^matr?$|(?:employee|staff|personnel|payroll|badge|student) ?(?:id|number|no|n|code)|"
                r"(?:n|num[ée]ro|code) (?:de |du |d )?(?:salari[ée]|employ[ée]|agent|badge|[ée]tudiant|inscription)|identifiant (?:interne|salari[ée]|agent)|"
                r"الرقم (?:الوظيفي|الجامعي|الدراسي|الامتحاني|الإداري|الذاتي|الآلي)|رقم (?:ال)?(?:موظف|أجير|عامل|عون|طالب|طالبة|تلميذ|قيد|تسجيل|جلوس)|المعرف (?:الداخلي|الوحيد)",
     "EMAIL": r"e ?mails?|courriels?|(?:ال)?بريد(?: الإلكتروني| الالكتروني)?",
     "PHONE": r"(?:tele)?phones?|t[ée]l(?:[ée]phones?)?|mobiles?|^portable$|gsm|^cell$|cell (?:number|no)|whats ?app|fax|contact (?:number|no)|"
              r"(?:رقم )?(?:ال)?(?:هاتف|جوال|محمول)|موبايل",
-    "DOB": r"birth ?da(?:y|te)|date of birth|dob|date (?:de )?naissance|n[ée] ?e? le|تاريخ (?:الميلاد|الولادة|الازدياد)",
+    "DOB": r"birth ?da(?:y|te)|date of birth|dob|date (?:et lieu )?(?:de )?naissance|^naissance$|n[ée] ?e? le|تاريخ (?:(?:و ?)?(?:ال)?مكان )?(?:الميلاد|الولادة|الازدياد)|المولودة? في",
     "PER": r"(?:full|first|last|family|middle|customer|client|patient|employee|student|contact|user) ?name|surname|pr[ée]noms?|"
-           r"nom (?:complet|de famille|et pr[ée]nom|(?:du |de la |de l )?(?:client|patient|employ|contact)\w*)|"
+           r"nom (?:complet|de famille|de naissance|de jeune fille|d usage|marital|et pr[ée]nom|(?:du |de la |de l )?(?:client|patient|employ|contact)\w*)|"
            r"الاسم(?: الكامل| و ?اللقب)?|اللقب|اسم (?:العميل|الحريف|المريض|الموظف|الزبون|الطالب|التلميذ|المستفيد)",
     "LOC": r"(?<!ip )(?<!mac )(?<!web )address|adresse(?! ip| mac| web)|(?:ال)?عنوان",
 }
@@ -91,7 +92,8 @@ _CODE = re.compile(r"[;<>()\[\]={}]|(?:return|case|const|let|var|def|int|char|st
 _STATEMENT = re.compile(r";[ \t]*+(?://.*|/\*.*)?\Z|\w\([^)]*+\Z|\w{2,}\(\)|\w{2,}\.\w{2,}\(|=.*=|[{}]|\A[ \t]*+(?:case\b.*:|return\b|\*[ \t/])")
 _CALL = re.compile(r"\w\([^)]*+(?:,|\Z)|[={}]|;\Z|^[ \t]*+(?:def|return|if|for|while|class)\b")
 # Titles that leave no doubt: these kinds, with or without words such as "number" or "client" beside them.
-_SURE_KINDS = ("SECRET", "PASSPORT", "NATID", "CARD", "ACCOUNT", "SOCIALID", "COMPANYID", "TAXID", "STAFFID")
+_SURE_KINDS = ("SECRET", "PASSPORT", "NATID", "CARD", "ACCOUNT", "SOCIALID", "LONGID", "COMPANYID", "TAXID", "STAFFID")
+_LEAST_DIGITS = {"LONGID": 14, "COMPANYID": 4, "STAFFID": 1}   # their titles have other meanings: "ICE", "RC", "badge"
 _SURE = "|".join(_TITLES[kind].pattern for kind in _SURE_KINDS)
 _SMALL = (r"(?:lists?|listes?|my|mes|mon|n|no|nr|nums?|num[ée]ros?|numbers?|رقم|user|login|client|customer|the|le|la|les|l|de|du|des|d|of|your|votre|ou|or|et|and|/|hash|value|"
           r"new|old|nouveau|ancien|\d+)")
@@ -212,7 +214,7 @@ def table_spans(text: str, profile: str, found: list[Span]) -> list[Span]:
             spans += pairs
             for table in tables:
                 spans += _columns(text, table, profile, names)
-    return spans
+    return [("COMPANYID" if kind == "LONGID" else kind, a, b) for kind, a, b in spans]
 
 
 def _is_short(value: str, words: int) -> bool:
@@ -257,7 +259,7 @@ def _one_column(text: str) -> list[Span]:
                 continue
         if len(words) > 6:   # a text
             return spans
-        if len(words) <= 3:
+        if len(words) <= 3 and _is_value(kind, text[a:b]):
             spans.append((kind, a, b))
     return spans
 
@@ -537,5 +539,7 @@ def _columns(text: str, table: Table, profile: str, names: list[int]) -> list[Sp
 
 def _is_value(kind: str, cell: str) -> bool:
     if len(cell) <= 9 and re.sub(r"[\W_]+", " ", cell).strip().lower() in _NO_VALUE:
+        return False
+    if sum(map(str.isdigit, cell)) < _LEAST_DIGITS.get(kind, 0):
         return False
     return any(c.isalnum() for c in cell) or (kind == "SECRET" and any(c not in " -–—_." for c in cell))   # "!!??" is a password
