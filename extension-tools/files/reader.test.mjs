@@ -15,7 +15,7 @@ const lib = await import(join(EXT, "vendor/pdfjs/pdf.min.mjs"));
 lib.GlobalWorkerOptions.workerSrc = join(EXT, "vendor/pdfjs/pdf.worker.min.mjs");
 globalThis.DataMuzzle = { pdfjs: lib };
 for (const f of ["detector/runtime.js", "detector/detector.js", "detector/table-rules.js", "detector/tables.js", "core/placeholder.js", "core/strings.js", "core/vault.js", "core/named.js", "core/reading.js", "core/plan.js", "core/document.js",
-  "reader/zip.js", "reader/sheet.js", "reader/word.js", "reader/pdf.js", "reader/reader.js", "content/documents.js"]) await import(join(EXT, f));
+  "reader/zip.js", "reader/sheet.js", "reader/word.js", "reader/pdf.js", "reader/reader.js", "content/documents.js", "content/files.js"]) await import(join(EXT, f));
 const { Vault, document: { scan }, reader: { read, write }, office: { pack, Zip }, sheet, strings, documents: { looksLikeOne, isDocument } } = globalThis.DataMuzzle;
 
 const load = (name) => new Uint8Array(readFileSync(join(FILES, name)));
@@ -284,6 +284,27 @@ test("Word: list numbers, fractions, raised figures, boxes to tick, and what sta
   assert.deepEqual(notes(doc), ["author", "deleted", "links", "other", "pictures"]);
   const again = await read((await write(doc, [])).bytes);
   assert.deepEqual(text(again).split("\n").filter(Boolean), ["Article 1. Durée", "1.a) essai", "1.b) congés", "Article 2. Salaire", "• Prime", "1 850,500 1", "1850/26", "☑ Marié ☐ Célibataire", "resté"]);
+});
+test("Word: a list number that holds words is checked like the text, and signs of the font Symbol are read", async () => {
+  const numbering = `<w:numbering ${W}>${["Dossier Mehdi Trabelsi - %1.", "Mot de passe %1 :", "%1."].map((v, n) => `<w:abstractNum w:abstractNumId="${n}"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="${v}"/></w:lvl></w:abstractNum>`).join("")}${[0, 1, 2].map((n) => `<w:num w:numId="${n + 1}"><w:abstractNumId w:val="${n}"/></w:num>`).join("")}</w:numbering>`;
+  const item = (id, t) => `<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="${id}"/></w:numPr></w:pPr><w:r><w:t>${t}</w:t></w:r></w:p>`, sym = (char, font = "Symbol") => `<w:sym w:font="${font}" w:char="${char}"/>`, t = (s) => `<w:t xml:space="preserve">${s}</w:t>`;
+  const body = item(1, "avenant") + item(2, "tournesol") + item(3, "Durée") + `<w:p><w:r>${t("Solde ")}${sym("F0B3")}${t(" 500 ")}${sym("F0A3")}${t(" 20 ")}${sym("F0A0")}${t(" ")}${sym("F052", "Wingdings 2")}${t(" oui")}${sym("F0A7", "Wingdings")}</w:r><w:r><w:rPr><w:rFonts w:ascii="Symbol"/></w:rPr>${t("\uf0b1")}</w:r></w:p>`;
+  const { raw, again } = await mask(await pack([["_rels/.rels", rels(["r1", "officeDocument", "word/document.xml"])], ["word/document.xml", `<w:document ${W}><w:body>${body}</w:body></w:document>`], ["word/_rels/document.xml.rels", rels(["r1", "numbering", "numbering.xml"])], ["word/numbering.xml", numbering]]));
+  for (const s of ["Trabelsi", "tournesol"]) assert.ok(!raw.includes(s), `${s} in ${raw}`);
+  assert.deepEqual(text(again).split("\n").filter(Boolean).slice(-2), ["1. Durée", "Solde ≥ 500 ≤ 20 € ☑ oui•±"]);
+});
+test("only pictures, sound and film pass at once; a file of any other kind waits for an answer", async () => {
+  const asked = [], { Files } = globalThis.DataMuzzle;
+  const files = new Files({ check: async (t) => ({ items: t.includes("tournesol") ? [1] : [], mask: () => "x" }), checkName: () => ({ items: [], mask: () => "x" }), open: async () => ({ refused: "format" }), ask: async (f, { refused, items }) => { asked.push([f.name, refused ?? items.length]); return "cancel"; }, unread() {}, folder() {} });
+  files.release = () => {};
+  const give = (name, type, bytes = "%PDF-1.7 \0") => { const e = { type: "drop", isTrusted: true, composedPath: () => [{}], dataTransfer: { items: [], files: [new File([bytes], name, { type })] }, preventDefault() {}, stopImmediatePropagation() {} }; return files.handle(e); };
+  for (const [name, type] of [["a.png", "image/png"], ["b.MP3", ""], ["c", "video/mp4"]]) assert.equal(give(name, type), false, name);
+  const held = ["releve", "releve.pdf ", "releve.pdf (1)", "releve.pdf.bak", "mail.msg", "plan.key", "lettre.odg", "page.mht", "base.accdb", "livre.epub", "tout.zip", "x.jpg.exe"];
+  for (const name of held) assert.equal(give(name, ""), true, name);
+  assert.equal(give("carnet.ipynb", "", "Mot de passe : tournesol"), true);   // text, whatever its name says
+  assert.equal(give("programme.bin", "application/octet-stream", new Uint8Array([200, 201, 7, 8])), true);
+  await new Promise((r) => setTimeout(r, 50));
+  assert.deepEqual(asked.sort(), [...held.map((n) => [n, "format"]), ["carnet.ipynb", 1], ["programme.bin", "format"]].sort());
 });
 test("a check that fails or takes too long ends the reading, and a .csv file stays a text file", async () => {
   let removed = 0;

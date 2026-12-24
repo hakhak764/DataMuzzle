@@ -45,6 +45,7 @@ const title = memo((s) => {
 });
 const isTitle = (s) => title(s)?.sure === true;
 const WHOM = new RegExp(`^(?:${WHO})$`, "iu");
+const BESIDE = /^\s*(?:identifiants?|login|utilisateur|user(?:name)?|service|site|portail|url|dates?|n[°o]|observations?|remarques?|المستخدم|ملاحظات)(?!\p{L})/iu;   // what stands beside a password below "Accès"
 const JOB = /^\s*(?:poste|emploi|fonction|qualification|grade|cat[ée]gorie|position|job|type|qualit[ée]|statut|الوظيفة|الصفة|الرتبة)(?!\p{L})/iu;   // below it, "Agent" and "Gérant" are no labels
 
 // ---------------------------------------------------------------- what can stand under a title
@@ -109,7 +110,7 @@ function titled(cells, rows, isNumber, isName, heading = false) {
     const row = rows[r], jobs = JOB.test(cells[row[at[0]]] ?? "") && !at.some((c, n) => n && list[c] && !WHOM.test(cells[row[c]]));   // "Fonction ; Agent ; Chauffeur": people across
     const own = at.filter((c, n) => list[c] && !(jobs && n)), rest = at.filter((c) => !own.includes(c));
     const twice = own.filter((c, n) => list[c].kind.length < 2 && row[c] !== row[c - 1] && own.findIndex((k) => cells[row[k]] === cells[row[c]]) < n), sure = own.length - twice.length;   // "Site ; Banque ; Sage ; Banque"
-    if (top === r - 1 && at.some((c) => under[c]?.wide) && at.every((c) => under[c]?.wide || list[c] || row[c] === rows[r - 1][c]) && full[r - 1].some((c) => !under[c]?.wide && (row[c] === rows[r - 1][c] || (!(row[c] >= 0) && rows[r + 1]?.[c] >= 0))) && wordy(r)) return true;   // "CNSS", "Impôts" below "Mots de passe"
+    if (top === r - 1 && at.filter((c) => under[c]?.wide).length > 1 && at.every((c) => under[c]?.wide || list[c] || row[c] === rows[r - 1][c]) && full[r - 1].some((c) => !under[c]?.wide && (row[c] === rows[r - 1][c] || (!(row[c] >= 0) && rows[r + 1]?.[c] >= 0))) && wordy(r)) return true;   // "CNSS", "Impôts" below "Mots de passe"
     const like = rest.filter((c) => { const i = rows[r + 1]?.[c] ?? -1; return i >= 0 && (isNumber(i) || digits(cells[i]) > 2); });   // words above a number: "Revenu imposable"
     if (!sure || (sure + (sure > 1 ? like.length : 0)) * 2 < at.length || rest.some((c) => digits(cells[row[c]]) > 2 || isNumber(row[c]))) return false;
     if (sure < at.length * 0.75 && own.some((c) => under[c]?.strong && ["SECRET", "PER"].includes(under[c].kind))) return false;
@@ -124,7 +125,7 @@ function titled(cells, rows, isNumber, isName, heading = false) {
     const parts = [];
     const above = (c) => (rows[r - 1]?.[c] ?? -1) >= 0;
     for (const c of full[r]) { if (parts.length && parts.at(-1).at(-1) === c - 1 && above(c) === above(c - 1)) parts.at(-1).push(c); else parts.push([c]); }
-    const own = parts.length > 1 ? parts.filter((p) => p.length > 1 && isTop(r, list, p)).flat() : [];
+    const own = parts.length > 1 ? parts.filter((p) => p.length > 1 && isTop(r, list, p) && (p.every((c) => list[c]) || !p.some((c) => above(c) && under[c]?.strong))).flat() : [];
     if (own.length && full[r].some((c, n) => { const next = full[r][n + 1]; return !own.includes(c) && list[c] && next !== undefined && !own.includes(next) && !list[next]; })) return own;   // beside a table with its titles on the left
     return isTop(r, list, full[r]) ? Array.from({ length: width }, (_, c) => c) : own;
   }
@@ -142,13 +143,14 @@ function titled(cells, rows, isNumber, isName, heading = false) {
     const [list, two] = titlesIn(r);
     const tops = topsOf(r, list), at = full[r].filter((c) => !tops.includes(c));
     if (tops.length) {
-      if (tops.some((c) => list[c]?.kind === "SECRET")) heading = false;
+      const told = tops.some((c) => list[c]?.kind === "SECRET");
+      if (told) heading = false;
       titles.push(row); if (two) titles.push(rows[r + 1]);
       const second = top === r - 1, people = tops.some((c) => list[c]?.kind.length > 1);
       for (const c of tops) {
         const i = row[c] ?? -1, t = list[c], up = under[c], wide = i >= 0 && (row.indexOf(i) !== row.lastIndexOf(i) || [row[c - 1], row[c + 1]].some((x) => x >= 0 && cells[x] === cells[i]));
-        if (i < 0 && !t) { if (!second && c && row[c - 1] >= 0 && under[c - 1]?.kind.length > 1) under[c] = { ...under[c - 1], wide: true }; continue; }   // a title written over two columns without joining them
-        if (second && up?.kind === "SECRET" && up.wide && !(t?.sure && !t.kind)) continue;   // "Mots de passe" over "CNSS", "Impôts"
+        if (i < 0 && !t) { if (!second && c && row[c - 1] >= 0 && under[c - 1]?.kind.length > 1) under[c] = under[c - 1] = { ...under[c - 1], wide: true }; continue; }   // a title written over two columns without joining them
+        if (second && up?.kind === "SECRET" && up.wide && !(t && (told || BESIDE.test(cells[i])))) continue;   // "Mots de passe" over "CNSS", "Impôts"
         under[c] = heading && !t && i >= 0 ? { kind: "SECRET", strong: true } : t ? { kind: t.kind === "?" ? (people || person(r, c) ? "PER" : "") : t.kind, strong: true, wide, job: JOB.test(cells[i] ?? "") } : second && up ? up : { kind: "", strong: true };
       }
       if (!at.length || tops.length === width) {
