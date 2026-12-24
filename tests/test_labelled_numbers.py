@@ -348,6 +348,7 @@ def test_the_text_around_the_number_stays(text, masked):
     ("Matricule 4903/Mr Sonia Mansouri", "Matricule [STAFFID_1]/[PER_1]"),
     ("RC 556 862 951 00002 2 76 07 41 313 301 40", "RC [COMPANYID_1] [NATID_1]"),
     ("Matricule 4512, avenue de France", "Matricule [LOC_1]"),
+    ("Tax ID: 7404235D Mr Peter Olsen", "Tax ID: [TAXID_1] [PER_1]"),
     ("CNSS carte 4532 0151 1283 0366 798,29 €", "CNSS carte [CARD_1] 798,29 €"),
     ("Employee ID 53 025,97 EUR", "Employee ID 53 025,97 EUR"),
     # links

@@ -49,6 +49,7 @@ Arabic, English and Turkish, 2.5 million characters) the new rules fire 0 times.
 - "salarié 4512" without "n°", and "Patente 350000" without "n°" or ":", because these are usually amounts.
 - A phone followed by an amount: "+216 98 765 432 - 980,500" hides half of the amount. The phone rule does this on main too.
 - The other way round: an amount without a currency right after a label, like "Cotisations CNSS : 1 250 000", is taken for a number and hidden.
+- A column of amounts named after the fund ("CNSS", "الضمان الاجتماعي") is hidden like a column of its numbers, with table reading.
 - Short employee numbers (one or two digits), and years: "matricule 2024" is read as a year.
 - Company names. Put your clients' names in the term list ([docs/15](15-secrets-terms-output-injection.md)).
 
