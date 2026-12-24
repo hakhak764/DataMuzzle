@@ -84,6 +84,8 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
         for i in range(s, e):
             taken[i] = True
         found.append(ent(etype, s, e))
+    # what is found is blanked, or a pattern that begins inside it runs over the next number: "SIREN 552 100 349 - 98 123 456"
+    numtext = "".join("\ue000" if taken[i] else c for i, c in enumerate(numtext))
     for etype, rx in PATTERNS:
         for m in rx.finditer(numtext):
             s, e = m.span()

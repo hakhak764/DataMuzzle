@@ -49,6 +49,7 @@ PATTERNS = [  # order = priority when spans overlap
     ("RIB", re.compile(r"(?<!\d)(?:\d" + _SEP + r"){19}\d(?!\d)")),
     # phones: international, then local mobile formats
     ("PHONE", re.compile(r"(?:\+|00)" + _CC + r"(?:\s?\(0\))?" + _SEP_P + r"\d(?:" + _SEP_P + r"\d){6,10}(?!\d)")),
+    ("PHONE", re.compile(r"(?<![\d.,])0[1-9](?:(?: \d\d){4}|(?:\.\d\d){4}|(?:-\d\d){4})(?!\d)")),   # France, Morocco, in pairs: 01 42 68 53 00
     ("PHONE", re.compile(r"(?<!\d)0(?:5\d|1[0125]|[67]" + _SEP_P + r"\d)(?:" + _SEP_P + r"\d){7,8}(?!\d)")),  # SA/AE 05x, EG 01x, MA 06/07
     ("PHONE", re.compile(r"(?<!\d)09[1-5]" + _SEP_P + r"\d(?:" + _SEP_P + r"\d){6}(?!\d)")),   # Libya mobile 091-095 + 7 digits
     ("PHONE", re.compile(r"(?<!\d)\(0\d{2}\)[\s.\-]?\d{3}[\s.\-]?\d{4}(?!\d)")),              # local with bracketed prefix: (055) 123 4567
