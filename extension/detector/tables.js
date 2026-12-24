@@ -184,7 +184,7 @@ function _tables(text, rows, delimiter, first, marked, message) {
       [kinds, sure] = _titles(text, rows, n, delimiter, under.has(width), ruled, inFirst, message);
       const framed = ruled || above > 0 || inFirst || (table !== null && table.ruled);
       if ((delimiter === "|" && !framed && sure < 2) || (delimiter === "," && !inFirst && (loose || !sure))) { kinds = null; sure = 0; }
-      if (!loose && !(message && search(CODE_LINE, text.slice(row.start, Math.min(row.end, row.start + 400))))) for (const p of _pair(text, row, delimiter, sure > 0 && !under.has(width))) pairs.push(p);
+      if (!loose && !(message && search(CODE_LINE, text.slice(row.start, Math.min(row.end, row.start + 400))))) for (const p of _pair(text, row, delimiter, sure > 0 && !under.has(width), message)) pairs.push(p);
     }
     const noNumbers = !filled.some(([a, b]) => DIGIT.test(text.slice(a, Math.min(b, a + 200)))), underBefore = under.has(width);
     if (noNumbers && filled.length > 1) under.add(width);
@@ -261,9 +261,9 @@ function _sure(title, plain, kind) {
   return full(R._CERTAIN, plain) ? 2 : 1;
 }
 
-function _pair(text, row, delimiter, header) {
+function _pair(text, row, delimiter, header, message) {
   const filled = row.cells.filter(([a, b]) => a < b).map(([a, b]) => [a, b, strip(text.slice(a, Math.min(b, a + 200)), "*_`~ ,;")]);
-  if (filled.length < 2 || filled.some((c) => full(R._TYPES, c[2])) || (R._CODE_LINE.has(delimiter) && matchAt(R._CODE_LINE.get(delimiter), text, row.start))) return [];
+  if (filled.length < 2 || filled.some((c) => full(R._TYPES, c[2]) || (message && /^(?:u?int|float|double|byte)\d*$/.test(c[2]))) || (R._CODE_LINE.has(delimiter) && matchAt(R._CODE_LINE.get(delimiter), text, row.start))) return [];
   const form = _isForm(text, row), spans = [];
   filled.slice(0, -1).forEach(([a, b, cell], i) => {
     const sure = b - a <= 60 && (i === 0 || (form && i % 2 === 0)) ? _sureCell(cell) : 0;

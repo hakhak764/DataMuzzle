@@ -79,7 +79,7 @@ Known limits:
   whether the columns are split by tabs, commas, semicolons, `|` or a run of spaces. Without a title row, or with columns one space
   apart, only the usual rules apply, and a password that is a plain word stays visible.
 - **A password needs its name beside it**, or above it in a table: `Password: sunflower`, `DB_PASS=sunflower`,
-  `<password>sunflower</password>`, `--password sunflower`. "ada:sunflower", "Gmail / nadia / sunflower" and `login("ada", "sunflower")`
+  `<password>sunflower</password>`, `--password sunflower`. "ada:sunflower" and "Gmail / nadia / sunflower"
   say nowhere that it is a password, and it stays visible. In code, `password = user_password` is taken for the name of a variable.
 - **Too much is hidden at times.** In doubt about a password, it is hidden: "Password: tomorrow" loses its last word. In 1,500 files of
   source code that mention passwords or tokens, half a percent of the characters were hidden. Click the pill to let a value through.
