@@ -15,7 +15,7 @@
 
 **Passerelle de confidentialité auto-hébergée pour les LLM. Elle retire les données personnelles des requêtes avant qu'elles
 n'atteignent OpenAI, Anthropic ou tout autre modèle externe, garde les requêtes sensibles sur un modèle privé, et consigne ce qui
-est sorti dans un journal d'audit infalsifiable. Conçue pour l'arabe, les dialectes maghrébins et du Golfe, le français, l'anglais
+est sorti dans un journal d'audit dont les modifications se détectent. Conçue pour l'arabe, les dialectes maghrébins et du Golfe, le français, l'anglais
 et les textes mélangés, et mesurée en public, échecs compris.**
 
 ![Cinq cas réels, banque, clinique, développeur, Libye et cabinet d'avocats : ce que l'utilisateur a tapé, et ce que reçoit le LLM externe](docs/assets/datamuzzle-examples.png)
@@ -75,7 +75,7 @@ opencode plugin add github:hakhak764/DataMuzzle                         # OpenCo
 
 D'autres outils protègent déjà les agents de code, surtout pour des données en anglais et des secrets. L'avantage de
 DataMuzzle : le texte arabe et français, et les identifiants, téléphones et IBAN du Maghreb, d'Égypte, du Levant et du
-Golfe. Sur un jeu que nous avons écrit nous-mêmes (donc optimiste), il a attrapé 50 valeurs sur 52. Comparaison,
+Golfe. Sur un jeu que nous avons écrit nous-mêmes (donc optimiste), il attrape les 52 valeurs, ce qui protège seulement contre un recul. Comparaison,
 chiffres et limites (en anglais) : [docs/CODING_AGENTS.md](docs/CODING_AGENTS.md).
 
 ## Dans Claude Desktop, Cursor et les autres applications MCP
@@ -225,7 +225,7 @@ Construit étape par étape pendant mon apprentissage du DevOps et de la cybers�
 - [x] Poste de travail et premier LLM local (Ollama) ; comparaison petit et moyen modèle
 - [x] Serveur cloud durci : SSH par clé uniquement, pas de root, ufw, fail2ban, mises à jour de sécurité automatiques
 - [x] API d'IA privée derrière un reverse proxy avec TLS et authentification
-- [x] Passerelle hybride avec routage et journal d'audit infalsifiable
+- [x] Passerelle hybride avec routage et journal d'audit dont les modifications se détectent
 - [x] Détection en arabe, en dialecte et en français, mesurée face à un outil générique ([`BENCHMARK.md`](BENCHMARK.md))
 - [~] Démo client et rapport de preuve ; déploiement, supervision et sauvegardes encore à faire
 

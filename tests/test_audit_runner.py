@@ -53,3 +53,14 @@ def test_sample_24_reports_a_missed_bare_surname(tmp_path, monkeypatch):
         assert v not in out
     md = (tmp_path / "rapport_audit_fr.md").read_text(encoding="utf-8")
     assert "Attention : 1 valeur(s) sensible(s) connue(s)" in md and "n° 24" in md
+
+
+def test_public_figures_in_reports_match_the_benchmark():
+    """The reports once quoted 59% long after BENCHMARK.md said 52% and 32%. Same figures, or this fails."""
+    import re
+
+    from report_fr import CORPUS_FR
+    bench = (ROOT / "BENCHMARK.md").read_text(encoding="utf-8")
+    measured = [int(x) for row in ("DataMuzzle, rules only", "DataMuzzle, rules + learned tagger")
+                for x in re.findall(rf"^\| {re.escape(row)} \| \**(\d+)%", bench, re.M)]
+    assert len(measured) == 4 and [int(x) for x in re.findall(r"(\d+) %", CORPUS_FR)] == measured

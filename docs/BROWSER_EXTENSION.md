@@ -66,7 +66,7 @@ On our own labelled sets, which we wrote ourselves and are therefore optimistic 
 | | hidden in full |
 |---|---|
 | phones, emails, IDs, bank details, secrets | 203 of 209 |
-| names of people | 315 of 384 |
+| names of people | 343 of 384 |
 | messages with nothing private that were flagged anyway | 4 of 159 |
 
 We wrote those texts ourselves. The number to go by is for texts the rules have never seen. Five times a separate reviewer (an AI)
