@@ -1,4 +1,4 @@
-"""Audit gratuit sur un échantillon RÉEL d'un client — tout reste sur votre ordinateur.
+"""Audit sur un échantillon écrit par le client, avec des DONNÉES FICTIVES UNIQUEMENT (pourquoi : docs/21-free-audit.md).
 
 Fait passer les requêtes d'un fichier texte dans le VRAI gateway (gateway/app.py, inchangé), puis écrit un rapport de preuve
 en français à partir du journal d'audit (chaîne HMAC) et de la capture de sortie. Même mécanique que demo/callcentre.
@@ -7,7 +7,8 @@ en français à partir du journal d'audit (chaîne HMAC) et de la capture de sor
   sans --live : PRÉ-AUDIT GRATUIT, règles seules (réponses des modèles simulées). Le rapport peut être remis au client : il porte
   ce titre et écrit ses limites (pas de modèle privé ni de couche noms/lieux). L'audit complet (--live) se fait pendant le pilote,
   sur le serveur du client.
-Dans les deux modes, le modèle EXTERNE est un ENREGISTREUR : ce qui partirait vers Internet est capturé mot pour mot, rien n'est envoyé.
+Dans les deux modes, le modèle EXTERNE est un ENREGISTREUR : ce qui partirait vers lui est capturé mot pour mot, le test ne l'appelle pas.
+L'échantillon, lui, est là où ce script tourne : sur une machine cloud, il est donc dans le cloud.
 
 Entrée (--input) : texte UTF-8, une demande à l'IA par bloc, blocs séparés par une ligne contenant seulement ---
 Option --watch : valeurs sensibles connues (une par ligne : noms, numéros…) ; on cherche chacune dans ce qui serait sorti.
@@ -36,7 +37,7 @@ sys.path.insert(0, str(ROOT / "demo" / "callcentre"))
 import httpx  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from report_fr import NAMES, _ev_fr, _found_in, _html, _md  # noqa: E402
+from report_fr import CORPUS_FR, NAMES, _ev_fr, _found_in, _html, _md  # noqa: E402
 from run_callcentre import _LiveTransport  # noqa: E402
 
 
@@ -129,13 +130,12 @@ def build_report(client, rows, egress, a, anc, watch, layers):
          ("warn", "Éléments de preuve techniques sur un échantillon, pas un certificat de conformité ni un avis juridique.")]
     if not layers["live"]:
         L.append(("warn", "Pré-audit par règles seules : le modèle privé et la couche de contexte noms/lieux n'étaient pas actifs. "
-                          "Les noms de personnes et de lieux sans formule d'appel sont souvent manqués (sur corpus publics, environ "
-                          "6 phrases sur 10 contenant un nom ou un lieu). L'audit complet, avec le modèle privé, se fait pendant le "
-                          "pilote de 2 semaines, sur le serveur du client."))
+                          "Les noms de personnes et de lieux sans formule d'appel sont souvent manqués (chiffres en section 3). "
+                          "L'audit complet, avec le modèle privé, se fait pendant le pilote de 2 semaines, sur le serveur du client."))
     L += [
          ("p", f"Date : {date.today().isoformat()} · gateway v{layers['version']} · mode : {mode} · {n} requêtes de l'échantillon fourni par le client · "
-               f"{a['entries']} entrées de journal · durée : {layers['elapsed_s']} s · exécuté entièrement dans l'environnement de l'auditeur ; "
-               "le modèle externe est un enregistreur (aucune donnée envoyée sur Internet)."),
+               f"{a['entries']} entrées de journal · durée : {layers['elapsed_s']} s · exécuté dans l'environnement de l'auditeur (poste ou "
+               "machine cloud) ; le modèle externe est remplacé par un enregistreur : le test n'appelle aucun modèle externe."),
          ("h2", f"1. Verdict des garanties automatiques : {'TOUTES TIENNENT' if inv_ok else 'UNE GARANTIE A ÉCHOUÉ'}"),
          ("table", (["#", "Garantie vérifiée", "Résultat", "Preuve"],
                     [[k, NAMES[k], "tient" if ok else "ÉCHEC", _ev_fr(k, ok, ev, a)] for k, (ok, ev) in a["inv"].items()])),
@@ -154,8 +154,7 @@ def build_report(client, rows, egress, a, anc, watch, layers):
          ("h2", "3. Limites mesurées de la détection"),
          ("li", [f"Couches actives : règles (formats, IBAN, téléphones, identifiants, secrets) ; modèle local de contexte : {'oui' if layers['live'] else 'non'} ; "
                  f"tagger appris : {'oui' if layers['tagger'] else 'non'}.",
-                 "Sur corpus publics (docs/17 et docs/18 du dépôt), avec les règles seules, environ 59 % des phrases contenant un nom ou un lieu "
-                 "ne sont pas détectées ; avec le tagger appris, 13 à 15 %. Sur le dialecte tunisien, le tagger n'apporte pas de gain mesuré.",
+                 CORPUS_FR + " Sur le dialecte tunisien, le tagger n'apporte pas de gain mesuré.",
                  "La couche « modèle local de contexte » n'a pas de chiffre mesuré publié ; ce rapport n'en annonce pas.",
                  "Un nom sans formule d'appel (« Monsieur », « Mme ») est le point faible connu. La détection n'est jamais à 100 %."]),
          ("h2", "4. Ce que ce rapport prouve — et ne prouve pas"),
@@ -163,7 +162,8 @@ def build_report(client, rows, egress, a, anc, watch, layers):
                  f"(chaîne signée, ancre {anc}). Vérification : python -m gateway.verify_audit audit.jsonl --key-hex <clé> --anchor {anc}",
                  "Il ne prouve pas que tout identifiant a été trouvé, ni que d'autres usages de l'IA dans l'entreprise sont maîtrisés. "
                  "Résultat valable pour cet échantillon et cette version uniquement.",
-                 "La mise en regard avec la loi (par exemple loi organique n° 2004-63 en Tunisie, RGPD pour des clients européens) est à faire valider par un juriste.",
+                 "Un texte masqué est pseudonymisé, pas anonymisé : il reste une donnée personnelle au sens du RGPD. La mise en regard avec la loi (par exemple "
+                 "loi organique n° 2004-63 en Tunisie, RGPD pour des clients européens) est à faire valider par un juriste.",
                  "Le journal ne contient que des métadonnées. egress_capture.txt peut contenir des données du client : il lui est remis puis supprimé."]),
          ("h2", "Annexe — décision par requête (sans le texte)"),
          ("table", (["#", "Route", "Raison (journal)", "Types détectés", "Caractères sortis"],
@@ -176,7 +176,7 @@ def build_report(client, rows, egress, a, anc, watch, layers):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Audit de confidentialité IA sur un échantillon client (local).")
-    ap.add_argument("--input", required=True, help="fichier texte, demandes séparées par une ligne ---")
+    ap.add_argument("--input", required=True, help="fichier texte, données fictives uniquement, demandes séparées par une ligne ---")
     ap.add_argument("--client", default="client")
     ap.add_argument("--watch", help="valeurs sensibles connues, une par ligne")
     ap.add_argument("--terms", help="termes confidentiels du client, un par ligne")
