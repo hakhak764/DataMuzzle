@@ -13,7 +13,8 @@ _AR, _END = r"(?<![ء-ي])(?:[وبلف]|لل)?(?:ال)?", r"(?![ء-ي])"
 _PAY = re.compile(
     rf"{_START}(?i:salaires?|salariale?s?|salaries|salary|r[ée]mun[ée]rations?(?! (?:dues? au|du) personnel)|r[ée]mun[ée]r[ée]e?s?|appointements|(?<!je )(?<!tu )(?<!il )(?<!on )(?<!qui )paies?|paye de|payslips?|payrolls?|wages?|"
     r"(?:gross|net|monthly|base|basic) pay|(?<!poids )net [^\n]{0,30}\bbrute?|(?<!poids )brut [^\n]{0,30}\bnet|valeur mensuelle|S21\.G00\.5[0-4]\.\d+|m[ou]ratt?ab[iy]?|rateb[iy]?|chahri[yt]\w*|"
-    r"taux(?= ?:? ?\d+[.,]\d\d(?!\d| ?%))|gagn(?:e|ais|ait|er)|total comp|pay me|paid me|(?:elle|il) touche|je touche|per[çc](?:oi[st]|evait)|earns?|irpp|irg|solde de tout compte|severance|"
+    r"taux(?= ?:? ?\d+[.,]\d\d(?!\d| ?%))|gagn(?:e|ais|ait|er)|total comp|net (?:[àa] payer|to pay)|take[- ]home|(?:mon|ton|son|leur) net|augmentation (?:de|du|salariale)|pay rise|raise of|annual package|package annuel|13 ?[èe]me mois|treizi[èe]me mois|"
+    r"primes? (?:de |d['’]|du )(?:l['’]a[ïi]d|rendement|transport|panier|anciennet[ée]|responsabilit[ée]|pr[ée]sence|fin d['’]ann[ée]e|nuit|scolarit[ée]|risque professionnel)|pay me|paid me|(?:elle|il) touche|je touche|per[çc](?:oi[st]|evait)|earns?|irpp|irg|solde de tout compte|severance|"
     r"(?:net|base) imposable|charges? patronales?|masse salariale|heures? sup(?:p?l[ée]mentaires?|p?)?|taux horaire|hourly rate|overtime)"
     rf"{_STOP}|{_AR}(?:راتب|عرضوا علي|رواتب|مرتب(?:ات)?|[أا]جور|[أا]جر|معاش|ماهية|شهرية|شهريت|مستحقات)(?:ة|ه|ها|ي|ك|نا|هم)?{_END}|{_AR}(?:يتقاضى|[أا]تقاضى|تتقاضى|[نبي]?ي?قبض|نخلص|[اآ]خذها)[ء-ي]{{0,2}}{_END}")
 # These only keep it going, and allow a bare number beside them.
@@ -24,15 +25,17 @@ _PART = re.compile(
 _COIN = (r"\s?(?:[€$]|(?i:dt|tnd|dhs?|mad|da|dzd|eur|euros?|usd|sar|aed|egp|qar|kwd|bhd|omr|lyd|iqd|jod|lbp|dinars?|dirhams?|riyals?|sr|qr|kd|bd|ld|jd|ils|mru|sdg|yer|kmf|djf)(?![^\W_])|"
          r"دينار|درهم|دج|د\.|ريال|جنيه|ليرة|[أا]ورو|يورو|شيكل|فرنك|[أا]وقية)")
 _NOT = r"(?!\s?(?:%|٪|(?i:h|hrs?|heures?|hours?|j|jours?|days?|ans?|mois|years?|kg|km|m2|m²|x|personnes|salari[ée]s)(?![^\W_])|ساعة|ساعات|يوم|أيام|سنة|شهر))"
-_WRITTEN = r"\d{1,3}(?:[ .,'’\u066b\u066c]\d{3})+(?:[.,\u066b]\d{1,3})?|\d+[.,\u066b]\d{2,3}"
-_AMOUNT = re.compile(rf"(?<![\w.,/:\-])(?<!\d )(?P<v>{_WRITTEN}|\d{{2,9}}(?={_COIN}))(?![\w]|[.,/:\-]\d| \d{{3}}(?!\d)){_NOT}")
-_BARE = re.compile(rf"(?<![\w.,\u066b\u066c/:\-])(?<!\d )(?P<v>\d{{3,8}})(?![\w]|[.,\u066b\u066c/:\-]\d| \d){_NOT}")
+_ALONE = r"(?<![\w/\-])(?<!\d[.,\u066b\u066c:])(?<!\d )"   # what stands before a number of its own
+_WRITTEN = r"\d{1,3}(?:[ .,'’\u066b\u066c]\d{3})+(?:[.,\u066b]\d{1,3})?|\d{1,7}[.,\u066b]\d{2,3}"
+_AMOUNT = re.compile(rf"{_ALONE}(?P<v>(?:{_WRITTEN}|\d{{2,9}})(?={_COIN})|(?:{_WRITTEN})(?![\w]|[.,/:\-]\d| \d{{3}}(?!\d))|\d{{1,3}}(?:[.,]\d)?\s?(?:[kK](?=€|(?![^\W_]))|(?i:mille|thousand)|[أا]لف|[آا]لاف)){_NOT}")
+_BARE = re.compile(rf"{_ALONE}(?P<v>\d{{3,6}}\s?[\-–]\s?\d{{3,6}}|\d{{3,8}})(?![\w]|[.,\u066b\u066c/:\-]\d| \d){_NOT}")
+_TOLD = re.compile(rf"\d(?:{_COIN})?[ (]{{1,2}}(?i:nets?|brute?s?|gross)(?! de |[^\W_])")   # "1 800 DT net"
 # With these in its titles, a table of amounts is one of salaries: "matricule", or "nom" beside "net".
 _STAFF = re.compile(rf"{_START}(?i:salari[ée]e?s?|employ[ée]e?s?|employees?|matricule|cnss|staff){_STOP}|{_AR}(?:موظف|[أا]جير|عامل|ضمان){_END}")
 _NAME = re.compile(rf"{_START}(?i:nom|pr[ée]nom|name){_STOP}|{_AR}[اإ]سم{_END}")
 _NET = re.compile(rf"{_START}(?i:net|brute?|gross){_STOP}|{_AR}(?:صافي|خام){_END}")
-_LAW = re.compile(rf"{_START}(?i:smig|smag|salaire minimum|minimum wage){_STOP}|الحد ال[أا]دنى")   # everybody's
-_YEAR = re.compile(r"19[5-9][1-9]|200[1-9]|20[1-3]\d")   # 1900 and 2000 are pay
+_LAW = re.compile(rf"{_START}(?i:smig|smag|salaire minimum|minimum wage){_STOP}|الحد ال[أا]دنى")   # what the law says is nobody's secret
+_YEAR = re.compile(r"(?:(?:19[5-9][1-9]|200[1-9]|20[1-3]\d)(?:\s?[\-–]\s?)?)+")   # 1900 and 2000 are pay
 # a line, or a sentence of it; "M." ends none
 _UNIT = re.compile(r"(?:[^\n.!?؟]|(?<![^\W\d_]{3})\.|[.!?؟](?!\s))+")
 _NUMBERED = re.compile(r"(?i)(?:n[°ºo]\.?|num[ée]ro|ref|art(?:\.|icle)|page|compte|ligne|rubrique|code|form|section|رقم|عدد|حساب|المادة|الفصل|نموذج|سطر)\s*:?\s*$")
@@ -67,9 +70,7 @@ def find_salaries(text: str) -> list[tuple[int, int]]:
     warm, mark, columns, width = 0, "", [], 0
     for m in _UNIT.finditer(text):
         unit, at = m.group(), m.start()
-        pay, part = _PAY.search(unit) is not None, _PART.search(unit) is not None
-        if _LAW.search(unit) is not None:
-            continue
+        pay, part = _PAY.search(unit) is not None or _TOLD.search(unit) is not None, _PART.search(unit) is not None
         if not pay and warm == 0:
             staff = _STAFF.search(unit) is not None or (_NAME.search(unit) is not None and _NET.search(unit) is not None)
             if not (part and staff and _titles(unit)[1]):
@@ -78,11 +79,15 @@ def find_salaries(text: str) -> list[tuple[int, int]]:
         found = [x.span("v") for x in _AMOUNT.finditer(unit)]
         if (pay or part) and re.search(r"[\t;|]", unit) is None:   # in a row, "421000" is the account and "1001" the number of the person
             found += [x.span("v") for x in _BARE.finditer(unit) if _YEAR.fullmatch(x.group("v")) is None and _NUMBERED.search(unit[:x.start("v")]) is None]
+        elif warm > 0 and re.fullmatch(r"\s*\d{3,8}\s*", unit) is not None and _YEAR.fullmatch(unit.strip()) is None:   # "Net à payer" and below it "1650"
+            found.append((len(unit) - len(unit.lstrip()), len(unit.rstrip())))
         if (pay or part) and not found:
             mark, columns, width = _titles(unit)
         elif columns:
             cells = _cells(unit, mark)
             if len(cells) == width:
+                if mark == ",":   # "4329798,420" is two cells
+                    found = []
                 for n in columns:
                     whole = _NUMBER.fullmatch(unit[cells[n][0]:cells[n][1]])
                     if whole is not None:
@@ -90,7 +95,7 @@ def find_salaries(text: str) -> list[tuple[int, int]]:
                         found.append((cells[n][0] + a, cells[n][0] + b))
         last = 0
         for a, b in sorted(found, key=lambda x: (x[0], -x[1])):
-            if a >= last:
+            if a >= last and _LAW.search(unit[max(0, a - 60):a]) is None:
                 out.append((at + a, at + b))
                 last = b
         warm = 3 if pay or (part and warm > 0) else warm if found else warm - 1

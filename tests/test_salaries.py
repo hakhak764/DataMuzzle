@@ -23,6 +23,13 @@ def left(text):
     ("الراتب الصافي: ١٢٠٠٫٥٠٠ د.ت", "الراتب الصافي: █ د.ت"),
     ("يتقاضى العامل أجرا قدره 850 دينار", "يتقاضى العامل أجرا قدره █ دينار"),
     ("They pay me 3450 a month", "They pay me █ a month"),
+    ("Le contrat prévoit 1 800 DT net, prime de l'Aïd 200 DT.", "Le contrat prévoit █ DT net, prime de l'Aïd █ DT."),
+    ("Fourchette de salaire 2025-2026 : 1500-1800 DT", "Fourchette de salaire 2025-2026 : █ DT"),
+    ("Package annuel 54k€, salaire: 1450dt", "Package annuel █€, salaire: █dt"),
+    ("راتبي 3 آلاف درهم", "راتبي █ درهم"),
+    ('{"name":"Ines","salary":1450,"bonus":200}', '{"name":"Ines","salary":█,"bonus":█}'),
+    ("Son salaire est de 1450 DT, loin du SMIG à 528 DT.", "Son salaire est de █ DT, loin du SMIG à 528 DT."),
+    ("Net à payer\n1650\nLe 28/02/2026", "Net à payer\n█\nLe 28/02/2026"),
     # a payslip: the word stands on the first line only
     ("BULLETIN DE PAIE\nBase\t1200,000\nPrime de rendement\t150,000\nRetenue CNSS\t123,930\nNet à payer\t1 105,420",
      "BULLETIN DE PAIE\nBase\t█\nPrime de rendement\t█\nRetenue CNSS\t█\nNet à payer\t█"),
@@ -47,6 +54,9 @@ def test_amounts_of_pay_are_found(text, shown):
     "Il paie 45 DT de parking",
     "Net income rose to 4,200 million in 2024",
     "سعر الكيلو 3500 دينار",
+    "Prix : 1 200 € net de TVA",
+    "Marge brute 45 000 €, résultat net 12 500 €",
+    "net 30 days, invoice 1200",
 ])
 def test_other_numbers_stay(text):
     assert left(text) == text
