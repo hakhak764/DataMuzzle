@@ -79,8 +79,8 @@ def find_salaries(text: str) -> list[tuple[int, int]]:
         found = [x.span("v") for x in _AMOUNT.finditer(unit)]
         if (pay or part) and re.search(r"[\t;|]", unit) is None:   # in a row, "421000" is the account and "1001" the number of the person
             found += [x.span("v") for x in _BARE.finditer(unit) if _YEAR.fullmatch(x.group("v")) is None and _NUMBERED.search(unit[:x.start("v")]) is None]
-        elif warm > 0 and re.fullmatch(r"\s*\d{3,8}\s*", unit) is not None and _YEAR.fullmatch(unit.strip()) is None:   # "Net à payer" and below it "1650"
-            found.append((len(unit) - len(unit.lstrip()), len(unit.rstrip())))
+        elif warm > 0 and re.fullmatch(r"\s*\d{3,8}\s*", unit) is not None:   # "Net à payer" and below it "1650"
+            found += [x.span("v") for x in _BARE.finditer(unit) if _YEAR.fullmatch(x.group("v")) is None]
         if (pay or part) and not found:
             mark, columns, width = _titles(unit)
         elif columns:
