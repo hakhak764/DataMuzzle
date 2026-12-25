@@ -44,6 +44,21 @@ python demo/playground/redact.py "Call Wei Zhang on 415-555-0132"   # or straigh
 The playground runs the rules layer only, the same detector the gateway uses. It is a local demo page with no authentication:
 do not expose it on the internet.
 
+## Use it in your browser
+
+Write to ChatGPT, Claude, Gemini or twelve other AI chats as usual. When you send, the DataMuzzle extension swaps names, phones,
+IDs, bank details and passwords for placeholders. The AI answers with the placeholders, and you read the answer with the real
+values, in a window the site can't look into. No account, no server, no network access.
+
+![A message is typed and sent; the chat receives placeholders; the answer is read with the real values](docs/assets/extension/demo.gif)
+
+It is not in a store yet. In Chrome, Edge or Brave on a computer: download this repository, open `chrome://extensions`, switch on
+**Developer mode**, press **Load unpacked** and choose the `extension` folder. Firefox works too.
+
+It runs in a real browser in our tests, on stand-in pages with the same kinds of editor, not yet on the live sites. Like every use
+of the rules, it misses some names. All 15 sites, numbers, limits, security design and a comparison with similar extensions:
+[docs/BROWSER_EXTENSION.md](docs/BROWSER_EXTENSION.md).
+
 ## Use it inside Claude Code and OpenCode
 
 Your coding agent reads `.env` files, customer CSVs and logs, and sends them to a model provider. The DataMuzzle plugin
@@ -244,6 +259,8 @@ how they were solved.
 - **Core gateway and detection engine:** [GNU AGPL-3.0](LICENSE). You can use, change and share the code. If you run a modified
   version as a network service, you must offer its source to the people who use it. For use under other terms, for example
   inside a closed commercial product, commercial licensing is available on request from Private AI Lab, the project's maker: open an issue.
+- **Browser extension** in [`extension/`](extension/): AGPL-3.0 as a whole, because it contains the detection engine; the code around the
+  detector may be reused under MIT ([details](extension/LICENSE.md)).
 - **Detection rule packs** in [`gateway/rules/`](gateway/rules/) (identifier and phone formats with their checksums): [MIT](gateway/rules/LICENSE),
   so anyone can reuse them freely, in any project.
 - **Coding-agent plugins and MCP server** in [`integrations/`](integrations/): [MIT](integrations/LICENSE).

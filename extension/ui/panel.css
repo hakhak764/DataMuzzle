@@ -1,0 +1,31 @@
+/* SPDX-License-Identifier: MIT */
+body { width: 100%; min-width: 320px; }
+body.popup { width: 372px; }
+header { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px; }
+h1 { flex: 1; font-size: 16px; font-weight: 650; line-height: 1.25; }
+#fox { display: flex; }
+.icon { width: 32px; padding: 0; border: 0; display: grid; place-items: center; }
+#again { margin: 0 16px 10px; padding: 8px 12px; border-radius: 8px; background: var(--tag); font-weight: 600; }
+main { padding: 0 16px 12px; }
+.lead { color: var(--muted); text-wrap: pretty; }
+ul { list-style: none; padding: 0; margin: 12px 0 0; border-top: 1px solid var(--line); }
+li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+li .kind { grid-column: 1; font-size: 12px; color: var(--muted); }
+li .tag { grid-area: 1 / 2; }
+li .value { grid-column: 1; font-weight: 600; unicode-bidi: plaintext; text-align: start; white-space: nowrap; line-height: 1.6; height: 1.6em; overflow: auto hidden; scrollbar-width: none; }   /* one line, whatever it holds: the page can measure this frame */
+[dir=rtl] li .value { text-align: right; }
+li button { grid-column: 2; height: 28px; padding: 0 10px; font-size: 13px; }
+li.kept .value { font-weight: 400; }
+section { margin-top: 14px; }
+h2 { font-size: 13px; font-weight: 650; margin-bottom: 6px; }
+.text { padding: 10px 12px; border-radius: 10px; background: var(--wash); white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext; text-align: start; max-height: 9.5em; overflow: auto; }
+main.reply .text { max-height: none; }
+body:not(.armed) main button, body:not(.armed) .switch { opacity: .55; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+main.file .row, main.reply .row { position: sticky; bottom: 0; margin: 0 -16px; padding: 10px 16px; background: var(--paper); border-top: 1px solid var(--line); }   /* the choice stays in view under a long list */
+main.file ul { margin-bottom: 0; }
+main.file li:last-child { border-bottom: 0; }
+.note { margin-top: 14px; font-size: 13px; }
+footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 16px 10px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
+footer button { height: 24px; font-size: 13px; }
+.sites { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

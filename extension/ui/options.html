@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataMuzzle</title>
+<link rel="icon" href="../icons/icon-32.png">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+<main>
+  <header><span id="fox"></span><h1 data-t="opt.title"></h1><span id="saved" role="status"></span></header>
+  <section>
+    <h2 data-t="opt.what"></h2>
+    <div id="categories"></div>
+  </section>
+  <section>
+    <h2><label for="terms" data-t="opt.words"></label></h2>
+    <textarea id="terms" rows="5" spellcheck="false" dir="auto"></textarea>
+    <p class="help" data-t="opt.wordsHelp"></p>
+  </section>
+  <section>
+    <h2 data-t="opt.send"></h2>
+    <label class="line"><input type="radio" name="send" value="auto"><span data-t="opt.auto"></span></label>
+    <label class="line"><input type="radio" name="send" value="review"><span data-t="opt.review"></span></label>
+  </section>
+  <section>
+    <h2 data-t="opt.sites"></h2>
+    <div id="sites"></div>
+  </section>
+  <section>
+    <h2><label for="language" data-t="opt.language"></label></h2>
+    <select id="language"><option value="auto" data-t="opt.auto.lang"></option><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select>
+  </section>
+  <section>
+    <button id="forget" type="button" data-t="opt.forget"></button>
+    <p class="help" data-t="opt.forgetHelp"></p>
+  </section>
+</main>
+<script src="../core/placeholder.js"></script>
+<script src="../core/strings.js"></script>
+<script src="../core/settings.js"></script>
+<script src="../detector/runtime.js"></script>
+<script src="../core/plan.js"></script>
+<script src="../content/sites.js"></script>
+<script src="fox.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

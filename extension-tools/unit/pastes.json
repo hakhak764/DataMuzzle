@@ -1,0 +1,509 @@
+[
+ {
+  "name": "chrome csv",
+  "text": "name,url,username,password,note\naccounts.google.com,https://accounts.google.com/signin,nadia.trabelsi@gmail.com,tournesol,\nfacebook.com,https://www.facebook.com/login,ntrabelsi,Soleil2024!,\n,https://intranet.local/,nadia,chocolat,old one\nsteg.com.tn,https://espace.steg.com.tn/,08452196,\"mot,avec,virgules\",\n",
+  "private": [
+   "nadia.trabelsi@gmail.com",
+   "tournesol",
+   "Soleil2024!",
+   "chocolat",
+   "mot,avec",
+   "ntrabelsi",
+   "08452196"
+  ]
+ },
+ {
+  "name": "bitwarden csv",
+  "text": "folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp\nSocial,,login,Facebook,,,0,https://facebook.com,nadia,tournesol,JBSWY3DPEHPK3PXP\n,1,login,Gmail,\"recovery: 1234-5678\",,0,https://gmail.com,nadia.trabelsi@gmail.com,soleil,otpauth://totp/Google:nadia?secret=JBSWY3DPEHPK3PXP&issuer=Google\n,,note,Coffre,\"code du coffre 4821\",,0,,,,\n",
+  "private": [
+   "tournesol",
+   "JBSWY3DPEHPK3PXP",
+   "1234-5678",
+   "soleil",
+   "nadia.trabelsi",
+   "4821"
+  ]
+ },
+ {
+  "name": "1password csv",
+  "text": "Title,Url,Username,Password,OTPAuth,Favorite,Archived,Tags,Notes\nGmail,https://gmail.com,nadia,tournesol,,false,false,perso,\nAmazon,https://amazon.fr,nadia@mail.tn,chocolat noir,otpauth://totp/Amazon:x?secret=JBSWY3DPEHPK3PXP,false,false,,\n",
+  "private": [
+   "tournesol",
+   "chocolat noir",
+   "JBSWY3DPEHPK3PXP",
+   "nadia@mail.tn"
+  ]
+ },
+ {
+  "name": "lastpass csv",
+  "text": "url,username,password,totp,extra,name,grouping,fav\nhttps://gmail.com,nadia,tournesol,,,Gmail,Perso,0\nhttp://sn,,,,\"NoteType:Bank Account\nBank Name:BIAT\nAccount Number:08006000671012345678\nPin:4821\",BIAT,Banque,0\nhttps://amazon.fr,nadia,chocolat,,,Amazon,Achats,0\n",
+  "private": [
+   "tournesol",
+   "08006000671012345678",
+   "4821",
+   "chocolat"
+  ]
+ },
+ {
+  "name": "keepass csv",
+  "text": "\"Account\",\"Login Name\",\"Password\",\"Web Site\",\"Comments\"\n\"Gmail\",\"nadia\",\"tournesol\",\"https://gmail.com\",\"\"\n\"WiFi Maison\",\"\",\"chaton\",\"\",\"\"\n",
+  "private": [
+   "tournesol",
+   "chaton"
+  ]
+ },
+ {
+  "name": "keepassxc csv",
+  "text": "\"Group\",\"Title\",\"Username\",\"Password\",\"URL\",\"Notes\",\"TOTP\",\"Icon\",\"Last Modified\",\"Created\"\n\"Root\",\"Gmail\",\"nadia\",\"tournesol\",\"https://gmail.com\",\"\",\"\",\"0\",\"2024-01-01T10:00:00Z\",\"2023-01-01T10:00:00Z\"\n",
+  "private": [
+   "tournesol"
+  ]
+ },
+ {
+  "name": "keepass txt",
+  "text": "Title: Gmail\nUsername: nadia\nPassword: tournesol\nURL: https://gmail.com\nNotes: question secrète : prénom de ma mère = Fatma\n",
+  "private": [
+   "tournesol"
+  ]
+ },
+ {
+  "name": "firefox csv",
+  "text": "\"url\",\"username\",\"password\",\"httpRealm\",\"formActionOrigin\",\"guid\",\"timeCreated\",\"timeLastUsed\",\"timePasswordChanged\"\n\"https://accounts.firefox.com\",\"nadia\",\"tournesol\",,\"https://accounts.firefox.com\",\"{1a2b3c4d-1111-2222-3333-444455556666}\",\"1613123123123\",\"1613123123123\",\"1613123123123\"\n",
+  "private": [
+   "tournesol"
+  ]
+ },
+ {
+  "name": "safari csv",
+  "text": "Title,URL,Username,Password,Notes,OTPAuth\ngmail.com (nadia),https://gmail.com/,nadia,tournesol,,\n",
+  "private": [
+   "tournesol"
+  ]
+ },
+ {
+  "name": "dashlane csv",
+  "text": "username,username2,username3,title,password,note,url,category,otpSecret\nnadia,,,Gmail,tournesol,,https://gmail.com,Email,JBSWY3DPEHPK3PXP\n",
+  "private": [
+   "tournesol",
+   "JBSWY3DPEHPK3PXP"
+  ]
+ },
+ {
+  "name": "env",
+  "text": "APP_NAME=Boutique\nAPP_ENV=production\nAPP_KEY=base64:3Zp0m1vQ6oJ2dN8sKx7tYb5uWc4eRf1gHh9iLj0kMn8=\nDB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_USERNAME=boutique\nDB_PASSWORD=tournesol\nDATABASE_URL=postgresql://ada:tournesol@db.internal:5432/prod\nREDIS_PASSWORD=null\nMAIL_PASSWORD=\"chocolat noir\"\nSTRIPE_SECRET=sk§_live_51HabcDEFghiJKLmnoPQRstu\nJWT_SECRET=supersecret\nAWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY\nAWS_ACCESS_KEY_ID=AK§IAIOSFODNN7EXAMPLE\nSENTRY_DSN=https://0123456789abcdef0123456789abcdef@o12345.ingest.sentry.io/1234\nADMIN_PASS=chaton\nSMTP_PASS=lundi\nexport PGPASSWORD=mardi\nMYSQL_ROOT_PASSWORD=toor\nTELEGRAM_BOT_TOKEN=123456789:AA§ExampleTokenABCdefGHIjklMNOpqrSTU\nSECRET_KEY=mercredi\n",
+  "private": [
+   "3Zp0m1vQ6oJ2",
+   "tournesol",
+   "chocolat noir",
+   "51HabcDEF",
+   "supersecret",
+   "wJalrXUtn",
+   "AK§IAIOSF",
+   "0123456789abcdef0123",
+   "chaton",
+   "lundi",
+   "mardi",
+   "toor",
+   "AAExample",
+   "mercredi"
+  ]
+ },
+ {
+  "name": "compose",
+  "text": "services:\n  db:\n    image: mysql:8\n    environment:\n      MYSQL_ROOT_PASSWORD: tournesol\n      MYSQL_USER: boutique\n      MYSQL_PASSWORD: chocolat\n      - POSTGRES_PASSWORD=soleil\n    command: --default-authentication-plugin=mysql_native_password\n  app:\n    environment:\n      - DB_PASS=chaton\n      - \"ADMIN_PASSWORD=lundi\"\n      - JWT_SECRET=mardi\n",
+  "private": [
+   "tournesol",
+   "chocolat",
+   "soleil",
+   "chaton",
+   "lundi",
+   "mardi"
+  ]
+ },
+ {
+  "name": "yaml k8s",
+  "text": "apiVersion: v1\nkind: Secret\nmetadata:\n  name: db\ntype: Opaque\ndata:\n  username: YWRtaW4=\n  password: dG91cm5lc29s\nstringData:\n  password: \"tournesol\"\n  api-key: chocolat\nspring:\n  datasource:\n    url: jdbc:mysql://db:3306/app?user=ada&password=soleil\n    username: ada\n    password: chaton\n",
+  "private": [
+   "dG91cm5lc29s",
+   "tournesol",
+   "chocolat",
+   "soleil",
+   "chaton"
+  ]
+ },
+ {
+  "name": "conn",
+  "text": "Server=tcp:db.example.com,1433;Database=prod;User Id=ada;Password=tournesol;Encrypt=True;\nServer=db;Uid=ada;Pwd=chocolat;\nmongodb+srv://ada:soleil@cluster0.abcde.mongodb.net/test?retryWrites=true\nredis://:chaton@cache:6379/0\nmysql -u root -plundi boutique\nmysql -u root --password=mardi boutique\npsql \"host=db user=ada password=mercredi dbname=prod\"\nsshpass -p jeudi ssh ada@10.0.0.4\nftp://ada:vendredi@ftp.example.com/\nsmtp://ada%40mail.tn:samedi@smtp.mail.tn:587\n",
+  "private": [
+   "tournesol",
+   "chocolat",
+   "soleil",
+   "chaton",
+   "lundi",
+   "mardi",
+   "mercredi",
+   "jeudi",
+   "vendredi",
+   "samedi",
+   "ada%40mail.tn"
+  ]
+ },
+ {
+  "name": "headers",
+  "text": "GET /api HTTP/1.1\nHost: api.example.com\nAuthorization: Bearer ey§JhbGciOiJIUzI1NiJ9.ey§JzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U\nCookie: sessionid=8f14e45fceea167a5a36dedd4bea2543; csrftoken=aBcDeF123456\nX-Api-Key: 9f8e7d6c5b4a\nX-Auth-Token: abcdef\nProxy-Authorization: Basic YWRhOnRvdXJuZXNvbA==\nAuthorization: Basic YWRhOnRvdXJuZXNvbA==\n",
+  "private": [
+   "ey§JzdWIi",
+   "8f14e45fceea",
+   "aBcDeF123456",
+   "9f8e7d6c5b4a",
+   "YWRhOnRvdXJuZXNvbA"
+  ]
+ },
+ {
+  "name": "curl",
+  "text": "curl -u ada:tournesol https://api.example.com/v1/me\ncurl --user \"ada:chocolat\" https://api.example.com\ncurl -X POST https://api.example.com/login -H 'Content-Type: application/json' -d '{\"email\":\"ada@mail.tn\",\"password\":\"soleil\"}'\ncurl -d \"username=ada&password=chaton\" https://api.example.com/login\ncurl -F password=lundi https://api.example.com\ncurl https://api.example.com?api_key=mardi123\nwget --password=mercredi https://x.example\ncurl -H \"Authorization: Token 0123456789abcdef\" https://x.example\n",
+  "private": [
+   "tournesol",
+   "chocolat",
+   "ada@mail.tn",
+   "soleil",
+   "chaton",
+   "lundi",
+   "mardi123",
+   "mercredi",
+   "0123456789abcdef"
+  ]
+ },
+ {
+  "name": "whatsapp fr",
+  "text": "[12/11/2024 10:14:02] Nadia Trabelsi: Salut, le mot de passe du wifi c'est tournesol\n[12/11/2024 10:14:30] Karim: ok merci\n[12/11/2024 10:15:11] Nadia Trabelsi: et le code de la porte 4821A\n[12/11/2024 10:16:00] +216 98 452 117: mon CIN 08452196\n[12/11/2024 10:17:00] Karim: mon rib 08006000671012345678 biat\n12/11/2024, 10:18 - Nadia: code confirmation 554433\n",
+  "private": [
+   "Nadia Trabelsi",
+   "tournesol",
+   "4821A",
+   "98 452 117",
+   "08452196",
+   "08006000671012345678",
+   "554433"
+  ]
+ },
+ {
+  "name": "whatsapp ar",
+  "text": "[١٢/١١/٢٠٢٤، ١٠:١٤ ص] نادية الطرابلسي: السلام عليكم، كلمة السر متاع الويفي tournesol\n[١٢/١١/٢٠٢٤، ١٠:١٥ ص] كريم حداد: رقمي ٩٨٤٥٢١١٧\nرقم البطاقة 08452196 والاسم نادية الطرابلسي\nكلمة السر هي شمس2024\nالباسورد: قمر\nرقم الحساب ٠٨٠٠٦٠٠٠٦٧١٠١٢٣٤٥٦٧٨\n",
+  "private": [
+   "tournesol",
+   "٩٨٤٥٢١١٧",
+   "08452196",
+   "شمس2024",
+   "قمر",
+   "٠٨٠٠٦٠٠٠٦٧١٠١٢٣٤٥٦٧٨",
+   "نادية الطرابلسي",
+   "كريم حداد"
+  ]
+ },
+ {
+  "name": "hr fr",
+  "text": "Matricule;Nom;Prénom;CIN;Date naissance;Tél;Adresse;RIB;Salaire net;Situation familiale\n0012;Trabelsi;Nadia;08452196;12/03/1990;98452117;12 rue de la Liberté, Nabeul;08006000671012345678;1850,500;Mariée\n0013;Haddad;Karim;07112233;01/07/1985;22334455;Cité El Ons bloc 4;10006035183598478831;2100,000;Célibataire\n",
+  "private": [
+   "Trabelsi",
+   "Nadia",
+   "08452196",
+   "12/03/1990",
+   "98452117",
+   "12 rue",
+   "08006000671012345678",
+   "Haddad",
+   "Karim",
+   "07112233",
+   "22334455",
+   "Cité El Ons",
+   "10006035183598478831"
+  ]
+ },
+ {
+  "name": "hr eg",
+  "text": "الاسم\tالرقم القومي\tالموبايل\tتاريخ الميلاد\tالعنوان\tالمرتب\nمحمد أحمد علي\t29001011234567\t01001234567\t1990-01-01\t15 شارع التحرير الدقي\t12000\nسارة محمود\t28505052100123\t01112345678\t1985-05-05\tمدينة نصر\t15000\n",
+  "private": [
+   "محمد أحمد علي",
+   "29001011234567",
+   "01001234567",
+   "1990-01-01",
+   "15 شارع التحرير",
+   "سارة محمود",
+   "28505052100123",
+   "01112345678",
+   "1985-05-05",
+   "مدينة نصر"
+  ]
+ },
+ {
+  "name": "hr gulf",
+  "text": "Employee Name | Iqama No | Mobile | Passport | IBAN\nAhmed Al-Otaibi | 2123456789 | 0551234567 | A12345678 | SA0380000000608010167519\nFatima Hassan | 784-1990-1234567-1 | +971501234567 | N1234567 | AE070331234567890123456\n",
+  "private": [
+   "Ahmed Al-Otaibi",
+   "2123456789",
+   "0551234567",
+   "A12345678",
+   "SA0380000000608010167519",
+   "Fatima Hassan",
+   "784-1990-1234567-1",
+   "501234567",
+   "N1234567",
+   "AE0703"
+  ]
+ },
+ {
+  "name": "hr us",
+  "text": "First Name,Last Name,SSN,DOB,Home Address,Salary,Emergency Contact\nJohn,Smith,123-45-6789,01/02/1980,\"742 Evergreen Terrace, Springfield, IL 62704\",85000,Mary Smith 415-555-0132\nAna,Lopez,987654321,03/04/1991,\"1 Main St Apt 4, Austin TX\",92000,Luis Lopez (512) 555-0199\n",
+  "private": [
+   "John",
+   "Smith",
+   "123-45-6789",
+   "01/02/1980",
+   "742 Evergreen",
+   "415-555-0132",
+   "Ana",
+   "Lopez",
+   "987654321",
+   "1 Main St",
+   "555-0199"
+  ]
+ },
+ {
+  "name": "fr secu",
+  "text": "Nom : DUPONT\nPrénom : Marie\nNé(e) le : 12/03/1985 à Lyon\nN° de sécurité sociale : 2 85 03 69 123 456 78\nAdresse : 12 bis avenue Jean Jaurès, 69007 Lyon\nTél. : 06 12 34 56 78\nIBAN FR76 3000 6000 0112 3456 7890 189\nN° fiscal : 1234567890123\nN° allocataire CAF : 1234567\nPermis : 12AB34567\nMutuelle n° 00123456\n",
+  "private": [
+   "DUPONT",
+   "Marie",
+   "12/03/1985",
+   "2 85 03 69 123",
+   "12 bis avenue",
+   "06 12 34 56 78",
+   "3000 6000 0112",
+   "1234567890123",
+   "12AB34567",
+   "1234567",
+   "00123456"
+  ]
+ },
+ {
+  "name": "invoice",
+  "text": "FACTURE N° 2024-0117\nClient : Société Karim Haddad SARL\nM.F : 1234567A/A/M/000\nAdresse : 12 rue de la Liberté, 8000 Nabeul\nTél : 72 285 114 / 98 452 117\nDésignation\tQté\tPU HT\tTotal\nMarbre Thala\t12\t85,000\t1 020,000\nBanque : BIAT — RIB 08 006 0006710123456 78\nMontant TTC : 1 213,800 DT\n",
+  "private": [
+   "Karim Haddad",
+   "1234567A",
+   "12 rue de la",
+   "72 285 114",
+   "98 452 117",
+   "0006710123456"
+  ]
+ },
+ {
+  "name": "medical",
+  "text": "Patient: Nadia Trabelsi, 34 ans, née le 12/03/1990, dossier n° 45821\nDr. Sami Ben Youssef\nAdressée par Dr Leila Gharbi pour diabète de type 2.\nTel conjoint: 22334455 (Karim)\nCNAM 12345678/01\nMRN: 00458213  DOB 03/12/1990\nInsurance ID: XYZ123456789\n",
+  "private": [
+   "Nadia Trabelsi",
+   "12/03/1990",
+   "Sami Ben Youssef",
+   "Leila Gharbi",
+   "22334455",
+   "12345678/01",
+   "00458213",
+   "03/12/1990",
+   "XYZ123456789",
+   "45821"
+  ]
+ },
+ {
+  "name": "email thread",
+  "text": "From: Nadia Trabelsi <nadia.trabelsi@biat.com.tn>\nTo: karim.haddad@gmail.com; \"Sami B.\" <sami@example.org>\nCc: rh@example.tn\nSubject: Accès\nDate: Tue, 12 Nov 2024 10:14:02 +0100\n\nBonjour Karim,\nVoici tes accès VPN :\nlogin : khaddad\nmdp : tournesol\nserveur : vpn.example.tn\nCordialement,\nNadia Trabelsi\nResponsable RH | Tél. : +216 72 285 114 | Mob : 98 452 117\n> Le 11 nov. 2024 à 09:00, Karim Haddad <karim.haddad@gmail.com> a écrit :\n> Mon passeport : X123456\n",
+  "private": [
+   "Nadia Trabelsi",
+   "nadia.trabelsi@",
+   "karim.haddad@",
+   "sami@",
+   "rh@",
+   "tournesol",
+   "72 285 114",
+   "98 452 117",
+   "Karim Haddad",
+   "X123456"
+  ]
+ },
+ {
+  "name": "json api",
+  "text": "{\"user\":{\"firstName\":\"Nadia\",\"lastName\":\"Trabelsi\",\"phoneNumber\":\"98452117\",\"nationalId\":\"08452196\",\"birthDate\":\"1990-03-12\",\"address\":{\"street\":\"12 rue de la Liberté\",\"city\":\"Nabeul\"},\"credentials\":{\"login\":\"nadia\",\"password\":\"tournesol\",\"pin\":\"4821\"},\"cardNumber\":\"4111111111111111\",\"cvv\":\"123\"}}",
+  "private": [
+   "Nadia",
+   "Trabelsi",
+   "98452117",
+   "08452196",
+   "1990-03-12",
+   "12 rue",
+   "tournesol",
+   "4821",
+   "4111111111111111",
+   "\"123\""
+  ]
+ },
+ {
+  "name": "json pretty",
+  "text": "{\n  \"full_name\": \"Karim Haddad\",\n  \"email\": \"karim@haddad.tn\",\n  \"password\": \"tournesol\",\n  \"apiKey\": \"chocolat123\",\n  \"refresh_token\": \"abcdefgh\",\n  \"client_secret\": \"s3cr3t\",\n  \"phone\": 98452117,\n  \"ssn\": 123456789\n}",
+  "private": [
+   "Karim Haddad",
+   "karim@haddad.tn",
+   "tournesol",
+   "chocolat123",
+   "abcdefgh",
+   "s3cr3t",
+   "98452117",
+   "123456789"
+  ]
+ },
+ {
+  "name": "xml",
+  "text": "<user><name>Nadia Trabelsi</name><password>tournesol</password><phone>98452117</phone><cin>08452196</cin></user>\n<add key=\"Password\" value=\"chocolat\"/>\n<property name=\"hibernate.connection.password\">soleil</property>\n<connectionStrings><add name=\"Default\" connectionString=\"Server=db;User Id=sa;Password=chaton;\" /></connectionStrings>",
+  "private": [
+   "Nadia Trabelsi",
+   "tournesol",
+   "98452117",
+   "08452196",
+   "chocolat",
+   "soleil",
+   "chaton"
+  ]
+ },
+ {
+  "name": "ini/toml",
+  "text": "[client]\nuser=root\npassword=tournesol\n[default]\naws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY\n[wifi]\nssid=Maison\npsk=chocolat12\n[database]\npassword = \"soleil\"\n",
+  "private": [
+   "tournesol",
+   "wJalrXUtn",
+   "chocolat12",
+   "soleil"
+  ]
+ },
+ {
+  "name": "wifi qr",
+  "text": "WIFI:T:WPA;S:Maison;P:tournesol;;",
+  "private": [
+   "tournesol"
+  ]
+ },
+ {
+  "name": "netrc",
+  "text": "machine api.example.com login ada password tournesol",
+  "private": [
+   "tournesol"
+  ]
+ },
+ {
+  "name": "private key",
+  "text": "-----BEGIN§ OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW\nQyNTUxOQAAACDx\n-----END OPENSSH PRIVATE KEY-----",
+  "private": [
+   "b3BlbnNzaC1rZXktdjE",
+   "QyNTUxOQ"
+  ]
+ },
+ {
+  "name": "md table",
+  "text": "| Service | Login | Mot de passe |\n|---|---|---|\n| Gmail | nadia | tournesol |\n| STEG | 08452196 | chocolat |\n",
+  "private": [
+   "tournesol",
+   "chocolat",
+   "08452196"
+  ]
+ },
+ {
+  "name": "md bold list",
+  "text": "- **Login**: nadia\n- **Mot de passe**: tournesol\n- **PIN**: 4821\n- **Téléphone**: 98452117\n* Password — chocolat\n",
+  "private": [
+   "tournesol",
+   "4821",
+   "98452117",
+   "chocolat"
+  ]
+ },
+ {
+  "name": "listing FR",
+  "text": "Mes comptes :\nGmail / nadia / tournesol\nMot de passe Facebook = chocolat\nMDP wifi = soleil\ncode PIN carte = 4821\ncode sim 1234\nmdp chaton\npassword is lundi\nmy password is \"mardi\"\nmon mot de passe est mercredi\nle mot de passe c'est jeudi",
+  "private": [
+   "chocolat",
+   "soleil",
+   "4821",
+   "1234",
+   "chaton",
+   "lundi",
+   "mardi",
+   "mercredi",
+   "jeudi"
+  ]
+ },
+ {
+  "name": "excel paste",
+  "text": "Nom\tPrénom\tCIN\tTél\tEmail\nTrabelsi\tNadia\t08452196\t98 452 117\tnadia@mail.tn\nHaddad\tKarim\t07112233\t22 334 455\tkarim@mail.tn",
+  "private": [
+   "Trabelsi",
+   "Nadia",
+   "08452196",
+   "98 452 117",
+   "nadia@",
+   "Haddad",
+   "Karim",
+   "07112233",
+   "22 334 455",
+   "karim@"
+  ]
+ },
+ {
+  "name": "vcard",
+  "text": "BEGIN:VCARD\nVERSION:3.0\nN:Trabelsi;Nadia;;;\nFN:Nadia Trabelsi\nTEL;TYPE=CELL:+21698452117\nTEL;TYPE=HOME:72285114\nEMAIL;TYPE=INTERNET:nadia@mail.tn\nADR;TYPE=HOME:;;12 rue de la Liberté;Nabeul;;8000;Tunisia\nBDAY:1990-03-12\nEND:VCARD",
+  "private": [
+   "Nadia Trabelsi",
+   "98452117",
+   "72285114",
+   "nadia@mail.tn",
+   "12 rue",
+   "1990-03-12",
+   "Trabelsi;Nadia"
+  ]
+ },
+ {
+  "name": "sql",
+  "text": "INSERT INTO users (id, name, email, password, phone) VALUES (1, 'Nadia Trabelsi', 'nadia@mail.tn', 'tournesol', '98452117');\nUPDATE users SET password = 'chocolat' WHERE id = 1;\nCREATE USER 'ada'@'%' IDENTIFIED BY 'soleil';\nALTER USER postgres WITH PASSWORD 'chaton';",
+  "private": [
+   "Nadia Trabelsi",
+   "nadia@mail.tn",
+   "tournesol",
+   "98452117",
+   "chocolat",
+   "soleil",
+   "chaton"
+  ]
+ },
+ {
+  "name": "code hardcoded",
+  "text": "const db = mysql.createConnection({ host: \"db\", user: \"root\", password: \"tournesol\" });\n$conn = new mysqli(\"localhost\", \"root\", \"chocolat\", \"boutique\");\npassword = 'soleil'\ndefine('DB_PASSWORD', 'chaton');\nrequests.post(url, auth=(\"ada\", \"lundi\"))\nString password = \"mardi\";\nclient.login(username=\"ada\", password=\"mercredi\")\nos.environ[\"DB_PASSWORD\"] = \"jeudi\"\n$password = \"vendredi\";",
+  "private": [
+   "tournesol",
+   "chocolat",
+   "soleil",
+   "chaton",
+   "lundi",
+   "mardi",
+   "mercredi",
+   "jeudi",
+   "vendredi"
+  ]
+ },
+ {
+  "name": "net use",
+  "text": "net user ada tournesol /add\nrunas /user:ada\nnet use Z: \\\\srv\\share /user:ada chocolat\nssh ada@41.226.11.7 (pass: soleil)\nFTP host: ftp.x.tn user: ada pass: chaton",
+  "private": [
+   "tournesol",
+   "chocolat",
+   "soleil",
+   "chaton"
+  ]
+ }
+]

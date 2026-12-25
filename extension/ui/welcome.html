@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataMuzzle</title>
+<link rel="icon" href="../icons/icon-32.png">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="welcome.css">
+</head>
+<body>
+<main>
+  <header><span id="fox"></span><nav id="langs"></nav></header>
+  <h1 data-t="hi.title"></h1>
+  <p class="lead" data-t="hi.lead"></p>
+  <div class="demo">
+    <section>
+      <h2><label for="you" data-t="hi.you"></label></h2>
+      <textarea id="you" rows="7" dir="auto" spellcheck="false"></textarea>
+    </section>
+    <section>
+      <h2 data-t="hi.ai"></h2>
+      <div id="ai" class="out" dir="auto" aria-live="polite"></div>
+    </section>
+  </div>
+  <p class="help" data-t="hi.try"></p>
+  <section class="limits">
+    <h2 data-t="hi.limits"></h2>
+    <ul><li data-t="hi.limit1"></li><li data-t="hi.limit2"></li><li data-t="hi.limit3"></li></ul>
+    <p data-t="hi.local"></p>
+  </section>
+  <section>
+    <h2 data-t="opt.sites"></h2>
+    <div id="sites" class="sites"></div>
+  </section>
+</main>
+<script src="../core/placeholder.js"></script>
+<script src="../core/strings.js"></script>
+<script src="../core/settings.js"></script>
+<script src="../core/vault.js"></script>
+<script src="../detector/runtime.js"></script>
+<script src="../detector/detector.js"></script>
+<script src="../detector/table-rules.js"></script>
+<script src="../detector/tables.js"></script>
+<script src="../core/named.js"></script>
+<script src="../core/reading.js"></script>
+<script src="../core/plan.js"></script>
+<script src="../content/sites.js"></script>
+<script src="fox.js"></script>
+<script src="welcome.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+/* SPDX-License-Identifier: MIT. Shared by the panel, the settings page and the first page. Colours come from the DataMuzzle logo. */
+:root { --ink: #0b1020; --muted: #55626c; --paper: #fff; --wash: #f3f8f8; --line: #d9e3e6; --teal: #0b7f7c; --tag: #dff3f1; --red: #b3261e; --fox-ink: #0b1020; color-scheme: light; }
+:root.dark { --ink: #eef4f5; --muted: #a3b2ba; --paper: #141b24; --wash: #1b2530; --line: #2f3b47; --teal: #3fd6c6; --tag: #14403c; --red: #ff8a80; --fox-ink: #eef4f5; color-scheme: dark; }
+* { box-sizing: border-box; margin: 0; }
+body { font: 400 14px/1.45 system-ui, "Segoe UI", "Noto Sans Arabic", Tahoma, sans-serif; color: var(--ink); background: var(--paper); }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { height: 32px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: transparent; cursor: pointer; white-space: nowrap; }
+button:hover { border-color: var(--teal); }
+button.main { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+button.link { border: 0; padding: 0 4px; color: var(--teal); text-decoration: underline; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.tag { display: inline-block; direction: ltr; unicode-bidi: isolate; font: 600 12px/1.5 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; padding: 1px 6px; border-radius: 5px; background: var(--tag); white-space: nowrap; }
+mark { background: var(--tag); color: inherit; border-radius: 4px; padding: 0 3px; unicode-bidi: isolate; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.muted { color: var(--muted); }
+.switch { appearance: none; flex: none; width: 38px; height: 22px; border-radius: 11px; background: var(--muted); position: relative; cursor: pointer; transition: background .15s; }
+.switch::after { content: ""; position: absolute; inset-block-start: 3px; inset-inline-start: 3px; width: 16px; height: 16px; border-radius: 8px; background: var(--paper); transition: inset-inline-start .15s; }
+.switch:checked { background: var(--teal); }
+.switch:checked::after { inset-inline-start: 19px; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

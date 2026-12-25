@@ -1,0 +1,147 @@
+{
+  "manifest_version": 3,
+  "name": "DataMuzzle",
+  "description": "__MSG_description__",
+  "default_locale": "en",
+  "version": "0.1.0",
+  "homepage_url": "https://github.com/hakhak764/DataMuzzle",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background/worker.js"
+  },
+  "action": {
+    "default_title": "DataMuzzle",
+    "default_popup": "ui/panel.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    }
+  },
+  "options_ui": {
+    "page": "ui/options.html",
+    "open_in_tab": true
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://gemini.google.com/*",
+        "https://claude.ai/*",
+        "https://chat.deepseek.com/*",
+        "https://grok.com/*",
+        "https://copilot.microsoft.com/*",
+        "https://copilot.com/*",
+        "https://www.copilot.com/*",
+        "https://copilot.cloud.microsoft/*",
+        "https://m365.cloud.microsoft/*",
+        "https://www.perplexity.ai/*",
+        "https://muse.ai/*",
+        "https://www.muse.ai/*",
+        "https://www.meta.ai/*",
+        "https://chat.qwen.ai/*",
+        "https://duck.ai/*",
+        "https://www.kimi.com/*",
+        "https://chat.mistral.ai/*",
+        "https://poe.com/*",
+        "https://huggingface.co/chat/*"
+      ],
+      "js": [
+        "detector/runtime.js",
+        "detector/detector.js",
+        "detector/table-rules.js",
+        "detector/tables.js",
+        "core/placeholder.js",
+        "core/strings.js",
+        "core/settings.js",
+        "core/vault.js",
+        "core/named.js",
+        "core/people.js",
+        "core/reading.js",
+        "core/plan.js",
+        "content/sites.js",
+        "ui/fox.js",
+        "content/editor.js",
+        "content/pill.js",
+        "content/replies.js",
+        "content/files.js",
+        "content/main.js"
+      ],
+      "css": [
+        "content/marks.css"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://gemini.google.com/*",
+        "https://claude.ai/*",
+        "https://chat.deepseek.com/*",
+        "https://grok.com/*",
+        "https://copilot.microsoft.com/*",
+        "https://copilot.com/*",
+        "https://www.copilot.com/*",
+        "https://copilot.cloud.microsoft/*",
+        "https://m365.cloud.microsoft/*",
+        "https://www.perplexity.ai/*",
+        "https://muse.ai/*",
+        "https://www.muse.ai/*",
+        "https://www.meta.ai/*",
+        "https://chat.qwen.ai/*",
+        "https://duck.ai/*",
+        "https://www.kimi.com/*",
+        "https://chat.mistral.ai/*",
+        "https://poe.com/*",
+        "https://huggingface.co/chat/*"
+      ],
+      "js": [
+        "content/inputs.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "ui/panel.html"
+      ],
+      "matches": [
+        "https://chat.deepseek.com/*",
+        "https://chat.mistral.ai/*",
+        "https://chat.qwen.ai/*",
+        "https://chatgpt.com/*",
+        "https://claude.ai/*",
+        "https://copilot.cloud.microsoft/*",
+        "https://copilot.com/*",
+        "https://copilot.microsoft.com/*",
+        "https://duck.ai/*",
+        "https://gemini.google.com/*",
+        "https://grok.com/*",
+        "https://huggingface.co/*",
+        "https://m365.cloud.microsoft/*",
+        "https://muse.ai/*",
+        "https://poe.com/*",
+        "https://www.copilot.com/*",
+        "https://www.kimi.com/*",
+        "https://www.meta.ai/*",
+        "https://www.muse.ai/*",
+        "https://www.perplexity.ai/*"
+      ]
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"
+  },
+  "minimum_chrome_version": "125",
+  "incognito": "split"
+}
