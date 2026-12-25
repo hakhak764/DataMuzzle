@@ -3,6 +3,7 @@ Arabizi/Franco and Latin script. Generic regional lexicons + context cues; no ML
 """
 import re
 
+from .arabic_names import find_arabic_names
 from .latin_names import find_latin_names
 
 # ---- lexicons (generic, region-wide; not exhaustive) --------------------------------------
@@ -206,6 +207,7 @@ def find_names_locations(text: str):
     spans += [("PER", s, e, strong) for s, e, strong in find_latin_names(text)]
     # standalone ambiguous first names (common words too) are not evidence on their own
     spans = [x for x in spans if not (x[0] == "PER" and _ambiguous_only(text[x[1]:x[2]]))]
+    spans += [("PER", s, e, strong) for s, e, strong in find_arabic_names(text)]
     return _merge_per(spans)
 
 

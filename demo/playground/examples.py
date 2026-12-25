@@ -79,8 +79,8 @@ SCENARIOS = [
      "text": "Call transcript: my number is nine eight one two three four five six, and my name is Peter Lindqvist.",
      "visible": "Nothing personal. A number spelled out in words is masked as a spoken number."},
     {"id": "meeting-ar", "sector": "Office", "lang": "AR",
-     "text": "ناقش المدير مع رنيم الكبيسي خطة الربع القادم، وأرسلت تقريرها إلى سوزان.",
-     "visible": "MISSED: سوزان. A lone first name that is not in the name list, with no cue word around it, gets through "
+     "text": "ناقش المدير مع رنيم الكبيسي خطة الربع القادم، وأرسلت تقريرها إلى أمل.",
+     "visible": "MISSED: أمل. A lone first name that is an everyday word too (hope), with no cue word around it, gets through "
                 "the rules layer. The optional tagger (docs/18) or the private model is the fix; see BENCHMARK.md."},
 ]
 

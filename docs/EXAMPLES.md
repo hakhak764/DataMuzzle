@@ -299,12 +299,12 @@ All of these are also buttons on the [playground page](../README.md#try-it-in-60
 
 **What the user typed**
 
-<p dir="rtl">ناقش المدير مع رنيم الكبيسي خطة الربع القادم، وأرسلت تقريرها إلى سوزان.</p>
+<p dir="rtl">ناقش المدير مع رنيم الكبيسي خطة الربع القادم، وأرسلت تقريرها إلى أمل.</p>
 
 **What the external LLM receives**
 
-<p dir="rtl">ناقش المدير مع [PER_1] خطة الربع القادم، وأرسلت تقريرها إلى سوزان.</p>
+<p dir="rtl">ناقش المدير مع [PER_1] خطة الربع القادم، وأرسلت تقريرها إلى أمل.</p>
 
 **Masked:** `[PER_1]` person
 
-**Left visible:** MISSED: سوزان. A lone first name that is not in the name list, with no cue word around it, gets through the rules layer. The optional tagger (docs/18) or the private model is the fix; see BENCHMARK.md.
+**Left visible:** MISSED: أمل. A lone first name that is an everyday word too (hope), with no cue word around it, gets through the rules layer. The optional tagger (docs/18) or the private model is the fix; see BENCHMARK.md.
