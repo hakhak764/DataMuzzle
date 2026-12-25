@@ -173,7 +173,7 @@ function distinctive(type, v) {
   if (type === "EMAIL") return v.includes("@");
   if (type === "SECRET" || type === "ENCODED") return !/\s/.test(v) && (/\p{L}/u.test(v) && /\p{Nd}/u.test(v) || v.length >= 8 && /\p{Nd}|[^\p{L}\p{N}_.,:;/()\-]/u.test(v));
   if (type === "LOC") return false;
-  return digits(v) >= (type === "NATID" || type === "PASSPORT" || type === "PLATE" ? 5 : 6) && !/\p{L}{3}/u.test(v);
+  return digits(v) >= (/^(?:NATID|STAFFID|PASSPORT|PLATE)$/.test(type) ? 5 : 6) && !/\p{L}{3}/u.test(v);
 }
 const WORD_START = /(?<![\p{L}\p{N}])(?=\S)|(?<=[\p{L}\p{N}])(?=[^\p{L}\p{N}\s])/gu, ALNUM = /[\p{L}\p{N}]/u;
 /** The words of a name that give the person away alone: "Pour ROUSSILLON" after "Corinne Roussillon". Not Mark, Grant or Page. */

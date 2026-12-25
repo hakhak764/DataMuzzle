@@ -43,6 +43,7 @@ const _kind = cached((title) => {
   for (const [kind, rx] of R._TITLES) if (search(rx, title)) return kind;
   return search(R._MAYBE_NAME, title) && !search(R._NOT_A_PERSON, title) ? "?" : null;
 });
+const named = (kind) => (kind === "LONGID" ? "COMPANYID" : kind);
 const _score = (kinds) => kinds.reduce((t, k) => t + (k ? 2 - (k === "?") : 0), 0);
 
 // ---------------------------------------------------------------- lines and cells
@@ -107,7 +108,7 @@ function tableSpans(text, found, message = false) {
     if (readings[0].some((row) => row.end > row.start && lineEnd(read_, row.start) < row.end)) readings.push(_rows(read_, start, delimiter, false));
     for (const rows of readings) read(read_, delimiter, rows);
   }
-  return spans;
+  return spans.map(([kind, a, b]) => [named(kind), a, b]);
 }
 
 // message: titles the Python file doesn't know: [kind, the whole title, somewhere in a line]
@@ -161,7 +162,7 @@ function _oneColumn(text, message) {
       }
     }
     if (some.length > 6) return spans;   // a text
-    if (some.length <= 3) spans.push([kind, a, b]);
+    if (some.length <= 3 && _isValue(kind, text.slice(a, b), message)) spans.push([kind, a, b]);
   }
   return spans;
 }
@@ -281,10 +282,11 @@ function _pair(text, row, delimiter, header, message) {
   const form = _isForm(text, row), spans = [];
   filled.slice(0, -1).forEach(([a, b, cell], i) => {
     const sure = b - a <= 60 && (i === 0 || (form && i % 2 === 0)) ? _sureCell(cell) : 0;
-    if (!sure) return;
+    const kind = _kind(_plain(_bare(cell)));
+    if (!sure || (delimiter === "," && R._OFFICE.has(kind) && times2(cell) > 2)) return;   // "Matricule 4512 net 950,500 DT"
     const values = form ? filled.slice(i + 1, i + 2) : filled.slice(i + 1), others = values.map((v) => _likeATitle(v[2]));
     if (header && others.some(Boolean)) return;
-    const kind = _kind(_plain(_bare(cell))), most = sure === 2 && delimiter !== "," ? 2 : 1;
+    const most = sure === 2 && delimiter !== "," ? 2 : 1;
     values.forEach(([s, e, value], j) => { if (!others[j] && _isShort(value, most) && _isValue(kind, value, message)) spans.push([kind, s, e]); });
   });
   return spans;
@@ -305,8 +307,13 @@ function _titles(text, rows, n, delimiter, underTitles, ruled, first, message) {
   if (n + 1 === rows.length || matchAt(R._LOG_LINE, line) || (R._CODE_LINE.has(delimiter) && matchAt(R._CODE_LINE.get(delimiter), line))) return NOTHING;
   const next = row.cells.slice(1).filter(([a, b]) => a < b), spaced = delimiter === "," && next.length > 0 && next.every(([a]) => text[a - 1] === " ");
   if ((spaced && search(R._CALL, line)) || (delimiter === "\t" && "\t ".includes(line[0]) && search(R.TAB_CODE, line))) return NOTHING;
-  const raw = row.cells.map(([a, b]) => text.slice(a, Math.min(b, a + 300))), titles = raw.map((t) => trim(_bare(t))), plain = titles.map(_plain);
+  const raw = row.cells.map(([a, b]) => text.slice(a, Math.min(b, a + 300))), titles = raw.map((t) => trim(_bare(t)));
+  let plain = titles.map(_plain);
   let kinds = plain.map((p, i) => { const own = _kind(p) || _kind(_plain(raw[i])), more = message && (!own || own === "?") ? added(p) : null; return more && more !== "PER" ? more : own ?? (more && "?"); });   // "Employee ID" is no name
+  if (delimiter === ",") {   // "Mr Ellis, employee no 4471" has its number: the "1,987.63" of the next line is not a column of numbers
+    plain = plain.map((p, i) => (R._OFFICE.has(kinds[i]) && times2(titles[i]) > 2 ? "" : p));
+    kinds = kinds.map((k, i) => (plain[i] ? k : null));
+  }
   if (!kinds.some(Boolean) || (message && (_isCode(text, rows, n, delimiter) || raw.some((c) => LABELLED.test(c))))) return NOTHING;
   const below = rows.slice(n + 1, n + 21).filter((r) => r.cells.some(([a, b]) => a < b) && !(delimiter === "|" && isSeparator(text, r)));
   if (!below.length) return NOTHING;
@@ -383,11 +390,12 @@ function _columns(text, table, names, message) {
 }
 
 function _isValue(kind, cell, message) {
-  if (message && kind !== "SECRET" && (R._SURE_KINDS.has(kind) ? !DIGIT.test(cell) || AMOUNT.test(cell) || (/^(?:NATID|TAXID)$/.test(kind) && /(?<![\p{L}\p{N}])\p{L}{4,}(?![\p{L}\p{N}])/u.test(cell)) : kind === "PER" ? !LETTER.test(cell) : kind === "DOB" && !DIGIT.test(cell))) return false;
+  if (message && kind !== "SECRET" && (R._SURE_KINDS.has(kind) ? !DIGIT.test(cell) || AMOUNT.test(cell) || ((kind === "NATID" || R._OFFICE.has(kind)) && !/^(?:ACCOUNT|RIB)$/.test(kind) && /(?<![\p{L}\p{N}])\p{L}{4,}(?![\p{L}\p{N}])/u.test(cell)) : kind === "PER" ? !LETTER.test(cell) : kind === "DOB" && !DIGIT.test(cell))) return false;
   if (cell.length <= 9 && R._NO_VALUE.has(trim(sub(R.NOT_WORD, " ", cell)).toLowerCase())) return false;
+  if (times2(cell) < (R._LEAST_DIGITS.get(kind) ?? 0)) return false;
   return ALNUM.test(cell) || (kind === "SECRET" && [...cell].some((c) => !" -–—_.".includes(c)));   // "!!??" is a password
 }
 
 DM.tableSpans = tableSpans;
-DM.titleKind = (title) => _kind(_plain(_bare(title)));   // what a title, or the name of a field, says the value is
+DM.titleKind = (title) => named(_kind(_plain(_bare(title))));   // what a title, or the name of a field, says the value is
 })();

@@ -38,7 +38,8 @@ SCENARIOS = [
     {"id": "hr-salary", "sector": "HR", "lang": "EN",
      "text": "HR note: employee Ahmed Al-Mansoori (ID EMP-20931) asks to change his salary account to "
              "AE94 0260 0010 1555 5555 555. Personal email: ahmed.m@gmail.com. Passport number: N1234567.",
-     "visible": "MISSED: the internal employee ID EMP-20931. Internal ID formats are company-specific; add a pattern or the term list."},
+     "visible": "Nothing personal. An employee number is masked when a word such as \"employee number\" or the prefix EMP stands beside it; other "
+                "internal formats are company-specific, so add a pattern or the term list."},
     {"id": "hr-egypt-ar", "sector": "HR", "lang": "AR",
      "text": "بيانات الموظف: محمود عبد الفتاح، الرقم القومي 28901011234567، الهاتف 01012345678، البريد mahmoud.af@example.com.eg.",
      "visible": "Nothing personal. The compound family name is masked whole."},
@@ -78,8 +79,8 @@ SCENARIOS = [
      "text": "Call transcript: my number is nine eight one two three four five six, and my name is Peter Lindqvist.",
      "visible": "Nothing personal. A number spelled out in words is masked as a spoken number."},
     {"id": "meeting-ar", "sector": "Office", "lang": "AR",
-     "text": "ناقش المدير مع رنيم الكبيسي خطة الربع القادم، وأرسلت تقريرها إلى سوزان.",
-     "visible": "MISSED: سوزان. A lone first name that is not in the name list, with no cue word around it, gets through "
+     "text": "ناقش المدير مع رنيم الكبيسي خطة الربع القادم، وأرسلت تقريرها إلى أمل.",
+     "visible": "MISSED: أمل. A lone first name that is an everyday word too (hope), with no cue word around it, gets through "
                 "the rules layer. The optional tagger (docs/18) or the private model is the fix; see BENCHMARK.md."},
 ]
 

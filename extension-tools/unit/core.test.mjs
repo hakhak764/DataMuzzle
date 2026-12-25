@@ -452,6 +452,18 @@ test("letters written as HTML codes, and tables in the source of a page", () => 
   check("<table>\n<tr><th>Site</th><th>Mot de passe</th></tr>\n<tr><td>Gmail</td><td>tournesol</td></tr>\n<tr><td>FB</td><td>chocolat</td></tr>\n</table>", ["tournesol", "chocolat"], ["Gmail", "<th>Mot de passe</th>", "</table>"]);
   assert.equal(hide("Fish &amp; chips, caf&eacute; &lt;b&gt;"), "Fish &amp; chips, caf&eacute; &lt;b&gt;");
 });
+test("your own words in a script the rules know nothing of", () => {
+  for (const [word, text] of [["项目银河", "见项目银河的报告 📈"], ["გალაქტიკა", "ეს არის გალაქტიკა, 2026"], ["은하", "제목: 은하"]]) assert.equal(hide(text, new Vault("KQT"), undefined, { terms: [word] }), text.replace(word, "[PRIVATE_KQT1]"));
+});
+test("the numbers of an office, phones, birth dates and names of the 22 Arab countries", () => {
+  check("Matricule CNSS : 12345678-90", ["12345678-90"], ["Matricule CNSS : "]);
+  check("SIRET 732 829 320 00074 et n° TVA FR44732829320", ["732 829 320 00074", "FR44732829320"]);
+  check("Matricule fiscal: 1234567/A/M/000", ["1234567/A"], ["Matricule fiscal: "]);
+  check("الرقم الوظيفي: 45821، رقم الضمان الاجتماعي 1098765432", ["45821", "1098765432"], ["الرقم الوظيفي: "]);
+  check("Virement de BENALI SOFIANE, né le 3 mars 1987", ["BENALI", "SOFIANE", "1987"], ["Virement de "]);
+  check("اتصل بخالد المنصوري على 0501234567", ["المنصوري", "0501234567"], ["اتصل "]);
+  check("Nom;Matricule;N° CNSS\nSonia Gharbi;4512;1234567890\nAli Trabelsi;4513;1234567891", ["Gharbi", "4512", "4513", "1234567891"], ["Nom;Matricule;N° CNSS"]);
+});
 test("a file whose letters are written in codes counts as not checked", () => {
   const read = (s) => decodeText(new TextEncoder().encode(s).buffer);
   for (const s of ["{\\rtf1\\ansi \\u1582?\\u1575?\\u1604?\\u1583?}", "From: a@b.tn\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\nMme N=C3=A9jla Ben Salah, t=C3=A9l 98=\r\n452117", "Subject: =?UTF-8?B?2K7Yp9mE2K8=?=\r\n\r\nx", "BEGIN:VCARD\nFN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:=D8=AE=D8=A7\nEND:VCARD"]) assert.equal(read(s), null, s);

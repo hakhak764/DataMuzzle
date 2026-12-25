@@ -70,6 +70,13 @@ Structured values (phones, IDs, IBANs, cards, emails) are the easy part. Names a
 still fails, and where an Arabic-first gateway has to earn trust. On the same set Presidio catches 77 of 121 names and flags 23 of
 40 clean sentences.
 
+## Every kind of data, in 22 Arab countries
+
+Names are one kind of value among twenty-one. [`docs/27-arab-coverage.md`](docs/27-arab-coverage.md) counts national IDs, tax and social security numbers, accounts,
+plates and addresses, one row per country, and salaries, illnesses and the rest by language. On that invented set, written by the same model family as the
+rules, the detector alone hides 33.1% of the values completely, and 46.4% with the MCP
+server's table reading.
+
 ## Attacks and secrets (CI gate on every pull request)
 
 `bench/attack_replay.py`, invented data: 1 of 59 disguised values gets through (health information), 13 of 16 prompt injections are
@@ -104,6 +111,6 @@ Add `TAGGER_MODEL=model.json.gz` (train it as `docs/18-learned-tagger.md` says, 
 - No independent dialect data. **A labelled sample of real (consented, anonymised) Tunisian, Libyan or Gulf messages is the single
   most useful contribution** anyone could make to this benchmark. Open an issue before sending data; never paste real personal data
   into an issue.
-- Not measured yet: WikiANN, MultiNERD and Wojood (they need Hugging Face access), addresses in any language, a tuned Presidio, the
+- Not measured yet: WikiANN, MultiNERD and Wojood (they need Hugging Face access), real addresses, a tuned Presidio, the
   local-model layer (`--llm`) on a real server.
 - One run, one machine. Detector speed on the 1 GB production server is not measured with the tagger on.

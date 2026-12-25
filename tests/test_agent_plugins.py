@@ -202,4 +202,4 @@ def test_cli_mask_restore_drop():
 def test_agent_bench_holds():
     r = subprocess.run([sys.executable, str(ROOT / "bench" / "run_agent_bench.py")], capture_output=True, text=True,
                        timeout=300)
-    assert "CAUGHT: 50/52" in r.stdout and "CLEAN LINES FLAGGED: 0/8" in r.stdout, r.stdout
+    assert "CAUGHT: 52/52" in r.stdout and "CLEAN LINES FLAGGED: 0/8" in r.stdout, r.stdout

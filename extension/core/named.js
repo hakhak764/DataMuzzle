@@ -129,7 +129,7 @@ const FOLLOW = new RegExp(`^(?:provisoire|temporaire|temporary|actuel|admin|root
 /** "door code 4471#", "permis n° 971234100567": a value with a figure in it, right after its name. */
 function* loose(text) {
   for (const m of text.matchAll(FIGURES)) {
-    const at = m.index, line = text.slice(Math.max(0, at - 62), at), whole = line.slice(line.lastIndexOf("\n") + 1), name = /(?:employee|staff|worker|badge|member|id|matr)[ \t]*(?:no|nr)?\.?[ \t]*$/i.test(whole) && kindOf(whole.replace(/[.\s]+$/, "").split(/[^\p{L} ]/u).at(-1).trim())?.kind === "NATID" ? NAME.exec(whole.replace(/[.\s]+$/, ""))?.[0] : NAME.exec(whole.replace(/[ \t]*(?:(?<!\p{L})(?:n[°ºo]\.?|nr\.?|num[eé]ro|number|رقم)|#)?[ \t]*$/iu, "").replace(/[ \t]*\([\p{Lu}]{2,6}\)$/u, ""))?.[0];
+    const at = m.index, line = text.slice(Math.max(0, at - 62), at), whole = line.slice(line.lastIndexOf("\n") + 1), name = /(?:employee|staff|worker|badge|member|id|matr)[ \t]*(?:no|nr)?\.?[ \t]*$/i.test(whole) && /^(?:NATID|STAFFID|SOCIALID)$/.test(kindOf(whole.replace(/[.\s]+$/, "").split(/[^\p{L} ]/u).at(-1).trim())?.kind ?? "") ? NAME.exec(whole.replace(/[.\s]+$/, ""))?.[0] : NAME.exec(whole.replace(/[ \t]*(?:(?<!\p{L})(?:n[°ºo]\.?|nr\.?|num[eé]ro|number|رقم)|#)?[ \t]*$/iu, "").replace(/[ \t]*\([\p{Lu}]{2,6}\)$/u, ""))?.[0];
     if (!name) continue;
     const words = name.split(/\s+/), tail = ARABIC.test(words.at(-1)) && /^(?!(?:19|20)\p{Nd}{2}(?!\p{Nd}))\p{Nd}{4,8}(?!\p{Nd})/u.test(text.slice(at, at + 9));   // "رمز التحقق الذي وصلني 663091": Arabic says the rest of the name after it
     for (let n = 1; n <= Math.min(5, words.length); n++) {
@@ -193,9 +193,18 @@ function trimmed(v, before) {
   return v.replace(/[,;.:؟،]+$/u, "");
 }
 const SCHEME = /^(?:bearer|basic|token|digest|apikey) +(?=\S{4})/i;   // Authorization: Bearer ...
+/** Where the line of `at` begins. Values are asked about from left to right, so only what is new is read: one line can be 100 KB long. */
+const line = { text: "", at: 0, start: 0 };
+function lineStart(text, at) {
+  if (line.text !== text || at < line.at) Object.assign(line, { text, at: 0, start: 0 });
+  const n = text.slice(line.at, at).lastIndexOf("\n");
+  if (n >= 0) line.start = line.at + n + 1;
+  line.at = at;
+  return line.start;
+}
 /** The part of the value that is the password or key; "" when it is code, a sentence or a hole to fill in. */
 function secret(text, j) {
-  const line0 = text.lastIndexOf("\n", j.start - 1) + 1, from = text.lastIndexOf(j.name, j.start), before = text.slice(Math.max(line0, j.start - 300), Math.max(line0, from));   // the line up to the name
+  const line0 = lineStart(text, j.start), from = text.lastIndexOf(j.name, j.start), before = text.slice(Math.max(line0, j.start - 300), Math.max(line0, from));   // the line up to the name
   let v = text.slice(j.start, j.end);
   if (plainly(v.slice(0, 80)) === plainly(j.name) || (!j.clear && !j.human)) return "";   // CLIENT_SECRET = "CLIENT_SECRET", token_type = ...
   if (j.quoted) {
@@ -241,7 +250,7 @@ const FITS = {
   LOC: (v, j) => { const m = (j.quoted ? v : v.slice(0, 120)).trim(); return /\p{Nd}/u.test(m) && /\p{L}{3}/u.test(m) && m.split(/\s+/).length > (j.quoted && /street|rue/i.test(j.name) ? 1 : 2) && !/:\/\/|\d\.\d+\.\d|[={}<>;]/.test(m) ? m : ""; },
   CARD: (v, j) => number(/^\W*(?:card|carte|cc|pan)\W*$/i.test(j.name) ? 12 : 3)(v), NATID: (v, j) => number(j.coded ? 4 : 3)(v),
   PLATE: (v) => { const m = /^[\p{L}\p{N}]{1,4}(?:[ \-][\p{L}\p{N}]{1,4}){1,3}(?![\p{L}\p{N}])|^(?=\p{L}*\p{Nd})[\p{L}\p{N}]{5,8}(?![\p{L}\p{N}])/u.exec(v)?.[0] ?? ""; return digits(m) >= 2 && (/\p{Lu}|\p{Lo}/u.test(m) || digits(m) > 4) ? m : ""; },
-  PASSPORT: number(4), TAXID: number(6), ACCOUNT: number(6),
+  PASSPORT: number(4), TAXID: number(6), COMPANYID: number(6), ACCOUNT: number(6), SOCIALID: number(4), STAFFID: number(3),
   PER: (v, j) => { const m = (j.quoted ? v : /^(?:(?! {2})[^,،;؛|\t(<])*/.exec(v)[0]).trim(), w = m.split(/\s+/); return !j.user && (!j.maybe || (w.length > 1 && !THING.test(m) && (j.quoted || /^\s*(?:$|[,،;؛|\t(<\r\n])|^ {2}/.test(v.slice(m.length))))) && /^[:：]$|^=?$|^=>$|\.{4}/.test(j.sign) && w.length <= 5 && w.every((x) => /^\p{Lu}[\p{L}'’.\-]*$|^\p{Lo}[\p{L}\p{M}'’.\-]*$|^(?:de|du|la|le|el|al|ben|bin|ibn|bint|van|von|der|da|dos|di)$/u.test(x)) && /\p{L}{2}/u.test(m) && !STATE.test(w[0]) && !TYPE.test(m) && !DM.titleKind(m) ? m : ""; },
 };
 const BORN = /(?<!\p{L})(?:n[ée](?:e|\(e\))?(?: [àa] [^\n,;:\p{Nd}]{2,40}?,?)? le|date et lieu de naissance|تاريخ ومكان (?:ال)?(?:ولادة|ميلاد)|born(?: on)?|d\.?o\.?b\.?|date of birth|date de naissance|(?:(?:ال)?مولودة?|ولدت?|تاريخ الميلاد)(?: في| يوم)?)[ \t:]{1,4}(?=([^\n]{4,30}))/dgiu;
