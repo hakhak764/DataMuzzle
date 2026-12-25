@@ -10,7 +10,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from gateway.report import analyse  # noqa: E402
 
-NAMES = {"I1": "Aucune requête contenant des données personnelles n'est partie vers un modèle externe",
+# One place for the public-corpus figures quoted to clients. Source: BENCHMARK.md; tests/test_audit_runner.py fails if they drift apart.
+CORPUS_FR = ("Sur des textes de presse publics (BENCHMARK.md du dépôt, mesure du 22 décembre 2026, règles v0.9), les règles seules ne "
+             "détectent rien dans 52 % des phrases arabes et 32 % des phrases françaises qui contiennent un nom ou un lieu ; avec le "
+             "tagger appris (optionnel), 13 % et 9 %.")
+
+NAMES = {"I1": "Aucune requête où des données personnelles ont été détectées n'est partie vers un modèle externe",
          "I2": "Chaque appel externe est comptabilisé (ce qui est sorti, combien)",
          "I3": "Le journal est une chaîne signée (HMAC) ininterrompue, conforme à l'ancre conservée hors serveur",
          "I4": "Le journal ne contient que des métadonnées (jamais le texte des conversations)"}
@@ -19,7 +24,7 @@ NAMES = {"I1": "Aucune requête contenant des données personnelles n'est partie
 def _ev_fr(k, ok, ev, a):
     n = re.findall(r"\d+", ev)
     if k == "I1":
-        return f"requêtes avec données personnelles envoyées à l'extérieur : {n[-1] if n else '?'}"
+        return f"requêtes avec données personnelles détectées, envoyées à l'extérieur : {n[-1] if n else '?'}"
     if k == "I2":
         return f"enregistrements sans trace de sortie cohérente : {n[-1] if n else '?'}"
     if k == "I3":
@@ -64,7 +69,7 @@ def build_report(log, key, anc, calls, rows, egress, layers):
     inv_ok = a["ok"]
     mode = "RÉEL (modèle privé = Ollama local, couche contexte activée)" if layers["mode"] == "live" else "SIMULÉ (modèles factices ; détection par règles seulement)"
     L = []   # (kind, payload)  kind in h1,h2,p,table,li,warn
-    L.append(("h1", "Passeport de conformité IA — rapport de preuve"))
+    L.append(("h1", "Rapport de preuve IA — centres d'appels (démonstration)"))
     L.append(("warn", "DONNÉES 100 % SYNTHÉTIQUES — démonstration. Tous les noms, numéros, adresses, IBAN et détails de santé sont inventés."))
     L.append(("p", f"Gateway v{layers['version']} · mode : {mode} · {n_req} requêtes issues de {len(calls)} conversations de centres d'appels fictifs "
                    f"(clients en France) · {a['entries']} entrées de journal · durée du test : {layers['elapsed_s']} s"))
@@ -88,7 +93,7 @@ def build_report(log, key, anc, calls, rows, egress, layers):
     tagger = "activé" if layers["tagger"] else "non activé"
     L.append(("li", [
         f"Couches actives dans ce test : règles (formats, IBAN, téléphones, secrets…) ; modèle local de contexte : {'oui (' + layers['local_model'] + ')' if layers['llm'] else 'non'} ; tagger appris : {tagger}.",
-        "Mesures indépendantes sur corpus publics (docs/17, docs/18 du dépôt) : avec les règles seules, environ 59 % des phrases contenant un nom ou un lieu ne sont pas détectées ; avec le tagger appris, 13 à 15 %. La détection n'est jamais à 100 %.",
+        CORPUS_FR + " La détection n'est jamais à 100 %.",
         "La couche « modèle local de contexte » n'a pas encore été mesurée sur un serveur de production ; ses résultats ne sont pas annoncés ici.",
         "Les noms sans formule d'appel (« cas pièges ») sont le point faible connu des règles ; la politique « en cas de doute, rester en privé » limite le risque sans l'annuler.",
     ]))
@@ -132,7 +137,8 @@ th{background:#eee}ul{margin:2px 0 2px 14px;padding:0}li{margin:1px 0}.bad{color
 
 
 def _html(L):
-    o = [f"<!doctype html><html lang='fr'><meta charset='utf-8'><title>Passeport de conformité IA — rapport de preuve</title><style>{_CSS}</style><body>"]
+    title = html.escape(next(p for k, p in L if k == "h1"))
+    o = [f"<!doctype html><html lang='fr'><meta charset='utf-8'><title>{title}</title><style>{_CSS}</style><body>"]
     for k, p in L:
         if k == "h1":
             o.append(f"<h1>{html.escape(p)}</h1>")
