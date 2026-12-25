@@ -35,7 +35,7 @@ PATTERNS = [  # order = priority when spans overlap
     ("TAXID", re.compile(r"(?i:matricule fiscale?|identifiant fiscal|m\.?f\.?|المعرف الجبائي|المعرّف الجبائي)\s*[:\-]?\s*\d{7}\s*/?\s*[A-HJ-NP-TV-Z](?![A-Za-z])")),   # short form needs its label
     ("NATID", re.compile(r"(?i:\bCIN\b|بطاقة (?:ال)?تعريف(?: الوطنية)?|carte d.identit[ée])\W{0,12}(?:(?:n[°o]|numéro|رقم)\W{0,6})?\d{8}(?!\d)")),   # CIN of any first digit, after its label
     ("NATID", re.compile(r"(?:\bCIN\b|\bCNIE\b|(?i:carte nationale|البطاقة الوطنية))\W{0,12}(?:(?i:n[°o]|numéro|رقم)\W{0,6})?[A-Z]{1,2}\s?\d{5,6}(?![\dA-Za-z])")),   # Morocco CIN/CNIE: 1-2 letters + digits, after its label
-    ("DOB", re.compile(r"(?i:\bn[ée]e? le|date de naissance|date of birth|\bDOB\b|born on|تاريخ (?:ال)?(?:ميلاد(?:ه|ها|ي|ك)?|ولادة|ولادت(?:ه|ها|ي|ك))|من مواليد|(?:ال)?مولودة? (?:في|بتاريخ|يوم))\s*:?\s*"
+    ("DOB", re.compile(r"(?i:\bn[ée]e? le|date de naissance|date of birth|\bDOB\b|born on|تاريخ الميلاد|تاريخ الولادة|من مواليد|المولود في|المولودة في)\s*:?\s*"
                        r"(?:\d{1,2}[/.\-]\d{1,2}[/.\-](?:19|20)?\d{2}|(?:19|20)\d{2}-\d{2}-\d{2})(?!\d)")),   # date of birth, only after its label
     ("PLATE", re.compile(r"(?i)(?<!\d)\d{1,4}\s*(?:(?:تونس|TUN)\s*\d{1,4}(?!\d)|TU\s*\d{1,4}(?!\d|/\d\d/\d\d))")),   # Tunisian plate: serial, تونس / TUN / TU, number
     ("PLATE", re.compile(r"(?<![A-Za-z])RS\s*\d{5,6}(?!\d)")),   # régime suspensif plates

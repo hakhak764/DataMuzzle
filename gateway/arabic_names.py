@@ -121,6 +121,7 @@ TRADES = set("فلاح طالب امين قائد حارس كامل شاهد م�
 COMPANY = set("شركه مؤسسه بنك مصرف جمعيه مكتب وزاره مدرسه جامعه مستشفي متجر محل نادي اتحاد مجموعه هيئه بلديه".split())
 
 _W = "[\u0621-\u063A\u0641-\u064A\u0671-\u06D3]+"
+_NUMBER = re.compile(r"[ \u00a0]{0,2}\d")
 _RUN = re.compile(rf"(?<![\u0621-\u06D3\w]){_W}(?:[ \u00a0]{_W})*")
 _WORD = re.compile(_W)
 # a cell of a table, or a line of its own: "| يحيى دراغمة |", "\tماجد دشتي\t"
@@ -251,6 +252,8 @@ def find_arabic_names(text: str) -> list[tuple[int, int, bool]]:
             if not _given(w) and not link:
                 continue
             last, parts = _extend(words, i, False)
+            if last > i and _fold(words[last][2]) == "عماره" and _NUMBER.match(text[words[last][1]:words[last][1] + 4]):   # "شارع الأمير ماجد عمارة 70": a building
+                last, parts = last - 1, parts - 1
             sure = link or _sure(w)
             opens = _fold(w) not in FIRST_WORDS
             nisba = parts > 1 and words[last][2][-1] == "ي" and _family(words[last][2]) and w[:2] != "ال" and opens
