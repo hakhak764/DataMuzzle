@@ -16,7 +16,7 @@ _PAY = re.compile(
     r"taux(?= ?:? ?\d+[.,]\d\d(?!\d| ?%))|gagn(?:e|ais|ait|er)|total comp|net (?:[àa] payer|to pay)|take[- ]home|(?:mon|ton|son|leur) net|augmentation (?:de|du|salariale)|pay rise|raise of|annual package|package annuel|13 ?[èe]me mois|treizi[èe]me mois|"
     r"primes? (?:de |d['’]|du )(?:l['’]a[ïi]d|rendement|transport|panier|anciennet[ée]|responsabilit[ée]|pr[ée]sence|fin d['’]ann[ée]e|nuit|scolarit[ée]|risque professionnel)|pay me|paid me|(?:elle|il) touche|je touche|per[çc](?:oi[st]|evait)|earns?|irpp|irg|solde de tout compte|severance|"
     r"(?:net|base) imposable|charges? patronales?|masse salariale|heures? sup(?:p?l[ée]mentaires?|p?)?|taux horaire|hourly rate|overtime)"
-    rf"{_STOP}|{_AR}(?:راتب|عرضوا علي|رواتب|مرتب(?:ات)?|[أا]جور|[أا]جر|معاش|ماهية|شهرية|شهريت|مستحقات)(?:ة|ه|ها|ي|ك|نا|هم)?{_END}|{_AR}(?:يتقاضى|[أا]تقاضى|تتقاضى|[نبي]?ي?قبض|نخلص|[اآ]خذها)[ء-ي]{{0,2}}{_END}")
+    rf"{_STOP}|{_AR}(?:(?:راتب|رواتب|مرتب|مرتبات|معاش|معاشات|[أا]جور|شهريت|ماهيت|مستحقات)(?:ه|ها|ي|ك|نا|هم)?|[أا]جر(?:ا|ه|ها|ك|هم|ي(?= (?:هو|الشهري|اليومي|الصافي|الخام|\d)))?|(?<!سيارة )(?<!سيارات )(?<!سيارة ال)(?<!سيارات ال)[أا]جرة|شهرية|عرضوا علي){_END}|{_AR}(?:يتقاضى|[أا]تقاضى|تتقاضى|[نبي]?ي?قبض|نخلص|[اآ]خذها)[ء-ي]{{0,2}}{_END}")
 # These only keep it going, and allow a bare number beside them.
 _PART = re.compile(
     rf"{_START}(?i:brute?|net|nette|gross|base|basic|primes?|indemnit[ée]s?|retenues?|cotisations?|avances?|acomptes?|cessions?|panier|transport|bonus|commissions?|allowances?|deductions?|"
@@ -34,7 +34,7 @@ _TOLD = re.compile(rf"\d(?:{_COIN})?[ (]{{1,2}}(?i:nets?|brute?s?|gross)(?! de |
 _STAFF = re.compile(rf"{_START}(?i:salari[ée]e?s?|employ[ée]e?s?|employees?|matricule|cnss|staff){_STOP}|{_AR}(?:موظف|[أا]جير|عامل|ضمان){_END}")
 _NAME = re.compile(rf"{_START}(?i:nom|pr[ée]nom|name){_STOP}|{_AR}[اإ]سم{_END}")
 _NET = re.compile(rf"{_START}(?i:net|brute?|gross){_STOP}|{_AR}(?:صافي|خام){_END}")
-_LAW = re.compile(rf"{_START}(?i:smig|smag|salaire minimum|minimum wage){_STOP}|الحد ال[أا]دنى")   # what the law says is nobody's secret
+_LAW = re.compile(rf"{_START}(?i:smig|smag|salaire minimum|minimum wage|plafond){_STOP}|الحد ال[أا]دنى|{_AR}سقف{_END}")   # what the law says is nobody's secret
 _YEAR = re.compile(r"(?:(?:19[5-9][1-9]|200[1-9]|20[1-3]\d)(?:\s?[\-–]\s?)?)+")   # 1900 and 2000 are pay
 # a line, or a sentence of it; "M." ends none
 _UNIT = re.compile(r"(?:[^\n.!?؟]|(?<![^\W\d_]{3})\.|[.!?؟](?!\s))+")
@@ -54,14 +54,39 @@ def _cells(line: str, mark: str) -> list[tuple[int, int]]:
     return out
 
 
+def _amount(cell: str, start: int) -> list[tuple[int, int]]:
+    whole = _NUMBER.fullmatch(cell)
+    if whole is None:
+        return []
+    a, b = whole.span("v")
+    return [(start + a, start + b)]
+
+
 def _titles(line: str) -> tuple[str, list[int], int]:
     """A row of titles: what stands between its cells, which columns are amounts, and how many there are."""
     if not re.search(r"\d\d", line):
         for mark in "\t;|,":
             cells = _cells(line, mark)
             if len(cells) > 1:
-                return mark, [n for n, (a, b) in enumerate(cells) if b - a < 40 and (_PAY.search(line[a:b]) or _PART.search(line[a:b]))], len(cells)
+                return mark, [n for n, (a, b) in enumerate(cells) if b - a < 40 and _of_pay(line[a:b])], len(cells)
     return "", [], 0
+
+
+def _of_pay(words: str) -> bool:
+    return _PAY.search(words) is not None or _PART.search(words) is not None
+
+
+def _beside(line: str, mark: str) -> list[tuple[int, int]]:
+    """"Salaire de base | 1850.5 | 1100": the numbers after the words. Before them, "421000" is the account and "1001" the number of the person."""
+    out, label = [], False
+    for a, b in _cells(line, mark):
+        cell = line[a:b]
+        if _NUMBER.fullmatch(cell) is not None:
+            if label and len(re.findall(r"\d", cell)) > 2 and _YEAR.fullmatch(cell.strip()) is None:
+                out += _amount(cell, a)
+        elif cell.strip():
+            label = _of_pay(cell)
+    return out
 
 
 def find_salaries(text: str) -> list[tuple[int, int]]:
@@ -77,22 +102,20 @@ def find_salaries(text: str) -> list[tuple[int, int]]:
                 continue
             warm = 3
         found = [x.span("v") for x in _AMOUNT.finditer(unit)]
-        if (pay or part) and re.search(r"[\t;|]", unit) is None:   # in a row, "421000" is the account and "1001" the number of the person
+        cells = _cells(unit, mark) if columns else []
+        marks = [c for c in "\t;|" if c in unit]
+        if columns and len(cells) == width:
+            if mark == ",":   # "4329798,420" is two cells
+                found = []
+            for n in columns:
+                found += _amount(unit[cells[n][0]:cells[n][1]], cells[n][0])
+        elif marks and (pay or part):
+            found += _beside(unit, marks[0])
+        elif pay or part or re.fullmatch(r"\s*\d+\s*", unit) is not None:   # "Net à payer" and below it "1650"
             found += [x.span("v") for x in _BARE.finditer(unit) if _YEAR.fullmatch(x.group("v")) is None and _NUMBERED.search(unit[:x.start("v")]) is None]
-        elif warm > 0 and re.fullmatch(r"\s*\d{3,8}\s*", unit) is not None:   # "Net à payer" and below it "1650"
-            found += [x.span("v") for x in _BARE.finditer(unit) if _YEAR.fullmatch(x.group("v")) is None]
-        if (pay or part) and not found:
-            mark, columns, width = _titles(unit)
-        elif columns:
-            cells = _cells(unit, mark)
-            if len(cells) == width:
-                if mark == ",":   # "4329798,420" is two cells
-                    found = []
-                for n in columns:
-                    whole = _NUMBER.fullmatch(unit[cells[n][0]:cells[n][1]])
-                    if whole is not None:
-                        a, b = whole.span("v")
-                        found.append((cells[n][0] + a, cells[n][0] + b))
+        titles = _titles(unit) if (pay or part) and not found else ("", [], 0)
+        if titles[1]:
+            mark, columns, width = titles
         last = 0
         for a, b in sorted(found, key=lambda x: (x[0], -x[1])):
             if a >= last and _LAW.search(unit[max(0, a - 60):a]) is None:
