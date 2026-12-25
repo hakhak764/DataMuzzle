@@ -1,4 +1,4 @@
-"""Démo « passeport de conformité IA » pour centres d'appels — 10 conversations fictives en français.
+"""Démo « rapport de preuve IA » pour centres d'appels — 10 conversations fictives en français.
 
 Fait passer 10 conversations (≈32 requêtes) dans le VRAI gateway (gateway/app.py, inchangé), puis produit un rapport de preuve
 de 2 pages en français à partir du journal d'audit (chaîne HMAC) et du registre de sortie (egress).
@@ -111,7 +111,7 @@ if __name__ == "__main__":
     g.add_argument("--live", action="store_true")
     ap.add_argument("--out")
     a = ap.parse_args()
-    print("Passeport de conformité IA — démo centres d'appels (données 100 % fictives)")
+    print("Rapport de preuve IA — démo centres d'appels (données 100 % fictives)")
     rep = run("live" if a.live else "simulate", a.out)
     s = rep["summary"]
     print(f"\nRésultat : {s['n_requests']} requêtes · {s['n_local']} restées en privé · {s['n_external']} parties vers le modèle externe (enregistreur) · "
