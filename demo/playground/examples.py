@@ -38,7 +38,8 @@ SCENARIOS = [
     {"id": "hr-salary", "sector": "HR", "lang": "EN",
      "text": "HR note: employee Ahmed Al-Mansoori (ID EMP-20931) asks to change his salary account to "
              "AE94 0260 0010 1555 5555 555. Personal email: ahmed.m@gmail.com. Passport number: N1234567.",
-     "visible": "MISSED: the internal employee ID EMP-20931. Internal ID formats are company-specific; add a pattern or the term list."},
+     "visible": "Nothing personal. An employee number is masked when a word such as \"employee number\" or the prefix EMP stands beside it; other "
+                "internal formats are company-specific, so add a pattern or the term list."},
     {"id": "hr-egypt-ar", "sector": "HR", "lang": "AR",
      "text": "بيانات الموظف: محمود عبد الفتاح، الرقم القومي 28901011234567، الهاتف 01012345678، البريد mahmoud.af@example.com.eg.",
      "visible": "Nothing personal. The compound family name is masked whole."},

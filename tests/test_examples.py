@@ -6,7 +6,7 @@ from demo.playground.make_examples import build
 from gateway.pii import redact
 
 ROOT = Path(__file__).resolve().parents[1]
-MISSED = {"hr-salary": "EMP-20931", "meeting-ar": "سوزان"}   # shown as misses on purpose; a fix should update the docs
+MISSED = {"meeting-ar": "سوزان"}   # shown as misses on purpose; a fix should update the docs
 
 
 def test_examples_doc_is_generated_from_current_code():
