@@ -11,7 +11,7 @@ that changes.
 On the AI chat sites listed below, and nowhere else, it reads:
 
 - the text in the message box, to find private values in it;
-- text files you choose to upload, to tell you if they hold private values;
+- text, Excel, Word and PDF files you choose to upload, to tell you if they hold private values;
 - the site's answers, to find DataMuzzle's own placeholders in them.
 
 All of this happens inside your browser, on your device.
@@ -21,6 +21,7 @@ All of this happens inside your browser, on your device.
 | what | where | how long |
 |---|---|---|
 | Which placeholder stands for which real value | in memory (`chrome.storage.session`), never on disk | until you close the browser, or press "Forget all real values now" in the settings |
+| A file you choose, while it is checked | in memory | until you have answered |
 | How many words and values were compared with that list lately: numbers only, a limit against sites that guess | in memory, never on disk | the same |
 | Your settings: what to hide, sites switched off, language | in this browser, on this device | until you remove the extension |
 | The words you ask it to always hide, if you add any | in this browser, on this device, not encrypted | until you delete them |

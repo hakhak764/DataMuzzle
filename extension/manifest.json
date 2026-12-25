@@ -67,11 +67,14 @@
         "core/people.js",
         "core/reading.js",
         "core/plan.js",
+        "core/titles.js",
+        "core/document.js",
         "content/sites.js",
         "ui/fox.js",
         "content/editor.js",
         "content/pill.js",
         "content/replies.js",
+        "content/documents.js",
         "content/files.js",
         "content/main.js"
       ],
@@ -113,7 +116,8 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "ui/panel.html"
+        "ui/panel.html",
+        "reader/reader.html"
       ],
       "matches": [
         "https://chat.deepseek.com/*",

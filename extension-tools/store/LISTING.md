@@ -20,13 +20,13 @@ the website can't look into.
 
 - Works on ChatGPT, Gemini, Claude, DeepSeek, Grok, Copilot, Perplexity, Meta AI, Muse, Qwen, Duck.ai, Kimi, Le Chat, Poe and HuggingChat
 - Reads Arabic, French and English, and the ID, phone and bank formats of the Maghreb, Egypt, the Levant and the Gulf, among others
-- Checks text files before you upload them and offers a masked copy
+- Checks text, Excel, Word and PDF files before you upload them and offers a masked copy
 - If something can't be hidden, the message is stopped and you are told
 - No account, no server, no tracking: everything happens on your device
 - Open source
 
 Know its limits: it misses some names, mostly rare ones. While you type, the site can already read its own message box. Pictures,
-PDFs and voice are not checked. Read your message before you send it.
+scans and voice are not checked. Read your message before you send it.
 
 ## Single purpose
 
@@ -48,6 +48,7 @@ Collects nothing, sells nothing, shares nothing. All answers in the "data usage"
 ## Note for reviewers
 
 `extension/detector/detector.js` is generated from the Python rules in `gateway/` by `extension-tools/py2js.py`. It is not minified.
+`extension/vendor/pdfjs/` is Mozilla's PDF.js 6.5.438, the published `legacy/build/*.min.mjs` of the npm package `pdfjs-dist`, unchanged.
 To rebuild it and compare: `python extension-tools/py2js.py --check`. To try the extension: open any listed site, type
 `Call Mr Karim Haddad on +974 5512 3456` and press Enter; the message goes out as `Call Mr [NAME_…] on [PHONE_…]`.
 

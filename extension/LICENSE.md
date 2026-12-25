@@ -3,6 +3,8 @@
 The extension as a whole is under the [GNU AGPL-3.0](../LICENSE), because it contains DataMuzzle's detector compiled to
 JavaScript (`detector/`).
 
+`vendor/pdfjs/` is Mozilla's PDF.js, unmodified, under the Apache License 2.0 (its text is in that folder).
+
 The code around the detector (every file whose first line says `SPDX-License-Identifier: MIT`: the guard, the panel, the
 vault, the site list) may also be reused on its own under the MIT licence:
 

@@ -81,8 +81,8 @@ const isSeparator = (text, row) => full(R._SEPARATOR, text.slice(row.start, row.
  * message = true is for a text that goes to an AI, where the Python file is for documents (each place is marked "message:"):
  * a table may stand below any greeting, its columns may be lined up with spaces, and tags are in it from the check before.
  */
-function tableSpans(text, found, message = false) {
-  text = text.replace(/[┃┆║،؛；，｜]/g, (c) => R._SAME.get(c));
+function tableSpans(text, found, message = false, delimiters = null) {   // delimiters: given by core/document.js, which has cells and not text
+  if (!delimiters) text = text.replace(/[┃┆║،؛；，｜]/g, (c) => R._SAME.get(c));
   if (message) text = text.replace(/(?<!\p{L})ال(?=موبايل)/gu, "  ");   // message: usual in Egypt; the same length, so every place stays right
   const start = text[0] === "\ufeff" ? 1 : 0, first = new Set(), marked = new Set();
   let n = 0;
@@ -98,11 +98,11 @@ function tableSpans(text, found, message = false) {
     for (const p of pairs) spans.push(p);
     for (const table of tables) for (const p of _columns(text, table, names, message)) spans.push(p);
   };
-  if (message && /[^\s.!?:,;][ \xa0]{2,}\S/.test(text)) {   // message: columns lined up with spaces; a tab in the place of the first one keeps every position
+  if (message && !delimiters && /[^\s.!?:,;][ \xa0]{2,}\S/.test(text)) {   // message: columns lined up with spaces; a tab in the place of the first one keeps every position
     const tabbed = text.replace(/(?<=[^\s.!?:,;])[ \xa0]{2,}(?=\S)/g, (m) => "\t" + m.slice(1));
     read(tabbed, "\t", _rows(tabbed, start, "\t", false));
   }
-  for (const delimiter of "\t;│|,") {
+  for (const delimiter of delimiters ?? "\t;│|,") {
     if (!text.includes(delimiter)) continue;
     const read_ = message && delimiter === "," ? text.replace(R._LINE, pointed) : text, readings = [_rows(read_, start, delimiter)];
     if (readings[0].some((row) => row.end > row.start && lineEnd(read_, row.start) < row.end)) readings.push(_rows(read_, start, delimiter, false));
@@ -397,5 +397,10 @@ function _isValue(kind, cell, message) {
 }
 
 DM.tableSpans = tableSpans;
-DM.titleKind = (title) => named(_kind(_plain(_bare(title))));   // what a title, or the name of a field, says the value is
+const OFFICE = { SOCIALID: "NATID", STAFFID: "NATID", COMPANYID: "TAXID", LONGID: "TAXID" };   // named.js, titles.js and document.js know two kinds of these numbers
+DM.titleKind = (title) => { const kind = _kind(_plain(_bare(title))); return OFFICE[kind] ?? kind; };   // what a title, or the name of a field, says the value is
+DM.isTitle = (cell) => {   // a title, and nothing else in the cell
+  const plain = _plain(_bare(cell));
+  return full(R._CERTAIN, plain) || [...R._TITLES].some(([, rx]) => { rx.lastIndex = 0; return rx.exec(plain)?.[0].length === plain.length; });
+};
 })();

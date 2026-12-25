@@ -188,11 +188,11 @@ test("the manifest asks for storage and the listed sites, nothing else", () => {
   const [guard, page] = manifest.content_scripts;
   assert.equal(guard.world, undefined);   // the guard and the values it holds stay out of the page's world
   assert.deepEqual([page.world, page.js, page.matches], ["MAIN", ["content/inputs.js"], guard.matches]);
-  assert.deepEqual(manifest.web_accessible_resources.map((r) => r.resources), [["ui/panel.html"]]);
+  assert.deepEqual(manifest.web_accessible_resources.map((r) => r.resources), [["ui/panel.html", "reader/reader.html"]]);
   assert.match(manifest.content_security_policy.extension_pages, /default-src 'none'.*connect-src 'none'/);
 });
 test("no code can reach the network, run text as code, or write HTML", () => {
-  const bad = /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|\beval\s*\(|new Function|innerHTML|outerHTML|insertAdjacentHTML|document\.write|importScripts|import\s*\(|https?:\/\/(?!www\.w3\.org\/2000\/svg)[a-z]/;
+  const bad = /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|\beval\s*\(|new Function|innerHTML|outerHTML|insertAdjacentHTML|document\.write|importScripts|import\s*\(|https?:\/\/(?!www\.w3\.org\/2000\/svg|schemas\.openxmlformats\.org\/)[a-z]/;
   const walk = (d) => readdirSync(d).forEach((f) => { const p = join(d, f); if (statSync(p).isDirectory()) return walk(p); if (!/\.(js|html|css)$/.test(f)) return;
     const code = readFileSync(p, "utf8").replace(/^\s*\/\/.*$/gm, ""); const m = code.match(bad); assert.equal(m, null, `${f}: ${m?.[0]}`); });
   walk(EXT);
