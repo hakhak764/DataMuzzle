@@ -336,7 +336,7 @@ def test_the_text_around_the_number_stays(text, masked):
     ("Matricule 4567 تونس 123", "Matricule [PLATE_1]"),
     ("Matricule : (524) 555-1016 2021-02-25", "Matricule : [PHONE_1] 2021-02-25"),
     ("Compte 1 72 06 63 845 147 69 $1,678.85", "Compte [ACCOUNT_1] $1,678.85"),
-    ("Salarié n° Sonia TRABELSI Employee ID 2023-06-24", "Salarié n° [PER_1] TRABELSI Employee ID 2023-06-24"),
+    ("Salarié n° Sonia TRABELSI Employee ID 2023-06-24", "Salarié n° [PER_1] Employee ID 2023-06-24"),
     ("CNSS 1234567890 26 J", "CNSS [SOCIALID_1] 26 J"),
     ("CNSS 1234567890 12 500 DA", "CNSS [SOCIALID_1] 12 500 DA"),
     ("CNSS 1234567890 1 250 د.ج", "CNSS [SOCIALID_1] 1 250 د.ج"),

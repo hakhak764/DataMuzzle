@@ -151,6 +151,8 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
 
     def ent(etype: str, s: int, e: int) -> Entity:
         os_, oe = to_original(idx, s, e)
+        while oe < len(text) and "\u0300" <= text[oe] <= "\u036f":   # the accent of the last letter, see normalize.py
+            oe += 1
         return Entity(etype, os_, oe, text[os_:oe])
 
     found: list[Entity] = []
@@ -206,8 +208,12 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
             rule_spans += [(t, s, e, True) for t, s, e in presidio_spans(norm)]
         except Exception:
             found.append(Entity("UNVERIFIED", 0, 0, ""))   # fail closed: enabled but not running
+    before = list(taken)
     for etype, s, e, _strong in sorted(rule_spans, key=lambda x: (x[1], -(x[2] - x[1]))):
-        if any(taken[s:e]):
+        if etype == "PER" and before[s]:   # an account number took "MZOUGHI" of "MZOUGHI NADIA"
+            while s < e and (before[s] or norm[s] in " \u00a0\t\n"):
+                s += 1
+        if s >= e or any(taken[s:e]):
             continue
         for i in range(s, e):
             taken[i] = True

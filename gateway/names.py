@@ -3,6 +3,8 @@ Arabizi/Franco and Latin script. Generic regional lexicons + context cues; no ML
 """
 import re
 
+from .latin_names import find_latin_names
+
 # ---- lexicons (generic, region-wide; not exhaustive) --------------------------------------
 FIRST_AR = set("""
 محمد أحمد محمود مصطفى علي عمر عثمان خالد خليل إبراهيم ابراهيم إسماعيل يوسف يونس عبدالله عبدالرحمن عبدالعزيز
@@ -201,6 +203,7 @@ def find_names_locations(text: str):
     # --- v0.6 (Tunisia-first): explicit name cues, kinship cues, surnames, place lexicons ---------------------
     _extra_rules(text, toks, spans)
     _shape_rules(text, toks, spans)   # v0.7
+    spans += [("PER", s, e, strong) for s, e, strong in find_latin_names(text)]
     # standalone ambiguous first names (common words too) are not evidence on their own
     spans = [x for x in spans if not (x[0] == "PER" and _ambiguous_only(text[x[1]:x[2]]))]
     return _merge_per(spans)

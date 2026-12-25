@@ -16,6 +16,7 @@ Values hidden completely in the frozen test part, with the false alarms on harml
 | start (`b3349d9`) | 33.1% | 46.4% | 31.7% | 43.1% | 94/488 and 25/136 |
 | company, tax, social security, employee and account numbers ([docs/28](28-office-numbers.md)) | 37.8% | 52.6% | 39.6% | 53.1% | 94/488 and 25/136 |
 | phones of the 22 countries, birth dates in words, dates no longer taken for phones | 40.8% | 55.4% | 40.1% | 53.9% | 79/488 and 12/136 |
+| names in Latin letters: capitals, "Nom : …", given name and family name (`gateway/latin_names.py`) | 49.6% | 62.2% | 49.8% | 58.6% | 79/488 and 12/136 |
 
 ## The detector alone (gateway)
 

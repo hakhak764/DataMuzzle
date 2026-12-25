@@ -64,7 +64,7 @@ opencode plugin add github:hakhak764/DataMuzzle                         # OpenCo
 
 Other tools already guard coding agents, mostly for English data and secrets. DataMuzzle's edge is Arabic and French text
 and the IDs, phones and IBANs of the Maghreb, Egypt, the Levant and the Gulf. On a set we wrote ourselves (so optimistic)
-it caught 50 of 52 values. Comparison, numbers and limits: [docs/CODING_AGENTS.md](docs/CODING_AGENTS.md).
+it caught 51 of 52 values. Comparison, numbers and limits: [docs/CODING_AGENTS.md](docs/CODING_AGENTS.md).
 
 ## Use it in Claude Desktop, Cursor and other MCP apps
 

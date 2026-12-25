@@ -223,8 +223,8 @@ def test_every_country_however_it_is_written(country):
     ("وولدت في 23/04/1990", "وولدت في [DOB_1]"),
     ("Natif du 23/04/1990", "Natif du [DOB_1]"),
     # the sixth independent review
-    ("Née Karoui, rendez-vous le 05/01/2026", "Née Karoui, rendez-vous le 05/01/2026"),
-    ("Née Karoui, mariée le 05/01/2006", "Née Karoui, mariée le 05/01/2006"),
+    ("Née Karoui, rendez-vous le 05/01/2026", "Née [PER_1], rendez-vous le 05/01/2026"),
+    ("Née Karoui, mariée le 05/01/2006", "Née [PER_1], mariée le 05/01/2006"),
     ("ولد عام 1990", "ولد عام [DOB_1]"),
     ("nee_le: 23/04/1988", "nee_le: [DOB_1]"),
     ("{\"patientDOB\":\"23/04/1988\"}", "{\"patientDOB\":\"[DOB_1]\"}"),
@@ -246,7 +246,7 @@ def test_every_country_however_it_is_written(country):
     ("Facture 05/123456", "Facture 05/123456"),
     ("Le 05/12/2026", "Le 05/12/2026"),
     ("Dossier 05/123456", "Dossier 05/123456"),
-    ("Née Karoui, admise le 05/01/2026", "Née Karoui, admise le 05/01/2026"),
+    ("Née Karoui, admise le 05/01/2026", "Née [PER_1], admise le 05/01/2026"),
     ("الشيخ ولد سيدي في 10/02/2026", "[PER_1] في 10/02/2026"),
     ("Fête d'anniversaire le 09/01/2027 à 15h", "Fête d'anniversaire le 09/01/2027 à 15h"),
     ("Gâteau d'anniversaire pour samedi 12/12/2026", "Gâteau d'anniversaire pour samedi 12/12/2026"),
@@ -266,8 +266,8 @@ def test_every_country_however_it_is_written(country):
     ("Date de naissance du patient hospitalisé : 25/11/1987", "Date de naissance du patient hospitalisé : [DOB_1]"),
     ("Date de naissance du marié : 25/11/1987", "Date de naissance du marié : [DOB_1]"),
     ("Date de naissance de la personne vaccinée : 25/11/1987", "Date de naissance de la personne vaccinée : [DOB_1]"),
-    ("Née Karoui, mariée le 25/11/2006", "Née Karoui, mariée le 25/11/2006"),
-    ("Née Karoui, hospitalisée le 25/11/2026", "Née Karoui, hospitalisée le 25/11/2026"),
+    ("Née Karoui, mariée le 25/11/2006", "Née [PER_1], mariée le 25/11/2006"),
+    ("Née Karoui, hospitalisée le 25/11/2026", "Née [PER_1], hospitalisée le 25/11/2026"),
     ("code postal 8000,06 08 61 36 04", "code postal 8000,[PHONE_1]"),
 ])
 def test_other_forms(text, masked):

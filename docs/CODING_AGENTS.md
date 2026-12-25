@@ -88,9 +88,9 @@ is better: secrets-heavy work only (the gitleaks-based tools know far more key f
 
 From `python bench/run_agent_bench.py` (profile `dev`, the default):
 
-- **Caught 50 of 52** sensitive values on `bench/agent_pii_v1.json`: 17/17 Maghreb, 6/8 Egypt and Levant, 10/10 Gulf,
+- **Caught 51 of 52** sensitive values on `bench/agent_pii_v1.json`: 17/17 Maghreb, 7/8 Egypt and Levant, 10/10 Gulf,
   4/4 French, 6/6 English, 7/7 secrets. We wrote this set, in formats DataMuzzle knows, so the number is optimistic.
-  Missed: the Egyptian name منى عبد الرحمن and the Lebanese name Rami Haddad, both missing from the name lists.
+  Missed: the Egyptian name منى عبد الرحمن, missing from the name lists.
 - **0 of 8** clean lines flagged (code, git and `ls` output, Arabic and French log lines).
 - **Secrets set** (`bench/run_secrets_bench.py`): 29 of 30 lines caught in the `dev` profile, 30 of 30 with every rule on.
 - **Code that holds no secrets:** on a 400-file sample of TypeScript, ESLint, Prettier and Playwright sources, measured
