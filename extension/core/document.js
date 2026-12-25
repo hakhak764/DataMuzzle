@@ -13,7 +13,7 @@ const DM = globalThis.DataMuzzle ??= {};
 const digits = (v) => (v.match(/\p{Nd}/gu) ?? []).length;
 const AMOUNTS = /(?<![\p{Nd}.,])(?:\p{Nd}{1,3}(?:[ \u00a0\u202f']?\p{Nd}{3})*[.,\u066b]\p{Nd}{1,3}|\p{Nd}{1,2}[.,]\p{Nd}{4})(?![\p{Nd}.,])/gu;   // 1850.5, 1 520,250, a rate of 13,7277
 const ARABIC = /\p{Script=Arabic}/u;
-const NUMBERED = new Set(["NATID", "ACCOUNT", "CARD", "PASSPORT", "TAXID", "PHONE", "DOB"]);
+const NUMBERED = new Set(["NATID", "ACCOUNT", "CARD", "PASSPORT", "TAXID", "PHONE", "DOB", "SOCIALID", "STAFFID", "COMPANYID", "RIB"]);
 
 // ---------------------------------------------------------------- titles
 const { title, norm, tail, WHO, WHO_AR } = DM.titles;   // title(cell): { kind, sure } or null, see core/titles.js
@@ -521,6 +521,7 @@ function mistaken(e, cell, number, amount) {
   if (e.type === "PER" && NO_NAME.test(e.value)) return true;
   if (e.titled) return false;
   if (amount && NUMBERED.has(e.type)) return true;
+  if (number && /^(?:SOCIALID|COMPANYID|TAXID)$/.test(e.type) && digits(e.value) < 7) return true;   // "CNSS | 212500" among the charges: the same limit as in fits()
   number = (number && cell.includes(".")) || DECIMAL.test(cell);
   if (e.type === "SECRET" && isTitle(cell) && /\S\s+\S/.test(cell)) return true;       // "N° assuré social" below "Mot de passe" on a form; one word alone might be the password
   if (e.type === "PER") return isTitle(cell);                                     // "الاسم واللقب" at the top of a column is the title for names

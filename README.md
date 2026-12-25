@@ -79,7 +79,7 @@ opencode plugin add github:hakhak764/DataMuzzle                         # OpenCo
 
 Other tools already guard coding agents, mostly for English data and secrets. DataMuzzle's edge is Arabic and French text
 and the IDs, phones and IBANs of the Maghreb, Egypt, the Levant and the Gulf. On a set we wrote ourselves (so optimistic)
-it caught 50 of 52 values. Comparison, numbers and limits: [docs/CODING_AGENTS.md](docs/CODING_AGENTS.md).
+it catches all 52 values, which only guards against a step back. Comparison, numbers and limits: [docs/CODING_AGENTS.md](docs/CODING_AGENTS.md).
 
 ## Use it in Claude Desktop, Cursor and other MCP apps
 
@@ -100,16 +100,15 @@ Real output of the rules layer (`gateway.pii.redact`), no model involved. All va
 
 | case | what the user typed | what the external model receives |
 |---|---|---|
-| Clinic | Compte rendu: la patiente Leïla Mansouri, née le 12/03/1987, CIN 08123456, suivie pour un diabète de type 2. Contacter le Dr Youssef Gharbi au 71 234 567 avant le renouvellement. | Compte rendu: la patiente `[PER_1]`, `[DOB_1]`, `[NATID_1]`, suivie pour un diabète de type 2. Contacter le `[PER_2]` au `[PHONE_1]` avant le renouvellement. |
-| HR | HR note: employee Ahmed Al-Mansoori (ID EMP-20931) asks to change his salary account to AE94 0260 0010 1555 5555 555. Personal email: ahmed.m@gmail.com. Passport number: N1234567. | HR note: employee `[PER_1]` (ID EMP-20931) asks to change his salary account to `[IBAN_1]`. Personal email: `[EMAIL_1]`. Passport number: `[PASSPORT_1]`. |
+| Clinic | Compte rendu: la patiente Leïla Mansouri, née le 12/03/1987, CIN 08123456, suivie pour un diabète de type 2. Contacter le Dr Youssef Gharbi au 71 234 567 avant le renouvellement. | Compte rendu: la patiente `[PER_1]`, née le `[DOB_1]`, `[NATID_1]`, suivie pour un diabète de type 2. Contacter le `[PER_2]` au `[PHONE_1]` avant le renouvellement. |
+| HR | HR note: employee Ahmed Al-Mansoori (ID EMP-20931) asks to change his salary account to AE94 0260 0010 1555 5555 555. Personal email: ahmed.m@gmail.com. Passport number: N1234567. | HR note: employee `[PER_1]` (ID `[STAFFID_1]`) asks to change his salary account to `[IBAN_1]`. Personal email: `[EMAIL_1]`. Passport number: `[PASSPORT_1]`. |
 | Developer | Voici mon .env: STRIPE_KEY=sk_live_51HxYzAbCdEfGhIjKlMnOp, DB_PASSWORD=Tunis2026!, et le token GitHub ghp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789. | Voici mon .env: STRIPE_KEY=`[SECRET_1]`, DB_PASSWORD=`[SECRET_2]`, et le token GitHub `[SECRET_3]`. |
 | Gulf | عزيزي فريق الدعم، أنا عبدالله القحطاني، رقم الهوية 1012345678، وجوالي 0551234567. أرجو تحويل المبلغ إلى SA03 8000 0000 6080 1016 7519. | عزيزي فريق الدعم، أنا `[PER_1]`، رقم الهوية `[NATID_1]`، وجوالي `[PHONE_1]`. أرجو تحويل المبلغ إلى `[IBAN_1]`. |
 | Maghreb | Bonjour, je suis Nadia Benjelloun, CIN BE123456, RIB MA64 0115 1900 0001 2050 0053 4921. Mon numéro: 06 12 34 56 78. | Bonjour, je suis `[PER_1]`, `[NATID_1]`, RIB `[IBAN_1]`. Mon numéro: `[PHONE_1]`. |
-| Office | ناقش المدير مع رنيم الكبيسي خطة الربع القادم، وأرسلت تقريرها إلى سوزان. | ناقش المدير مع `[PER_1]` خطة الربع القادم، وأرسلت تقريرها إلى سوزان. |
+| Office | ناقش المدير مع رنيم الكبيسي خطة الربع القادم، وأرسلت تقريرها إلى أمل. | ناقش المدير مع `[PER_1]` خطة الربع القادم، وأرسلت تقريرها إلى أمل. |
 
 Left visible on purpose: the diagnosis and the salary request, which the model needs (the router can keep such a request on
-your private model). **Missed** by the rules layer, and shown as missed: the internal ID `EMP-20931` and the lone first name
-سوزان. Every case, with notes: [docs/EXAMPLES.md](docs/EXAMPLES.md).
+your private model). **Missed** by the rules layer, and shown as missed: the lone first name أمل, which is also the word for hope. Every case, with notes: [docs/EXAMPLES.md](docs/EXAMPLES.md).
 
 The mapping (`[PER_1]` → the real name) never leaves the gateway. With the default routing, a prompt with personal data does not
 go out at all: the private model answers it. Masking is what makes the PII-free remainder safe to send.
@@ -210,6 +209,7 @@ checked against an anchor kept off the server.
 | Bank and card | IBAN for 88 registry countries (mod-97), Tunisian RIB, card numbers (Luhn) |
 | National IDs | Emirates ID, Saudi ID, Egyptian ID, Tunisian CIN, French NIR, US SSN, UK NINO, Spanish DNI and NIE, Italian codice fiscale, Aadhaar, Brazilian CPF and CNPJ, Moroccan CIN/CNIE after its label; Qatari QID, Kuwaiti civil ID, Bahraini CPR, Libyan and Jordanian national numbers after their label |
 | Other identifiers | passports and dates of birth (after a label), Tunisian tax ID and car plates, emails, encoded blobs (base64, hex) |
+| Company and payroll | tax, VAT, company register, social security, employee and bank account numbers, after a French, Arabic or English label ([`docs/28`](docs/28-office-numbers.md)) |
 | Names and places | Arabic, dialect, Arabizi, French, English: rules and lists, plus an optional learned tagger ([`docs/18`](docs/18-learned-tagger.md)) and an optional local-model layer |
 | Secrets | API keys, tokens, passwords, private keys, and each client's own confidential terms |
 

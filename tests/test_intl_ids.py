@@ -15,7 +15,7 @@ def types(t):
     ("send to NO9386011117947 now", "IBAN"),
     ("IBAN QA58 DOHB 0000 1234 5678 90AB CDEF G", "IBAN"),
     ("SSN 512-48-3921 on file", "NATID"),
-    ("social security number: 412739586", "NATID"),
+    ("social security number: 412739586", "SOCIALID"),
     ("NI number JK 38 72 91 B", "NATID"),
     ("DNI 48291736Q", "NATID"),
     ("NIE X3829174L", "NATID"),

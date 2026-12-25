@@ -50,7 +50,7 @@ ENTRIES = {"detect": ("gateway.pii", "detect"), "codeLikeSecret": ("integrations
 ASSUME = {"use_llm": False, "use_presidio": False, "os.environ.get('TAGGER_MODEL')": False}
 # Python functions replaced by a hand-written one in runtime.js.
 HAND_PORTED = {
-    "gateway.normalize": ("gateway/normalize.py", "69bdfc5fa69e", {"normalize": "py.normalize", "to_original": "py.toOriginal"}),
+    "gateway.normalize": ("gateway/normalize.py", "fb922e3baff2", {"normalize": "py.normalize", "to_original": "py.toOriginal"}),
 }
 RUNTIME_FUNCS = {
     ("gateway.secrets", "find_terms"): "py.findTerms",     # builds a regex from the user's words; ported, tested for parity
@@ -128,7 +128,9 @@ def _walk(tree):
 
 
 class RegexWriter:
-    def __init__(self, pattern: str, flags: int):
+    def __init__(self, pattern: str, flags: int, short: bool = False):
+        self.word, self.digit = (r"\p{w}", r"\p{d}") if short else (_WORD, _DIGIT)   # short: see SETS
+        self.short = short
         self.tree = sre_parse.parse(pattern, flags)
         self.flags = self.tree.state.flags
         if self.flags & (re.A | re.L):
@@ -162,9 +164,8 @@ class RegexWriter:
                 raise Unsupported(f"class item {op}")
         return "[" + ("^" if negate else "") + "".join(parts) + _ranges(sorted(cps)) + "]"
 
-    @staticmethod
-    def category(av) -> str:
-        table = {sre.CATEGORY_WORD: _WORD, sre.CATEGORY_DIGIT: _DIGIT, sre.CATEGORY_SPACE: _SPACE,
+    def category(self, av) -> str:
+        table = {sre.CATEGORY_WORD: self.word, sre.CATEGORY_DIGIT: self.digit, sre.CATEGORY_SPACE: _SPACE,
                  sre.CATEGORY_NOT_DIGIT: r"\P{Nd}"}
         if av not in table:
             raise Unsupported(f"category {av} inside a class with other items")
@@ -173,7 +174,7 @@ class RegexWriter:
     def in_(self, items, flags) -> str:
         if len(items) == 1 and items[0][0] is sre.CATEGORY:   # a bare \w \W \d \D \s \S
             av = items[0][1]
-            neg = {sre.CATEGORY_NOT_WORD: _WORD, sre.CATEGORY_NOT_DIGIT: _DIGIT, sre.CATEGORY_NOT_SPACE: _SPACE}
+            neg = {sre.CATEGORY_NOT_WORD: self.word, sre.CATEGORY_NOT_DIGIT: self.digit, sre.CATEGORY_NOT_SPACE: _SPACE}
             return f"[^{neg[av]}]" if av in neg else f"[{self.category(av)}]"
         nots = [av for op, av in items if op is sre.CATEGORY and av in (sre.CATEGORY_NOT_WORD, sre.CATEGORY_NOT_SPACE)]
         if nots:
@@ -182,8 +183,10 @@ class RegexWriter:
                 if len(nots) > 1:
                     raise Unsupported("negated class holding two negated categories")
                 rest = [x for x in rest if x[0] is not sre.NEGATE]
-                return "(?:" + (f"(?!{self.cls(rest, flags)})" if rest else "") + f"[{_WORD if nots[0] is sre.CATEGORY_NOT_WORD else _SPACE}])"
-            alts = [f"[^{_WORD if a is sre.CATEGORY_NOT_WORD else _SPACE}]" for a in nots]
+                if self.short and nots[0] is sre.CATEGORY_NOT_WORD and (sre.LITERAL, 95) in rest and set(rest) <= {(sre.LITERAL, 95), (sre.CATEGORY, sre.CATEGORY_DIGIT)}:
+                    return r"[\p{l}]" if len(set(rest)) == 2 else r"[\p{l}\p{d}]"
+                return "(?:" + (f"(?!{self.cls(rest, flags)})" if rest else "") + f"[{self.word if nots[0] is sre.CATEGORY_NOT_WORD else _SPACE}])"
+            alts = [f"[^{self.word if a is sre.CATEGORY_NOT_WORD else _SPACE}]" for a in nots]
             return "(?:" + "|".join(alts + ([self.cls(rest, flags)] if rest else [])) + ")"
         return self.cls(items, flags)
 
@@ -258,7 +261,7 @@ class RegexWriter:
                 return "$"
             if av is sre.AT_BOUNDARY:
                 before, after = self._starts_with_word(items, i, -1), self._starts_with_word(items, i, 1)
-                w = f"[{_WORD}]"
+                w = f"[{self.word}]"
                 if after is True:
                     return f"(?<!{w})"
                 if before is True:
@@ -279,12 +282,14 @@ _FASTER = [
 ]
 
 
-def js_regex(pattern: str, flags: int, full: bool = False) -> str:
+def js_regex(pattern: str, flags: int, full: bool = False, short: bool = False) -> str:
     for slow, fast in _FASTER:
         pattern = pattern.replace(slow, fast)
-    src = RegexWriter(pattern, flags).write()
+    src = RegexWriter(pattern, flags, short).write()
     if full:
         src = f"(?:{src})$"
+    if short:
+        return "String.raw`" + src.replace("`", r"\x60").replace("${", r"\x24{") + "`"
     return f"/{src or '(?:)'}/dgu"
 
 
@@ -303,14 +308,15 @@ class Compiler:
         self.funcs: list[str] = []
         self.done: dict[tuple[str, str], str] = {}
         self.queue: list[tuple[str, str]] = []
+        self.short = True
 
     # ---- regex table: one entry per distinct (pattern, flags, fullmatch)
     def rx(self, pattern: str, flags: int = 0, full: bool = False) -> str:
         flags &= re.I | re.S | re.M
-        key = (pattern, flags, full)
+        key = (pattern, flags, full, self.short)
         if key not in self.regexes:
             self.regexes[key] = f"RX[{len(self.regex_src)}]"
-            self.regex_src.append(js_regex(pattern, flags, full))
+            self.regex_src.append(js_regex(pattern, flags, full, self.short))
         return self.regexes[key]
 
     def value(self, v) -> str:
@@ -912,7 +918,7 @@ class FunctionCompiler:
 # is ported by hand in extension/detector/tables.js. Its patterns are not: they are written here, from the Python ones.
 # TABLES_PORTED is the hash of the file the port was made from; when that file changes, the build stops until the port follows.
 TABLES = "integrations/mcp_server/tables.py"
-TABLES_PORTED = "445ffcb12728"
+TABLES_PORTED = "9a1ebccbcc5e"
 TABLES_OUT = ROOT / "extension" / "detector" / "table-rules.js"
 # The patterns written inside its functions: name -> pattern. Every constant one must be listed.
 TABLES_INLINE = {
@@ -959,6 +965,8 @@ def build_tables() -> str:
             rows.append(f"  {name}: new Map([" + ", ".join(f"[{js_str(k)}, {js_regex(x.pattern, x.flags)}]" for k, x in v.items()) + "]),")
     rows.append(f"  _NO_VALUE: new Set({json.dumps(sorted(mod._NO_VALUE), ensure_ascii=False)}),")
     rows.append(f"  _SURE_KINDS: new Set({json.dumps(mod._SURE_KINDS)}),")
+    rows.append(f"  _OFFICE: new Set({json.dumps(sorted(mod._OFFICE))}),")
+    rows.append(f"  _LEAST_DIGITS: new Map({json.dumps(list(mod._LEAST_DIGITS.items()))}),")
     rows.append("  _FOLD: new Map([" + ", ".join(f"[{js_str(chr(k))}, {js_str(chr(v) if isinstance(v, int) else v or '')}]" for k, v in mod._FOLD.items()) + "]),")
     rows.append("  _SAME: new Map([" + ", ".join(f"[{js_str(chr(k))}, {js_str(chr(v))}]" for k, v in mod._SAME.items()) + "]),")
     return (f"// SPDX-License-Identifier: MIT\n// GENERATED by extension-tools/py2js.py from {TABLES}. Do not edit.\n"
@@ -980,6 +988,17 @@ def zero_digits() -> list[int]:
     return [c for c in range(0x80, 0x10000) if not 0xD800 <= c < 0xE000 and unicodedata.decimal(chr(c), -1) == 0]
 
 
+def letters() -> str:
+    """What \\w, \\d and [^\\W\\d_] match in a text that normalize() made: written once and not as \\p{L}, whose characters above U+FFFF cost
+    Chrome 7 KB of machine code at each of three thousand places, 24 MB in every page."""
+    low = [*range(0x900), *range(0x1E00, 0x2000), 0xA000]   # the letters runtime.js leaves in the text; it writes U+A000 for every other one
+    digits = [c for c in range(0x10000) if not 0xD800 <= c < 0xE000 and re.match(r"\d", chr(c))]
+    word = [c for c in low if re.match(r"\w", chr(c))]
+    letter = [c for c in word if re.match(r"[^\W\d_]", chr(c))]
+    rows = {"w": sorted({*word, *digits}), "l": letter, "d": digits}
+    return "const SETS = {\n" + "".join(f'  {k}: String.raw`{_ranges(v)}`,\n' for k, v in rows.items()) + "};"
+
+
 def sources(c: Compiler) -> list[Path]:
     mods = {m for m, _ in c.done} | set(HAND_PORTED)
     return sorted(Path(importlib.import_module(m).__file__) for m in mods)
@@ -992,10 +1011,14 @@ def build() -> str:
             raise SystemExit(f"{path} changed (sha256 {got[:4]}…). Update its port in extension/detector/runtime.js, run the parity "
                              f"tests, then put the new hash in HAND_PORTED.")
     c = Compiler()
-    entries = {js: c.ref(*py) for js, py in ENTRIES.items()}
+    entries = {}
+    for js, py in ENTRIES.items():
+        c.short = js == "detect"   # the other one reads the text as it is, not what normalize() made of it
+        entries[js] = c.ref(*py)
     digest = hashlib.sha256(b"".join(p.read_bytes() for p in sources(c)) + Path(__file__).read_bytes()).hexdigest()[:16]
     parts = [HEADER.format(hash=digest)]
-    parts.append("const RX = [\n" + "".join(f"  {r},   // {i}\n" for i, r in enumerate(c.regex_src)) + "];\n")
+    parts.append(letters())
+    parts.append("const RX = [\n" + "".join(f"  {r},   // {i}\n" for i, r in enumerate(c.regex_src)) + "].map((x) => (typeof x === \"string\" ? py.rx(x, SETS) : x));\n")
     parts += [x + "\n" for x in c.consts]
     parts += [x + "\n" for x in c.funcs]
     parts.append(f"Object.assign(globalThis.DataMuzzle, {{ {', '.join(f'{k}: {v}' for k, v in entries.items())} }});\n}})();\n")

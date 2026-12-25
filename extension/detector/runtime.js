@@ -16,7 +16,13 @@ class Match {
   span(g = 0) { return (typeof g === "string" ? this.m.indices.groups[g] : this.m.indices[g]) ?? [-1, -1]; }
 }
 // Every regex in detector.js carries the flags d, g and u; lastIndex is always set before use, so nothing leaks between calls.
-function exec(rx, text, from = 0) { rx.lastIndex = from; const m = rx.exec(text); return m && new Match(m); }
+// The detector's own are written when they are first used, most of them never: a page without a payslip needs none of the rules for one.
+class Lazy {
+  constructor(source, sets) { this.source = source; this.sets = sets; this.made = null; }
+  get rx() { return (this.made ??= new RegExp(this.source.replace(/\\p\{([wld])\}/g, (_, k) => this.sets[k]), "dgu")); }
+}
+const ready = (rx) => (rx instanceof Lazy ? rx.rx : rx);
+function exec(rx, text, from = 0) { rx = ready(rx); rx.lastIndex = from; const m = rx.exec(text); return m && new Match(m); }
 
 const SPACE = "\\t-\\r\\x1c-\\x20\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
 const WS_RUN = new RegExp(`[${SPACE}]+`, "u");
@@ -125,6 +131,7 @@ const py = {
   decode: (bytes) => new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes),
 
   // ---- regexes
+  rx: (source, sets) => new Lazy(source, sets),
   groupindex: (rx) => (rx.source.includes("(?<v>") ? new Set(["v"]) : new Set()),
   pick(table, key) { for (const [k, rx] of table) if (k === key) return rx; throw new RangeError("regex"); },
   *finditer(rx, text) {
@@ -139,7 +146,7 @@ const py = {
   search: (rx, text) => exec(rx, text),
   match(rx, text) { const m = exec(rx, text); return m && m.m.index === 0 ? m : null; },
   fullmatch: (rx, text) => py.match(rx, text),
-  sub: (rx, repl, text) => { rx.lastIndex = 0; return text.replace(rx, typeof repl === "string" ? () => repl : (...a) => repl({ m: a })); },
+  sub: (rx, repl, text) => { rx = ready(rx); rx.lastIndex = 0; return text.replace(rx, typeof repl === "string" ? () => repl : (...a) => repl({ m: a })); },
   group: (m, g = 0) => (m instanceof Match ? m.group(g) : m.m[g] ?? null),
   span: (m, g = 0) => m.span(g),
   start: (m, g = 0) => m.span(g)[0],
@@ -159,6 +166,9 @@ py.unquote = (s) => s.replace(/(?:%[0-9A-Fa-f]{2})+/g, (run) =>
 const STRIP = /[\u064b-\u065f\u0670\u0640\u00ad\ufe0f\u20e3]|\p{Cf}/u;
 const SPACED = /(?<![\p{L}])\p{L}(?: \p{L}){3,}(?!\p{L})/gu;
 const PLAIN = /^[\n\r\t -~]*$/;
+// Letters of the scripts the rules know nothing of become one letter, so that \w needs 80 ranges and not 700 (see SETS in detector.js).
+const FAR = /(?=[\u0900-\u1dff\u2000-\uffff])(?!\p{Nd})[\p{L}\p{N}]/gu;
+const last = { text: "", whole: "" };   // the same text with its letters, for the user's own words
 
 py.normalize = (text) => {
   const out = [], start = [], end = [];
@@ -166,7 +176,10 @@ py.normalize = (text) => {
   for (let i = 0; i < text.length; ) {
     const ch = plain ? text[i] : String.fromCodePoint(text.codePointAt(i));
     const next = i + ch.length;
-    if (plain || !STRIP.test(ch)) {
+    if (!plain && ch >= "\u0300" && ch <= "\u036f" && out.length) {   // "e" and a combining accent are one letter; a mark that joins nothing is dropped
+      const whole = (out[out.length - 1] + ch).normalize("NFC");
+      if (whole.length === 1) out[out.length - 1] = whole;
+    } else if (plain || !STRIP.test(ch)) {
       for (let c of plain ? ch : ch.normalize("NFKC")) {
         if (c.length > 1) {
           const cp = c.codePointAt(0);
@@ -188,6 +201,9 @@ py.normalize = (text) => {
       idx.end = end.filter((_, i) => !drop.has(i));
     }
   }
+  last.whole = joined;
+  if (!plain) joined = joined.replace(FAR, (c) => "\ua000".repeat(c.length));
+  last.text = joined;
   return [joined, idx];
 };
 function astralDigit(cp) {   // decimal digit outside the BMP: runs of ten, zero first
@@ -200,7 +216,7 @@ py.toOriginal = (idx, s, e) => (s >= e || !idx.start.length ? [0, 0] : [idx.star
 // ---------------------------------------------------------------- gateway.secrets.find_terms: the user's own words
 py.findTerms = (text, terms) => {
   const low = (s) => [...s].map((c) => { const l = c.toLowerCase(); return l.length === c.length ? l : c; }).join("");
-  const hay = low(text), out = [];
+  const hay = low(text === last.text ? last.whole : text), out = [];
   const word = /[A-Za-z0-9_]/;
   for (const term of terms) {
     const t = low(term);

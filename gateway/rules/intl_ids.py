@@ -14,6 +14,9 @@ Formats come from public descriptions of each document. All test values in this 
 """
 import re
 
+from .labelled_numbers import LABELLED_NUMBERS, more_numbers
+from .phones_dates import WITH_CODE, more_dates
+
 # ---------------------------------------------------------------- IBAN (every registry country, mod-97)
 # ISO 13616 lengths per country (SWIFT IBAN registry). A country missing here is not matched by the generic rule.
 IBAN_LEN = {
@@ -105,7 +108,8 @@ _NATNUM_LABEL = (r"(?i:\bQID\b|\bQatar(?:i)? ID\b|\bcivil (?:ID|number)\b|\bCPR\
                  r"\bAadhaar\b|الرقم الوطني|الرقم الشخصي|الرقم المدني|البطاقة المدنية|رقم الهوية|بطاقة الهوية|رقم الإقامة|رقم الاقامة|"
                  r"الرقم القومي|السجل المدني|رقم السجل)")
 
-INTL_PATTERNS = [
+OLDER_PATTERNS = [
+    *WITH_CODE,   # phones with a country code, birth dates
     # labelled first: the label decides the type even where an unlabelled rule would also fit the digits
     ("NATID", re.compile(_SSN_LABEL + r"[^\d\n]{0,12}?(?P<v>(?<!\d)\d{3}[\s\-]?\d{2}[\s\-]?\d{4})(?!\d)"), ssn_ok),
     ("PASSPORT", re.compile(_PASS_LABEL + r"[^A-Z0-9\n]{0,14}?(?P<v>(?<![A-Z0-9])(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])?[A-Z0-9]{6,9})(?![A-Za-z0-9])"), _any),
@@ -119,8 +123,15 @@ INTL_PATTERNS = [
     ("NATID", re.compile(r"(?<![\w\-] )(?<![\w\-])[2-9]\d{3} \d{4} \d{4}(?![\w\-])(?! [\w\-])"), verhoeff_ok),   # Aadhaar, spaced 4-4-4, not inside a longer grouped run
     # IBAN: see find_intl_ids (cut at the country's registry length, then mod-97)
 ]
+# company, tax, social security, employee and account numbers: only a label gives them away
+INTL_PATTERNS = [*WITH_CODE, *LABELLED_NUMBERS, *OLDER_PATTERNS[len(WITH_CODE):]]
+
+LISTS = {"TAXID", "COMPANYID", "SOCIALID", "STAFFID"}   # "matricules 4512, 4513 et 4517"
 
 _IBAN_START = re.compile(r"(?<![A-Za-z0-9])(?P<cc>[A-Z]{2})\d{2}")
+
+
+_DASH = re.compile(r"[\u2010-\u2015\u2212]")
 
 
 def _find_ibans(text: str):
@@ -147,8 +158,9 @@ def _find_ibans(text: str):
                 yield m.start(), end
 
 
-def find_intl_ids(text: str) -> list[tuple[str, int, int]]:
-    """(type, start, end) for every international identifier found; earlier patterns win overlaps."""
+def find_intl_ids(text: str, older: bool = False) -> list[tuple[str, int, int]]:
+    """(type, start, end) for every international identifier found; earlier patterns win overlaps. `older` leaves out LABELLED_NUMBERS."""
+    text = _DASH.sub("-", text)   # also with spaces around: "12345678 – 90"
     taken = [False] * len(text)
     out = []
 
@@ -160,9 +172,11 @@ def find_intl_ids(text: str) -> list[tuple[str, int, int]]:
 
     for s, e in _find_ibans(text):   # first: a valid IBAN's digit groups must not be read as other IDs
         add("IBAN", s, e)
-    for etype, rx, check in INTL_PATTERNS:
+    for etype, rx, check in OLDER_PATTERNS if older else INTL_PATTERNS:
         for m in rx.finditer(text):
             s, e = m.span("v") if "v" in rx.groupindex else m.span()
             if check(text[s:e]):
                 add(etype, s, e)
+                for a, b in more_numbers(text, s, e) if etype in LISTS else more_dates(text, e) if etype == "DOB" else ():
+                    add(etype, a, b)
     return out

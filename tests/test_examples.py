@@ -6,7 +6,7 @@ from demo.playground.make_examples import build
 from gateway.pii import redact
 
 ROOT = Path(__file__).resolve().parents[1]
-MISSED = {"hr-salary": "EMP-20931", "meeting-ar": "سوزان"}   # shown as misses on purpose; a fix should update the docs
+MISSED = {"meeting-ar": "أمل"}   # shown as misses on purpose; a fix should update the docs
 
 
 def test_examples_doc_is_generated_from_current_code():
@@ -51,11 +51,11 @@ def test_morocco_cin_after_label():
 
 
 def test_date_of_birth_only_after_label():
-    assert r("née le 12/03/1987, CIN") == "[DOB_1], CIN"
-    assert r("تاريخ الميلاد: 1990-05-14") == "[DOB_1]"
+    assert r("née le 12/03/1987, CIN") == "née le [DOB_1], CIN"
+    assert r("تاريخ الميلاد: 1990-05-14") == "تاريخ الميلاد: [DOB_1]"
     for label in ("مولودة في", "مولود بتاريخ", "المولود يوم", "تاريخ ميلادها", "تاريخ ولادته:"):
-        assert r(f"السيدة، {label} 14/05/1991، حاضرة") == "السيدة، [DOB_1]، حاضرة"
-    assert r("مولودة في 1991 بمدينة قفصة").startswith("مولودة في 1991")
+        assert r(f"السيدة، {label} 14/05/1991، حاضرة") == f"السيدة، {label} [DOB_1]، حاضرة"
+    assert r("مولودة في 1991 بمدينة قفصة").startswith("مولودة في [DOB_1]")
     assert r("La réunion du 12/03/2027 est annulée.") == "La réunion du 12/03/2027 est annulée."
 
 
