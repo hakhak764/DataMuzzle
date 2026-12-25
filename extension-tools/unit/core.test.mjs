@@ -115,6 +115,15 @@ test("addresses are hidden, bare cities only when asked", () => {
   assert.equal(hide("Livrer au 22 avenue Habib Bourguiba, Sousse"), "Livrer au [ADDRESS_KQT1], Sousse");
   assert.ok(!hide("Je vais à Sousse", undefined, undefined, { categories: { place: true } }).includes("Sousse"));
 });
+test("amounts of pay stay, so that the AI can check them, unless the user hides them", () => {
+  const on = { categories: { salary: true } }, slip = "Salaire net de Mme Ines Mabrouk : 1 450,750 DT";
+  assert.equal(hide(slip), "Salaire net de Mme [NAME_KQT1] : 1 450,750 DT");
+  assert.equal(hide(slip, undefined, undefined, on), "Salaire net de Mme [NAME_KQT1] : [AMOUNT_KQT1] DT");
+  assert.equal(hide("Nom\tBase\tNet\nFerjani Salah\t1045.250\t2100", undefined, undefined, on).split("\n")[1].split("\t").slice(1).join(" "), "[AMOUNT_KQT1] [AMOUNT_KQT2]");
+  assert.equal(hide("Facture : 1 450,750 DT", undefined, undefined, on), "Facture : 1 450,750 DT");
+  // an amount hidden once is no secret elsewhere: "1 450,750" can be a price in the next line
+  assert.equal(hide("Salaire : 1 450,750 DT.\n\nBonjour,\nVoici le devis.\nMerci de le lire.\nCarrelage : 1 450,750 DT", undefined, undefined, on).endsWith("Carrelage : 1 450,750 DT"), true);
+});
 test("a category switched off stays visible", () => {
   assert.equal(hide("Wei Zhang 415-555-0132", undefined, undefined, { categories: { name: false } }), "Wei Zhang [PHONE_KQT1]");
 });

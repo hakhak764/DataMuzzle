@@ -13,6 +13,7 @@ from .normalize import normalize, to_original
 from .rules.country_patterns import PATTERNS, _cnpj_ok, _cpf_ok, _fold_lookalikes, _luhn_ok  # noqa: F401  (MIT rule pack)
 from .rules.intl_ids import find_intl_ids  # MIT rule pack
 from .rules.labelled_numbers import LABELLED_TYPES, amount_or_date  # MIT rule pack
+from .rules.salaries import find_salaries  # MIT rule pack
 from .llm_ner import llm_entities
 from .secrets import find_secrets, find_terms
 
@@ -144,6 +145,17 @@ def _keep_older(numtext: str, spans: list[tuple[str, int, int]], older: list[tup
     return [x for n, x in enumerate(spans) if not gone[n]]
 
 
+def salaries(text: str) -> list[Entity]:
+    """The amounts of a payslip, a contract or a list of salaries. detect() leaves them alone unless HIDE_SALARIES=1: an AI can't add up what
+    it doesn't see."""
+    norm, idx = normalize(text)
+    out = []
+    for s, e in find_salaries(_fold_digits(norm)):
+        start, end = to_original(idx, s, e)
+        out.append(Entity("AMOUNT", start, end, text[start:end]))
+    return out
+
+
 def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: list[str] | None = None, _depth: int = 0) -> list[Entity]:
     norm, idx = normalize(text)
     norm = _fold_digits(norm)
@@ -170,6 +182,12 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
         numbers = _keep_older(numtext, numbers, _number_spans(numtext, before, older=True), taken)
     for etype, s, e in numbers:
         found.append(ent(etype, s, e))
+    if os.environ.get("HIDE_SALARIES") == "1":   # what the numbers above left of them
+        for s, e in find_salaries(norm):
+            for m in re.finditer(r"\d[^\ue000]*", "".join("\ue000" if taken[i] else norm[i] for i in range(s, e))):
+                for i in range(s + m.start(), s + m.end()):
+                    taken[i] = True
+                found.append(ent("AMOUNT", s + m.start(), s + m.end()))
     # encoded blobs (base64 / hex / %-escapes): decode once and rescan; a hit hides the whole blob
     if _depth == 0:
         for s_, e_, dec in _decoded_candidates(norm):
