@@ -179,9 +179,10 @@ def _amounts(text: str) -> list[Span]:
 
 
 def merge(spans: list[Span]) -> list[Span]:
-    """Join overlapping spans. The longest one names the type."""
+    """Join overlapping spans. The longest one names the type, and an amount only where nothing else does: the session forgets round amounts,
+    not a CIN that the title of its column and a heading about pay both hide."""
     out: list[list] = []
-    for kind, s, e in sorted(spans, key=lambda x: (x[1], -x[2])):
+    for kind, s, e in sorted(spans, key=lambda x: (x[1], -x[2], x[0] == "AMOUNT")):
         if out and s < out[-1][2]:
             if e - s > out[-1][3]:
                 out[-1][0], out[-1][3] = kind, e - s

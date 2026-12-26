@@ -156,6 +156,18 @@ def left(text):
     ("Salaires novembre\nSonia\t850\tM", "Salaires novembre\nSonia\t█\tM"),   # one cell, not "850 M"
     ("Il a un net de 1 000 DT, brut 1800, CNSS 165,24, imposable 1634,76, net 1398,2", "Il a un net de █ DT, brut █, CNSS █, imposable █, net █"),
     ("J'ai payé Mongi 575 dt", "J'ai payé Mongi █ dt"),
+    # the eighth one
+    ("Je suis payé 1 500 DT par mois, on lui verse 950 DT par mois", "Je suis payé █ DT par mois, on lui verse █ DT par mois"),
+    ("Pourquoi le net de son salarié est passé de 1 120,450 à 1 087,300 DT ?", "Pourquoi le net de son salarié est passé de █ à █ DT ?"),
+    ("I am paid 1,900 euros a month", "I am paid █ euros a month"),
+    ("14 € net de l'heure", "█ € net de l'heure"),
+    ("Montant net social : 1 811,68", "Montant net social : █"),
+    ("prime de Noël 200 €, prime d'assiduité 60,000 DT", "prime de Noël █ €, prime d'assiduité █ DT"),
+    ("Indemnité de stage : 300 DT", "Indemnité de stage : █ DT"),
+    ("نخدم بـ 850 دينار في الشهر", "نخدم بـ █ دينار في الشهر"),
+    ("دخلي 7000 ريال شهريا", "دخلي █ ريال شهريا"),
+    ("The employee is at $64k and asked for $75k", "The employee is at $█ and asked for $█"),
+    ("zid Mehdi 100 dt prime", "zid Mehdi █ dt prime"),
     # a payslip: the word stands on the first line only
     ("BULLETIN DE PAIE\nBase\t1200,000\nPrime de rendement\t150,000\nRetenue CNSS\t123,930\nNet à payer\t1 105,420",
      "BULLETIN DE PAIE\nBase\t█\nPrime de rendement\t█\nRetenue CNSS\t█\nNet à payer\t█"),
@@ -206,6 +218,7 @@ def test_amounts_of_pay_are_found(text, shown):
     "We gained 1200 followers and earned 350 stars on GitHub",
     "Assurance auto : prime annuelle 642 €, franchise 300 €",
     "Avances clients : 12 500 DT",
+    "Loyer : 1 800 DT par mois, augmentation de 5 %",
     "Actif;Brut;Amortissements;Net N\nMatériel;45000;12000;33000",
     "Ouvrier;Pièces;Rebuts;Rendement\nHassen;1 240;12;99,0",
     "Prix net : 129,90 €. Prix brut : 155,88 €. Livraison offerte dès 50 €.",

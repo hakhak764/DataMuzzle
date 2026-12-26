@@ -22,7 +22,8 @@ in the answer.
   stands beside a word of pay.
 - In a table the titles decide: "Nom; Matricule; Net" hides the third column and leaves the second to the other rules.
 - An invoice, a quote or a new heading ("Stock :") ends it. The minimum wage, tax scales and averages stay readable, because they are nobody's secret.
-- It runs last and takes only what nothing else hid, so turning it on uncovers nothing.
+- It runs last and takes only what nothing else hid, so turning it on uncovers nothing in the same text. In a later text of an MCP session,
+  a random jumble of numbers can lose a value that would be recognised again without the option; in ordinary lists we found none.
 
 ## Before and after
 
@@ -49,6 +50,7 @@ payslips, exports, e-mails and chats before they read the code. What they found 
 | 5 | 611 of 669 (91%) | 3 of 131 |
 | 6, in Excel files as well | 474 of 536 (88%); 434 in Excel files | 15 of 149 |
 | 7, 68 tables and 88 texts | 657 of 707 (93%) | 5 of 126 |
+| 8, 20 tables and 145 texts | 350 of 373 (94%) | 5 of 121 |
 
 Tables, payslips, contracts and declarations are nearly complete (517 of 545 in the tables of round 7); chat and loose sentences are where it misses (107 of 155 in round 6).
 All of it is invented text, so expect less on real files.
@@ -59,7 +61,8 @@ French, English, Arabic and Turkish it hides 24 amounts, about a third of them r
 ## What still gets through
 
 - Amounts written in words ("mille quatre cents dinars").
-- Pay with no word that says so: "Lotfi 45/j", "il me reste 2 496 € après l'URSSAF".
+- Pay with no word that says so ("Lotfi 45/j", "il me reste 2 496 € après l'URSSAF"), or with a word of dialect or a turn of phrase we don't know: people
+  have many ways to say what they earn, and each review found a few more.
 - One-digit amounts, percentages of pay, and "0".
 - An amount below 100 with no currency in a sentence.
 - A round amount ("1 200,000") repeated in a later message that doesn't speak of pay. One with odd decimals ("1 450,750") is recognised again by the extension.

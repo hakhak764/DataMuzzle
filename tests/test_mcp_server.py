@@ -1064,6 +1064,14 @@ def test_an_amount_beside_a_known_number_uncovers_nothing(monkeypatch):
     assert "Tuiles : 1 200,000" in left and "Reste 11 450,750" in left   # a round amount can be a price, and 450,750 is no part of 11 450,750
 
 
+def test_a_cin_below_a_heading_about_pay_stays_a_cin(monkeypatch):
+    """The session looks for a CIN in later texts, not for a round amount."""
+    monkeypatch.setenv("HIDE_SALARIES", "1")
+    for profile in ("full", "dev"):
+        found, = anyio.run(detector.find, ["État de paie\nNom;CIN\nAli Ben Salah;7654321"], profile)
+        assert "NATID" in {kind for kind, _, _ in found.spans}, found.spans
+
+
 def test_the_title_of_a_long_table_reaches_its_last_row(monkeypatch):
     monkeypatch.setenv("HIDE_SALARIES", "1")
     rows = [f"{1001 + i};Nom{i} Prenom;{1450 + i % 7}.5;{1287 + i % 7}" for i in range(1600)]
