@@ -27,13 +27,21 @@ In Arabic, right to left:
 
 ## Install it
 
-It is not in a store yet. To try it from this repository:
+It is not in a store yet. This is a **test version: use made-up data only.**
 
 **Chrome, Edge, Brave and other Chromium browsers (125 or later), on a computer**
 
-1. Download this repository (green **Code** button, **Download ZIP**) and unzip it.
-2. Open `chrome://extensions` and switch on **Developer mode**.
-3. Press **Load unpacked** and choose the `extension` folder.
+1. Download [datamuzzle-chrome.zip](https://github.com/hakhak764/DataMuzzle/releases/latest/download/datamuzzle-chrome.zip) and unzip it
+   (Windows: right-click, **Extract All**; Mac: double-click). Put the folder somewhere you keep, and leave it there: the browser runs
+   the extension from it.
+2. Type `chrome://extensions` in the address bar (`edge://extensions`, `brave://extensions`) and switch on **Developer mode**. The browser
+   asks for this because the extension does not come from a store. Leave it on:
+   [without it](https://developer.chrome.com/blog/extension-news-january-2025) the browser switches DataMuzzle off, and nothing is hidden.
+3. Press **Load unpacked** and choose the unzipped folder, `datamuzzle-chrome`. A welcome page opens, with a box to try it in.
+
+It does not update itself: for a newer version, put the files of the new ZIP in the same folder, press **Reload** on the extension's card,
+then reload the AI pages you have open. The ZIP is the last released version. To run the newest code, clone this repository and choose
+its `extension` folder instead.
 
 **Firefox (140 or later):** run `python extension-tools/build.py --pack`, open `about:debugging#/runtime/this-firefox`, press
 **Load Temporary Add-on** and choose `dist/datamuzzle-firefox-0.1.0.zip`. Firefox removes it when it closes; a permanent
@@ -260,6 +268,21 @@ node --test extension-tools/unit/*.test.mjs
 cd extension-tools && npm ci --ignore-scripts && npm run files   # Excel, Word and PDF, without a browser
 npx playwright install chromium && npm run e2e
 ```
+
+### Publishing a new version of the download
+
+The button on the front page gives the file `datamuzzle-chrome.zip` of the
+[latest release](https://github.com/hakhak764/DataMuzzle/releases/latest), so a new release reaches people without a change to the page.
+
+1. Raise `VERSION` in `extension-tools/build.py`, run it, merge, and wait for the checks on `main`.
+2. Run `python extension-tools/build.py --pack` and copy `dist/datamuzzle-chrome-<version>.zip` to `datamuzzle-chrome.zip`: the button
+   looks for exactly this name.
+3. Create a release on that commit with the tag `extension-v<version>`, and attach the file before you publish. Do not tick
+   **Set as a pre-release**, even for a test version: the button only sees the latest full release. For the same reason a later release of
+   something else must not be marked as the latest.
+
+The workflow [`extension-download`](../.github/workflows/extension-download.yml) then downloads the file through the button's own address,
+compares it with the source at that tag, and runs every browser test on it.
 
 Licence: the extension as a whole is AGPL-3.0, because it contains the detector; the code around the detector may be reused under
 MIT ([details](../extension/LICENSE.md)).
