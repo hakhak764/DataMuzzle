@@ -2,6 +2,7 @@
 
     python bench/run_coverage.py bench/arab_coverage/dev.jsonl -v                # the gateway's detector, and what it missed
     python bench/run_coverage.py bench/arab_coverage/test.jsonl --layer mcp      # as the MCP server uses it: tables too
+    python bench/run_coverage.py bench/tables/test.jsonl --layer plugin          # as the Claude Code and OpenCode plugins use it, profile "dev"
     python bench/run_coverage.py bench/arab_coverage/test.jsonl --markdown       # the tables of docs/27
 
 A value counts as hidden only when every letter and digit of it is inside something the detector found. "Half of a phone
@@ -57,6 +58,9 @@ def _find(args: tuple[str, str]) -> list[tuple[str, int, int]]:
     if layer == "mcp":
         from worker import check
         return [tuple(x) for x in check(text, "full", [], [])]
+    if layer == "plugin":
+        from integrations.agent_core import find
+        return [(e.type, e.start, e.end) for e in find(text, "dev")]
     from gateway.pii import detect
     return [(e.type, e.start, e.end) for e in detect(text) if e.type != "UNVERIFIED"]
 
@@ -130,7 +134,7 @@ def show(r: dict, markdown: bool = False) -> None:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("path")
-    ap.add_argument("--layer", choices=("gateway", "mcp"), default="gateway")
+    ap.add_argument("--layer", choices=("gateway", "mcp", "plugin"), default="gateway")
     ap.add_argument("--markdown", action="store_true")
     ap.add_argument("-v", action="store_true", help="print what was missed; not for the test set, which nobody reads while writing rules")
     args = ap.parse_args()
