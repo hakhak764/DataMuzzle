@@ -176,7 +176,7 @@ def test_the_text_around_the_number_stays(text, masked):
 
 @pytest.mark.parametrize("text, masked", [
     # a label of capitals after the number is not its key letter
-    ("MF : 1234567\nCIN : AB123456", "MF : [TAXID_1]\n[NATID_1]"),
+    ("MF : 1234567\nCIN : AB123456", "MF : [TAXID_1]\nCIN : [NATID_1]"),
     ("MF 1234567 DOB 12/05/1985", "MF [TAXID_1] DOB [DOB_1]"),
     ("MF 1234567 TEL 987 654 32", "MF [TAXID_1] TEL [PHONE_1]"),
     ("IF 1234567 ICE 001 525 713 000 047", "IF [TAXID_1] ICE [COMPANYID_1]"),

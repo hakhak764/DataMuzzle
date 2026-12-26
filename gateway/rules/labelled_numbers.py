@@ -188,9 +188,10 @@ def amount_or_date(text: str, start: int) -> bool:
     return _BESIDE.match(" " + text[start:start + 40]) is not None
 
 
-_NEXT = re.compile(rf"[\"']?\s{{0,2}}(?P<mark>[,;،/|\-]|(?:et|and|ou|or|à|to|&)(?![^\W_]))?\s{{0,3}}(?:(?:et|and)\s|و\s?)?[\"']?{_NOT_YEAR}{_NOT_A_DATE}(?!{_PHONE})"
-                   rf"(?P<v>(?:[A-Za-z]{{1,4}}[\-/]?)?\d(?:(?!{_AMOUNT})[ .\-/]?\d){{2,27}}){_END}(?!\s?(?i:de|nets?|bruts?|primes?|salaires?|total|montant|points?|pi[èe]ces?)(?![^\W_]))")
-_LISTED = re.compile(r"(?i)(?:s|ids|numbers|numéros|[أا]رقام\s\S{1,12}|\sin)[\s\"':=>(\[]{0,6}$")
+_NOT_A_TAX_NUMBER = r"(?!(?:[A-Z]{1,4}[ \-]?)?\d{6,8}\s*/?\s*[A-Za-z]\s*/\s*[A-Za-z]\s*/\s*(?:[A-Za-z]\s*/\s*)?\d{3}(?!\d))"   # "0070193 Y/B/M/000"
+_NEXT = re.compile(rf"[\"']?\s{{0,2}}(?P<mark>[,;،/|\-]|(?:et|and|ou|or|à|to|&)(?![^\W_]))?\s{{0,3}}(?:(?:et|and)\s|و\s?)?[\"']?{_NOT_YEAR}{_NOT_A_DATE}{_NOT_A_TAX_NUMBER}(?!{_PHONE})"
+                   rf"(?P<v>\d\d[A-Z]{{2}}\d{{5}}|(?:[A-Z]{{1,3}} (?=\d{{5}})|[A-Za-z]{{1,4}}[\-/]?)?\d(?:(?!{_AMOUNT})[ .\-/]?\d){{2,27}}){_END}(?!\s?(?i:de|kms?|miles?|kg|nets?|bruts?|primes?|salaires?|total|montant|points?|pi[èe]ces?)(?![^\W_]))")
+_LISTED = re.compile(r"(?i)(?:s|ids|numbers|numéros|cartes\s\S{1,12}|[أا]رقام\s\S{1,12}|\sin)[\s\"':=>(\[]{0,6}$")
 
 
 def more_numbers(text: str, start: int, end: int) -> list[tuple[int, int]]:
