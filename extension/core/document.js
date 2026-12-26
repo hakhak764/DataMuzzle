@@ -538,13 +538,14 @@ function* again(doc, at, found) {
 
 const LIMIT = 30_000;
 const DECIMAL = /^\s*-?(?:\p{Nd}{1,3}(?:[ \u00a0\u202f,]?\p{Nd}{3})*[.,]\p{Nd}{1,3}|\p{Nd}{3,}[.,]\p{Nd}+)\s*$/u;
-const NO_NAME = /^\s*(?:cordialement|bien à vous|iban|rib|bic|banques?|l['’]int[ée]ress[ée]e?|du mois|signature|basic (?:salary|pay)|appointements|allowances?)\s*[,.:]?\s*$/iu;
-const PAY = /^\s*(?:basic|gains)\s*[,.:]?\s*$/iu;   // but below "Nom", a person
+const NO_NAME = /^\s*(?:cordialement|bien à vous|iban|rib|bic|banques?|l['’]int[ée]ress[ée]e?|du mois|signature)\s*[,.:]?\s*$/iu;
+const PAY = /^\s*(?:(basic|gains)|basic (?:salary|pay)|appointements|allowances?)\s*[,.:]?\s*$/iu;   // a title of pay, and it fills its cell
 /** What the detector takes for something else because it doesn't know that it reads a cell. */
-function mistaken(e, cell, number, amount) {
+function mistaken(e, cell, number, amount, pay) {
   if (e.type === "PER" && NO_NAME.test(e.value)) return true;
+  const word = pay && e.type === "PER" ? PAY.exec(cell) : null;
+  if (word && !(word[1] && e.titled)) return true;   // "Basic" below "Nom" is a person
   if (e.titled) return false;
-  if (e.type === "PER" && PAY.test(e.value)) return true;
   if (amount && NUMBERED.has(e.type)) return true;
   if (number && /^(?:SOCIALID|COMPANYID|TAXID)$/.test(e.type) && digits(e.value) < 7) return true;   // "CNSS | 212500" among the charges: the same limit as in fits()
   number = (number && cell.includes(".")) || DECIMAL.test(cell);
@@ -563,14 +564,15 @@ async function scan(doc, vault, allowed, settings, pause, meter = null) {
   const breathe = async () => { await pause(); tick(); };
   const broken = [];
   if (doc.kind === "pdf") for (const lines of paragraphs(doc)) { broken.push(...overLines(doc, at, lines, settings, tick)); await breathe(); }
-  const tables = (_, seen) => { const list = [...broken, ...inGroups(doc, at, seen, tick)]; for (const e of again(doc, at, [...seen, ...list])) list.push(e); if (settings.categories?.salary ?? DM.plan.DEFAULTS.salary) list.push(...earned(doc, at)); return list; };
+  const pay = settings.categories?.salary ?? DM.plan.DEFAULTS.salary;
+  const tables = (_, seen) => { const list = [...broken, ...inGroups(doc, at, seen, tick)]; for (const e of again(doc, at, [...seen, ...list])) list.push(e); if (pay) list.push(...earned(doc, at)); return list; };
   const found = await DM.plan.scanLong(text, vault, allowed, settings, breathe, undefined, undefined, meter, tables);
   const order = inOrder(at), numbers = new Set(doc.numbers), amounts = new Set(doc.amounts);
   let n = 0, c = 0;
   for (const e of found.items) {
     while (c + 1 < order.length && at[order[c + 1]] <= e.start) c++;
     const cell = doc.cells[order[c]], goes = NUMBERED.has(e.type) && digits(e.value) < 8 && /^[.,]\p{Nd}{2,3}(?!\p{Nd})/u.test(cell.slice(e.end - at[order[c]]));   // "CNSS est de 80 352",662
-    const wrong = goes || mistaken(e, cell, numbers.has(order[c]), amounts.has(order[c]));
+    const wrong = goes || mistaken(e, cell, numbers.has(order[c]), amounts.has(order[c]), pay);
     if (wrong && e.paid) e.type = "AMOUNT";   // no phone number, but what someone earns
     if (!wrong || e.paid) found.items[n++] = e;
   }

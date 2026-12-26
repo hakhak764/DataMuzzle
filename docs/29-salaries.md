@@ -22,8 +22,9 @@ plugins keep the real amounts in the session's file with the other values ([docs
   "Salaires de novembre :". In a hot row every number that can be an amount is hidden; in a hot sentence, what is written as an amount or
   stands beside a word of pay.
 - In a table the titles decide: "Nom; Matricule; Net" hides the third column and leaves the second to the other rules.
-- An invoice, a quote or a new heading ("Stock :") ends it. The minimum wage, tax scales and averages stay readable, because they are nobody's secret;
-  a person's own amount behind them on the same line does not.
+- An invoice, a quote or a new heading ("Stock :") ends it. The minimum wage, the ceiling of social security, tax scales and the average of a country stay
+  readable when they stand right beside their name ("SMIG : 528,320 DT"), because they are nobody's secret. In doubt an amount counts as a person's:
+  "plus que le SMIC : 1 910 €" is hidden, and so is a public figure further on in the sentence.
 - It runs last and takes only what nothing else hid, so turning it on uncovers nothing in the same text. In a later text of an MCP session,
   a random jumble of numbers can lose a value that would be recognised again without the option; in ordinary lists we found none.
 
@@ -55,11 +56,12 @@ payslips, exports, e-mails and chats before they read the code. What they found 
 | 8, 20 tables and 145 texts | 350 of 373 (94%) | 5 of 121 |
 | 9, 62 tables and 82 texts | 501 of 542 (92%) | 2 of 120 |
 | 10, mostly about safety, 50 texts | 146 of 154 (95%) | 0 of 40 |
+| 11, pay beside the minimum wage and tax scales, 47 texts | 78 of 84 (93%) | 1 of 32 |
 
 Tables, payslips, contracts and declarations are nearly complete (517 of 545 in the tables of round 7); chat and loose sentences are where it misses (107 of 155 in round 6).
 All of it is invented text, so expect less on real files.
 
-**False alarms.** On harmless payroll lines, 29 of 136 have something hidden with the option, 12 without. On 25,519 public sentences of news and web pages in
+**False alarms.** On harmless payroll lines, 31 of 136 have something hidden with the option, 12 without. On 25,519 public sentences of news and web pages in
 French, English, Arabic and Turkish it hides 24 amounts, about a third of them real salaries in job offers and mail.
 
 ## What still gets through

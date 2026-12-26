@@ -185,8 +185,26 @@ def left(text):
     ("BULLETIN DE PAIE\nPlafond S.S. 3 925,00 Net imposable 2 610,44 Net payé 2 480,12", "BULLETIN DE PAIE\nPlafond S.S. 3 925,00 Net imposable █ Net payé █"),
     ("Plafond SS\t3 925,00\tSalaire brut\t3 200,00\tNet\t2 610,44", "Plafond SS\t3 925,00\tSalaire brut\t█\tNet\t█"),
     ("Le SMIG est de 528,320 DT et Karim touche 1 450,750 DT", "Le SMIG est de 528,320 DT et Karim touche █ DT"),
-    ("The average salary is $3,100 but Omar earns $4,250", "The average salary is $3,100 but Omar earns $█"),
-    ("متوسط الراتب 3000 درهم لكن راتب سالم 7500 درهم", "متوسط الراتب 3000 درهم لكن راتب سالم █ درهم"),
+    ("The average salary in Qatar is $3,100 but Omar earns $4,250", "The average salary in Qatar is $3,100 but Omar earns $█"),
+    ("متوسط الرواتب في قطر 3000 ريال لكن راتب سالم 7500 ريال", "متوسط الرواتب في قطر 3000 ريال لكن راتب سالم █ ريال"),
+    # and the eleventh: in doubt the amount is a person's
+    ("Son salaire moyen est de 2 410 €", "Son salaire moyen est de █ €"),
+    ("Le salaire moyen de référence est de 2 410,50 €", "Le salaire moyen de référence est de █ €"),
+    ("متوسط راتب سالم 7500 درهم", "متوسط راتب سالم █ درهم"),
+    ("Elle est payée 1,2 fois le SMIC : 2 187,64 €", "Elle est payée 1,2 fois le SMIC : █ €"),
+    ("Salaire : plus que le SMIC, 1 910 €", "Salaire : plus que le SMIC, █ €"),
+    ("Her pay is above the minimum wage: $2,400", "Her pay is above the minimum wage: $█"),
+    ("راتبي أكثر من الحد الأدنى للأجور: 2350 دينار", "راتبي أكثر من الحد الأدنى للأجور: █ دينار"),
+    ("The minimum wage is $15 an hour while Omar earns $2,400 a month", "The minimum wage is $15 an hour while Omar earns $█ a month"),
+    ("SMIC 2026 et salaire de Yanis 2 467,89 €", "SMIC 2026 et salaire de Yanis █ €"),
+    ("BULLETIN DE PAIE\nVieillesse plafond\t2 815,40\t6,90\t194,26", "BULLETIN DE PAIE\nVieillesse plafond\t█\t█\t█"),
+    ("BULLETIN DE PAIE\nPlafond S.S. 3 925,00 2 815,40 2 201,77", "BULLETIN DE PAIE\nPlafond S.S. 3 925,00 █ █"),
+    ("Salaires : SMIG 528,320 DT et 1 450 DT pour Karim", "Salaires : SMIG 528,320 DT et █ DT pour Karim"),
+    ("BULLETIN DE PAIE\nTranche IRPP 26 % | Retenue | 214,330", "BULLETIN DE PAIE\nTranche IRPP 26 % | Retenue | █"),
+    ("Payslip\nNI threshold 1,048.00 | Earnings 2,960.00", "Payslip\nNI threshold 1,048.00 | Earnings █"),
+    ("SMIG=528,320;BASE=1450,000;NET=1187,310", "SMIG=528,320;BASE=█;NET=█"),
+    ("Salaires novembre\r\n1001,Rim Zouari,1450.75,1187.31\r\n", "Salaires novembre\r\n1001,Rim Zouari,█,█\r\n"),   # a file of Windows, without titles
+    ("Salaires novembre\n1001,\"Zouari, Rim\",1450.75,1187.31", "Salaires novembre\n1001,\"Zouari, Rim\",█,█"),
     ("Il est payé au-dessus du SMIC : 2 050 € brut", "Il est payé au-dessus du SMIC : █ € brut"),
     ("Barème IRPP | 26 % | Net à payer | 1 450", "Barème IRPP | 26 % | Net à payer | █"),
     ("Le SMIG : 528,320 DT pour 48 h et 448,238 DT pour 40 h, mon salaire est de 900 DT", "Le SMIG : 528,320 DT pour 48 h et 448,238 DT pour 40 h, mon salaire est de █ DT"),
@@ -244,7 +262,11 @@ def test_amounts_of_pay_are_found(text, shown):
     "We gained 1200 followers and earned 350 stars on GitHub",
     "Assurance auto : prime annuelle 642 €, franchise 300 €",
     "Avances clients : 12 500 DT",
-    "Le salaire moyen est de 1 430 DT",
+    "Le salaire moyen en Tunisie est de 1 430 DT",
+    "The minimum wage rises to £12.71 in April.",
+    "Le salaire minimum en Allemagne : 13,90 € de l'heure en 2026.",
+    "Le SMIC mensuel : 1 823,03 €",
+    "الحد الأدنى للأجور في السعودية 4000 ريال",
     "Loyer : 1 800 DT par mois, augmentation de 5 %",
     "Actif;Brut;Amortissements;Net N\nMatériel;45000;12000;33000",
     "Ouvrier;Pièces;Rebuts;Rendement\nHassen;1 240;12;99,0",
@@ -327,7 +349,7 @@ def test_an_address_that_begins_in_the_amount_goes_too(monkeypatch):
 def test_long_texts_take_no_time():
     for text in ("salaire 1 200,000 " * 6000, "net " * 25000, "paie\n" + "1 " * 50000, "salaire;" * 12000, 'net,"' * 20000, "Net\t" * 20000 + "\n" + "1200\t" * 20000,
                  "Salaire\t" + "_" * 100000, "salaire 1" + " 123" * 25000, "salaire compte" + " " * 50000 + " 1200 a" * 7000, '{"salary":1200,' * 7000,
-                 "salaire\t1" + " " * 100000 + "x", "paie " + "1" * 100000, "salaire smic " * 7000 + " 1 200,000" * 3000, "salaire " + "12: " * 25000, '{"salary":1450,"v":[' + "0.123," * 16000):
+                 "salaire\t1" + " " * 100000 + "x", "paie " + "1" * 100000, "salaire smic " * 7000 + " 1 200,000" * 3000, "salaire SMIC 1 200 € par mois et " * 3000, 'salaire,"b",' * 9000, "salaire \r" * 12000, "salaire " + "12: " * 25000, '{"salary":1450,"v":[' + "0.123," * 16000):
         start = time.perf_counter()
         salaries(text)
         assert time.perf_counter() - start < 6, text[:20]
