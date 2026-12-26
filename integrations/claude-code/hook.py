@@ -18,7 +18,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # repo root, ahead of the project Claude works in
 
-from integrations import agent_core as core  # noqa: E402
+try:
+    from integrations import agent_core as core  # noqa: E402
+except Exception as exc:   # a Python that is too old, a broken install: see main()
+    core, broken = None, exc
 
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 SHELL_TOOLS = {"Bash", "PowerShell"}
@@ -30,6 +33,17 @@ CONTEXT = (
     "placeholders as they are when you edit or write files: DataMuzzle puts the real values back on disk. Do not "
     "try to guess or recover the hidden values."
 )
+
+
+def withheld(value, key=None):
+    """The same result without any of its texts."""
+    if isinstance(value, str):
+        return WITHHELD if value.strip() and key not in ("type", "filePath", "file_path", "path", "mimeType", "media_type") else value
+    if isinstance(value, list):
+        return [withheld(item, key) for item in value]
+    if isinstance(value, dict):
+        return {k: withheld(item, k) for k, item in value.items()}
+    return value
 
 
 def out(obj) -> None:
@@ -60,9 +74,9 @@ def on_post_tool(ev: dict) -> None:
         return
     try:
         with core.open_vault(ev.get("session_id", "")) as v:
-            masked, n = core.walk(response, v.mask)
+            masked, n = core.mask_value(response, v)
     except Exception:   # fail closed: a result we could not check does not reach the model
-        masked, n = core.walk(response, lambda s: (WITHHELD, 1) if s.strip() else (s, 0))
+        masked, n = withheld(response), 1
     if n:
         out({"hookSpecificOutput": {"hookEventName": "PostToolUse", "updatedToolOutput": masked}})
 
@@ -87,6 +101,12 @@ def main() -> int:
         return 0
     ev = json.load(sys.stdin)
     name = ev.get("hook_event_name")
+    if core is None:   # fail closed: Claude Code shows a tool's output as it is when a hook crashes
+        if name == "PostToolUse":
+            out({"hookSpecificOutput": {"hookEventName": "PostToolUse", "updatedToolOutput": withheld(ev.get("tool_response"))}})
+        else:
+            sys.stderr.write(f"DataMuzzle cannot run with Python {sys.version.split()[0]}: {broken}\n")
+        return 2 if name == "UserPromptSubmit" else 0
     if name == "SessionStart":
         out({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": CONTEXT}})
     elif name == "UserPromptSubmit":

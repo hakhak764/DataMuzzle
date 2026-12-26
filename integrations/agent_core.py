@@ -16,7 +16,9 @@ plugin's data; it is deleted when the session ends (Claude Code) and is never se
 """
 from __future__ import annotations
 
+import bisect
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -28,8 +30,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from gateway.pii import Entity, detect  # noqa: E402  (AGPL core, run locally)
+from gateway.pii import Entity, add_cells, detect  # noqa: E402  (AGPL core, run locally)
 from gateway.rules.country_patterns import _fold_lookalikes  # noqa: E402  (MIT rule pack)
+from gateway.rules.tables import message_spans  # noqa: E402  (MIT rule pack)
 
 PREFIX = "DM_"
 PLACEHOLDER = re.compile(r"\[DM_([A-Z]+)_(\d+)\]")
@@ -121,7 +124,54 @@ def find(text: str, prof: str | None = None) -> list[Entity]:
     prof = prof or profile()
     if not text or not text.strip():
         return []
-    return [e for e in detect(text) if keep(text, e, prof)]
+    found = detect(text, tables=False)
+    cells = message_spans(text, prof, [(e.type, e.start, e.end) for e in found])   # the title of a column is label enough, in any profile
+    cells = around_placeholders(text, cells, PLACEHOLDER)   # the masked copy of a table, sent again
+    return add_cells(text, [e for e in found if keep(text, e, prof)], cells)
+
+
+def around_placeholders(text: str, spans: list[tuple[str, int, int]], placeholder: re.Pattern) -> list[tuple[str, int, int]]:
+    """Leave placeholders as they are. A value never holds one, so putting values back takes one pass and cannot grow."""
+    placeholders = [m.span() for m in placeholder.finditer(text)]
+    if not placeholders:
+        return spans
+    out, begins = [], [s for s, _ in placeholders]
+    for kind, s, e in spans:
+        i = max(0, bisect.bisect_right(begins, s) - 1)
+        while i < len(placeholders) and placeholders[i][0] < e:
+            a, b = placeholders[i]
+            if b > s:
+                out += [(kind, s, a)] if a > s else []
+                s = b
+            i += 1
+        out += [(kind, s, e)] if s < e else []
+    return [(kind, a, b) for kind, a, b in out if not text[a:b].isspace()]
+
+
+def distinctive(kind: str, value: str) -> bool:
+    """Is a value worth hiding wherever it appears? "Mehdi Trabelsi" and "98452117" are; "admin" and "sha256" are not."""
+    if kind == "PER":
+        return 6 <= len(value) <= 200 and " " in value.strip()
+    if kind == "SECRET":
+        return 8 <= len(value) <= 200 and re.search(r"\d|[^\w\s.,:;/()\-]", value) is not None
+    return 6 <= len(value) <= 200 and any(c.isdigit() for c in value)
+
+
+def occurrences(text: str, values: dict[str, str], lengths: dict[str, set[int]] | None = None) -> list[tuple[str, int, int]]:
+    """Every place where one of the values stands as a whole word. lengths: of the values, by their first six characters, for many calls."""
+    if lengths is None:
+        lengths = {}
+        for v in values:
+            lengths.setdefault(v[:6], set()).add(len(v))
+    out, n = [], len(text)
+    for m in re.finditer(r"(?<![^\W_])(?=\S)|(?<=[^\W_])(?=[^\w\s]|_)", text):
+        i = m.start()
+        for length in lengths.get(text[i:i + 6], ()):
+            j = i + length
+            v = text[i:j]
+            if j <= n and v in values and not (j < n and v[-1].isalnum() and text[j].isalnum()):
+                out.append((values[v], i, j))
+    return out
 
 
 # ---------------------------------------------------------------- vault
@@ -169,6 +219,11 @@ class _Lock:
         self.fh.close()
 
 
+def _ordinary(kind: str, value: str) -> bool:
+    """A number that many other things have too, a size, a port, a day: hidden under its title, and not looked for in the rest of the session."""
+    return kind == "DOB" or (kind not in ("SECRET", "PER") and _BARE.fullmatch(value) is not None and sum(c.isdigit() for c in value) < 8)
+
+
 class Vault:
     """value <-> placeholder for one agent session. Same value, same placeholder, for the whole session."""
 
@@ -177,6 +232,8 @@ class Vault:
         self.by_value: dict[str, str] = {}
         self.by_tag: dict[str, str] = {}
         self.counters: dict[str, int] = {}
+        self.wanted: dict[str, str] = {}   # values to look for in every text of the session, and their type
+        self.lengths: dict[str, set[int]] = {}
         self.dirty = False
 
     def load(self) -> "Vault":
@@ -185,6 +242,8 @@ class Vault:
             self.by_tag = dict(data.get("tags", {}))
             self.counters = dict(data.get("counters", {}))
             self.by_value = {v: k for k, v in self.by_tag.items()}
+            for value, tag in self.by_value.items():
+                self._look_for(PLACEHOLDER.fullmatch(tag).group(1), value)
         except (OSError, ValueError):
             pass
         return self
@@ -216,19 +275,78 @@ class Vault:
         self.dirty = True
         return tag
 
+    def _look_for(self, kind: str, value: str) -> None:
+        if distinctive(kind, value) and not _ordinary(kind, value):
+            self.wanted[value] = kind
+            self.lengths.setdefault(value[:6], set()).add(len(value))
+
+    def _find(self, text: str, prof: str | None) -> list[Entity]:
+        """What to replace, in order and apart from each other."""
+        found = find(text, prof)
+        for e in found:
+            self._look_for(e.type, e.value)
+        # A password recognised under its title in users.csv comes back without the title: "grep ada users.csv"
+        again = occurrences(text, self.wanted, self.lengths)
+        begins, ends = [e.start for e in found], list(itertools.accumulate((e.end for e in found), max))
+        again = [(k, a, b) for k, a, b in again if (i := bisect.bisect_right(ends, a)) == len(found) or b <= begins[i] or (
+            a <= begins[i] and ends[bisect.bisect_left(begins, b) - 1] <= b)]   # apart from what is found, or all around it
+        apart, last = [], 0
+        for e in add_cells(text, found, around_placeholders(text, again, PLACEHOLDER)):
+            if e.start >= last:
+                apart.append(e)
+                last = e.end
+        return apart
+
     def mask(self, text: str, prof: str | None = None) -> tuple[str, int]:
         """Replace every kept detection with its session placeholder. Returns (masked text, number replaced)."""
         if not isinstance(text, str) or not text:
             return text, 0
-        out, last, n = [], 0, 0
-        for e in find(text, prof):
-            if e.start < last:
-                continue
+        found = self._find(text, prof)
+        out, last = [], 0
+        for e in found:
             out.append(text[last:e.start])
             out.append(self.tag_for(e.type, e.value))
-            last, n = e.end, n + 1
+            last = e.end
         out.append(text[last:])
-        return "".join(out), n
+        return "".join(out), len(found)
+
+    def mask_rows(self, titles: list[str], rows: list[list], prof: str | None = None) -> tuple[list[list], int]:
+        """The rows of a table that is a value of JSON, with every value replaced that shows itself by the title of its column. They are read as one
+        text with a tab between two cells; a cell that is no short text or number is left as it is. titles: [] when the first row holds them."""
+        def as_text(cell) -> str:
+            cell = str(cell) if isinstance(cell, (str, int, float)) and not isinstance(cell, bool) else ""
+            return cell if len(cell) <= 300 and not re.search(r"[\t\r\n]", cell) else ""
+
+        head = titles or (rows[0] if rows else [])
+        done, total, size = [list(row) for row in rows], 0, max(1, 50_000 // max(1, len(head)))
+        for first in range(0, len(rows), size):
+            lines = ["\t".join(map(as_text, head))]
+            starts, places, at = [], [], len(lines[0]) + 1   # where a cell begins in the text, and which one it is
+            for i in range(max(first, 0 if titles else 1), min(len(rows), first + size)):
+                written = [as_text(cell) for cell in rows[i]]
+                for j, cell in enumerate(written):
+                    starts.append(at)
+                    places.append((i, j, cell))
+                    at += len(cell) + 1
+                at += not written
+                lines.append("\t".join(written))
+            text = "\n".join(lines)
+            cells: dict[tuple[int, int], list[tuple[int, int, str]]] = {}
+            for e in self._find(text, prof):
+                k = max(0, bisect.bisect_right(starts, e.start) - 1)
+                while k < len(places) and starts[k] < e.end:   # a first name and a family name in two cells are one person
+                    i, j, cell = places[k]
+                    a, b = max(e.start - starts[k], 0), min(e.end - starts[k], len(cell))
+                    if a < b and cell[a:b].strip():
+                        cells.setdefault((i, j), []).append((a, b, e.type))
+                    k += 1
+            for (i, j), found in cells.items():
+                cell, out, last = as_text(rows[i][j]), [], 0
+                for a, b, kind in found:
+                    out += [cell[last:a], self.tag_for(kind, cell[a:b])]
+                    last = b
+                done[i][j], total = "".join(out) + cell[last:], total + len(found)
+        return done, total
 
     def restore(self, text: str) -> tuple[str, int]:
         """Put the real value back for every placeholder of THIS session. Unknown placeholders stay as they are."""
@@ -298,3 +416,41 @@ def walk(value, fn, key: str | None = None):
             total += n
         return out, total
     return value, 0
+
+
+def mask_value(value, vault: Vault, prof: str | None = None, inside: bool = False):
+    """walk(value, vault.mask), and also the tables that are values of JSON themselves: [["login", "password"], ["ada", "soleil"]], [{"login": "ada",
+    "password": "soleil"}] and {"columns": ["login", "password"], "rows": [["ada", "soleil"]]}. String by string, no title stands over "soleil"."""
+    total = 0
+    if isinstance(value, list) and len(value) > 1 and all(isinstance(row, list) for row in value):
+        value, total = vault.mask_rows([], value, prof)
+        inside = True
+    elif isinstance(value, list) and value and all(isinstance(row, dict) for row in value):
+        titles = list(dict.fromkeys(k for row in value for k in row if k not in SKIP_KEYS))
+        if len(titles) <= 200:   # more are no titles: {"/etc/hosts": ..., "/etc/passwd": ...}
+            rows, total = vault.mask_rows(titles, [[row.get(k) for k in titles] for row in value], prof)
+            value, inside = [{**row, **{k: cell for k, cell in zip(titles, cells) if k in row}} for row, cells in zip(value, rows)], True
+    elif isinstance(value, dict) and not inside:
+        value = dict(value)
+        columns: dict[int, list[str]] = {}   # {"login": ["ada", "bob"], "password": ["soleil", ...]}: lists of one length
+        for k, v in value.items():
+            if isinstance(v, list) and v and not any(isinstance(item, (list, dict)) for item in v):
+                columns.setdefault(len(v), []).append(k)
+        headings = [value[k] for k in columns.get(1, [])] + [value[k] for width, keys in columns.items() if width > 1 for k in keys]
+        for k, v in value.items():
+            if isinstance(v, list) and v and all(isinstance(row, list) and len(row) == len(v[0]) for row in v):
+                for titles in [names for names in headings if len(names) == len(v[0]) and all(isinstance(name, str) for name in names)][:5]:
+                    value[k], n = vault.mask_rows(titles, value[k], prof)
+                    total += n
+        for titles in [[k for k, v in value.items() if not isinstance(v, (list, dict)) and k not in SKIP_KEYS]] + [keys for keys in columns.values() if len(keys) <= 200]:
+            lists = bool(titles) and isinstance(value[titles[0]], list)
+            rows, n = vault.mask_rows(titles, [list(row) for row in zip(*(value[k] for k in titles))] if lists else [[value[k] for k in titles]], prof)
+            value.update(zip(titles, map(list, zip(*rows)) if lists else rows[0]))
+            total += n
+    if isinstance(value, list):
+        done = [mask_value(item, vault, prof, inside) for item in value]
+        return [v for v, _ in done], total + sum(n for _, n in done)
+    if isinstance(value, dict):
+        parts = {k: mask_value(item, vault, prof) if isinstance(item, (list, dict)) else walk(item, lambda s: vault.mask(s, prof), k) for k, item in value.items()}
+        return {k: v for k, (v, _) in parts.items()}, total + sum(n for _, n in parts.values())
+    return walk(value, lambda s: vault.mask(s, prof))

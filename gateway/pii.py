@@ -6,13 +6,16 @@ Person names and places: rule-based layer in names.py (v0.3).
 import os
 import re
 import unicodedata
+from bisect import bisect_right
 from dataclasses import dataclass
+from itertools import accumulate
 
 from .names import find_names_locations
 from .normalize import normalize, to_original
 from .rules.country_patterns import PATTERNS, _cnpj_ok, _cpf_ok, _fold_lookalikes, _luhn_ok  # noqa: F401  (MIT rule pack)
 from .rules.intl_ids import find_intl_ids  # MIT rule pack
 from .rules.labelled_numbers import LABELLED_TYPES, amount_or_date  # MIT rule pack
+from .rules.tables import message_spans  # MIT rule pack
 from .llm_ner import llm_entities
 from .secrets import find_secrets, find_terms
 
@@ -31,6 +34,7 @@ class Entity:
 _B64 = re.compile(r"(?<![A-Za-z0-9+/_\-])[A-Za-z0-9+/_\-]{16,}={0,2}(?![A-Za-z0-9+/_\-])")
 _HEX = re.compile(r"(?<![0-9A-Fa-f])(?:[0-9A-Fa-f]{2}){8,}(?![0-9A-Fa-f])")
 _PCT = re.compile(r"(?:%[0-9A-Fa-f]{2}[\w.\-@+]*){4,}")
+_WHOLE_VALUES = {"SECRET", "TERM", "ENCODED"}   # may run over several cells or lines
 _OWN_SHAPE = {"EMAIL", "PLATE"}   # no label can be right about a part of these
 _OPEN = re.compile(r"(?<![^\W_])(?=[^\ue000\n]*\d)[^\W_](?:[^\ue000\n]*[^\W_])?")   # what an older rule hides and the new spans leave open
 _WHOLE = re.compile(r"(?:\+|00)\d(?:[^\d\n]?\d){9,13}|0\d(?:[^\d\n]?\d){8}|\d{3}-\d\d-\d{4}")
@@ -144,7 +148,38 @@ def _keep_older(numtext: str, spans: list[tuple[str, int, int]], older: list[tup
     return [x for n, x in enumerate(spans) if not gone[n]]
 
 
-def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: list[str] | None = None, _depth: int = 0) -> list[Entity]:
+def add_cells(text: str, found: list[Entity], cells: list[tuple[str, int, int]]) -> list[Entity]:
+    """Join what the rules found with the cells of sensitive columns. A cell is one value, whatever was recognised inside it. What was recognised
+    around it stays hidden too: "98 452 117<tab>3" is a phone and the next cell, and the tab between them stays."""
+    spans: list[tuple[str, int, int]] = []
+    for etype, s, e in sorted(cells, key=lambda x: (x[1], -x[2])):
+        if spans and s < spans[-1][2]:
+            spans[-1] = (spans[-1][0], spans[-1][1], max(spans[-1][2], e))
+        elif s < e:
+            spans.append((etype, s, e))
+    whole = sorted((x.start, x.end) for x in found if x.type in _WHOLE_VALUES)
+    begins, reach = [s for s, _ in whole], list(accumulate((e for _, e in whole), max))
+    out = [Entity(etype, s, e, text[s:e]) for etype, s, e in spans if not ((i := bisect_right(begins, s)) and reach[i - 1] >= e)]
+    own, n = list(out), 0
+    for x in sorted(found, key=lambda x: x.start):
+        while n < len(own) and own[n].end <= x.start:
+            n += 1
+        s, k = x.start, n
+        while k < len(own) and own[k].start < x.end:
+            out += _rest(text, x.type, s, own[k].start)
+            s, k = max(s, own[k].end), k + 1
+        out += [x] if s == x.start else _rest(text, x.type, s, x.end)
+    return sorted(out, key=lambda x: x.start)
+
+
+def _rest(text: str, etype: str, s: int, e: int) -> list[Entity]:
+    m = re.compile(r"[\W_]*([^\W_].*[^\W_]|[^\W_])", re.S).match(text, s, e) if s < e else None
+    return [Entity(etype, m.start(1), m.end(1), m.group(1))] if m else []
+
+
+def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: list[str] | None = None, tables: bool = True,
+           _depth: int = 0) -> list[Entity]:
+    """tables: also read the cells under a title such as "password" (rules/tables.py). Off for a caller that reads its tables itself."""
     norm, idx = normalize(text)
     norm = _fold_digits(norm)
     taken = [False] * len(norm)
@@ -175,7 +210,7 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
         for s_, e_, dec in _decoded_candidates(norm):
             if any(taken[s_:e_]):
                 continue
-            if any(x.type != "UNVERIFIED" for x in detect(dec, terms=terms, _depth=1)):
+            if any(x.type != "UNVERIFIED" for x in detect(dec, terms=terms, tables=tables, _depth=1)):
                 for i in range(s_, e_):
                     taken[i] = True
                 found.append(ent("ENCODED", s_, e_))
@@ -217,6 +252,11 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
         for i in range(s, e):
             taken[i] = True
         found.append(ent(etype, s, e))
+    if tables:
+        try:
+            found = add_cells(text, found, message_spans(text, "full", [(x.type, x.start, x.end) for x in found]))
+        except ValueError:
+            found.append(Entity("UNVERIFIED", 0, 0, ""))   # fail closed: a table too large to check
     return sorted(found, key=lambda x: x.start)
 
 
