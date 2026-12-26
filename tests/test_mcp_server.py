@@ -1045,6 +1045,9 @@ def test_salaries_are_hidden_when_asked(monkeypatch):
     assert "1 450,750" in one("mask_text", text=text)[1]
     monkeypatch.setenv("HIDE_SALARIES", "1")
     assert "1 450,750" not in one("mask_text", text=text)[1]
+    for profile in ("full", "dev"):
+        out = one("mask_text", config={"profile": profile}, text="Nom\tBrut\tCNSS\tNet\nSana\t1450.500\t140.408\t1190.250")[1]
+        assert not [v for v in ("1450", "140.408", "1190") if v in out], out
 
 
 def test_the_detector_process_gets_no_keys_from_the_environment(monkeypatch, tmp_path):

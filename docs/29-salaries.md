@@ -12,8 +12,8 @@ text only has to be reworded, translated or explained.
 | browser extension | Settings, "Salary amount" |
 | gateway, MCP server, coding plugins | `HIDE_SALARIES=1` (`true`, `yes` and `on` work too) |
 
-`Salaire net de Mme [PER_1] : 1 450,750 DT` becomes `Salaire net de Mme [PER_1] : [AMOUNT_1] DT`. The currency stays, and the real amounts are put back in
-the answer.
+`Salaire net de Mme [PER_1] : 1 450,750 DT` becomes `Salaire net de Mme [PER_1] : [AMOUNT_1] DT`. The currency stays, and the extension and the gateway put the real
+amounts back in the answer.
 
 ## How it decides
 
@@ -46,8 +46,9 @@ payslips, exports, e-mails and chats before they read the code. What they found 
 | 2, harder texts, before a rewrite | 253 of 364 (70%) | 5 of 113 |
 | 3 | 370 of 445 (83%) | 11 of 122 |
 | 4 | 456 of 507 (90%) | 2 of 123 |
+| 5 | 611 of 669 (91%) | 3 of 131 |
 
-Tables, payslips, contracts and declarations are nearly complete (277 of 279 in round 4); chat and loose sentences are where it misses (179 of 228).
+Tables, payslips, contracts and declarations are nearly complete (391 of 408 in round 5); chat and loose sentences are where it misses (220 of 261).
 All of it is invented text, so expect less on real files.
 
 **False alarms.** On harmless payroll lines, 29 of 136 have something hidden with the option, 12 without. On 25,519 public sentences of news and web pages in
@@ -61,6 +62,8 @@ French, English, Arabic and Turkish it hides 24 amounts, about a third of them r
 - An amount below 100 with no currency in a sentence.
 - A round amount ("1 200,000") repeated in a later message that doesn't speak of pay. One with odd decimals ("1 450,750") is recognised again by the extension.
 - A digit typed onto a placeholder.
+- In the gateway, the MCP server and the coding plugins, an amount written with a code inside: `2&nbsp;480,00` keeps its first digit, `2\u00a0150,00` in a JSON
+  file stays visible in the plugins. The extension reads both.
 - What the amount gives away without a figure: a garnishment, sick leave, a family allowance.
 
 And hidden though it is no salary: the total of a payroll tax return, fees with withholding tax, "to be paid: ..." in a line right below a payslip.

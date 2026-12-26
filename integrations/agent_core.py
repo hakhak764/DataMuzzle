@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from gateway.pii import Entity, detect  # noqa: E402  (AGPL core, run locally)
+from gateway.pii import Entity, detect, hide_salaries, salaries  # noqa: E402  (AGPL core, run locally)
 from gateway.rules.country_patterns import _fold_lookalikes  # noqa: E402  (MIT rule pack)
 
 PREFIX = "DM_"
@@ -121,7 +121,19 @@ def find(text: str, prof: str | None = None) -> list[Entity]:
     prof = prof or profile()
     if not text or not text.strip():
         return []
-    return [e for e in detect(text) if keep(text, e, prof)]
+    found = [e for e in detect(text) if keep(text, e, prof)]
+    if not hide_salaries():
+        return found
+    # detect() takes "1450.500<tab>140.408" for a phone or a card, and keep() lets that go: it can still be what somebody earns
+    found, taken = [e for e in found if e.type != "AMOUNT"], bytearray(len(text))
+    for e in found:
+        taken[e.start:e.end] = b"\1" * (e.end - e.start)
+    for a in salaries(text):
+        for m in re.finditer(rb"\0+", taken[a.start:a.end]):
+            s, t = a.start + m.start(), a.start + m.end()
+            if any(c.isdigit() for c in text[s:t]):
+                found.append(Entity("AMOUNT", s, t, text[s:t]))
+    return sorted(found, key=lambda e: e.start)
 
 
 # ---------------------------------------------------------------- vault

@@ -21,7 +21,7 @@ sys.path[:0] = [str(HERE / "_core" if (HERE / "_core").is_dir() else HERE.parent
 
 from gateway.injection import injection_suspected  # noqa: E402
 from gateway.names import AR_TITLES, LAT_TITLES  # noqa: E402
-from gateway.pii import Entity, detect  # noqa: E402
+from gateway.pii import Entity, detect, hide_salaries, salaries  # noqa: E402
 from gateway.secrets import load_terms  # noqa: E402
 from integrations.agent_core import keep  # noqa: E402
 
@@ -148,7 +148,7 @@ def find(text: str, profile: str, terms: list[str]) -> list[Span]:
         escapes = list(_ESCAPE.finditer(part))
         begins = [m.start() for m in escapes]
         for reading, starts, ends in [(part, None, None)] + ([unescape(part)] if escapes else []):
-            for found in detect(reading, terms=terms):
+            for found in detect(reading, terms=terms) + (salaries(reading) if profile == "dev" and hide_salaries() else []):   # an amount taken for a phone, which dev lets go
                 if found.type == "UNVERIFIED":
                     raise Incomplete
                 for e in _by_line(found):

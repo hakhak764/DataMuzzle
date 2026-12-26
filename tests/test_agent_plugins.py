@@ -77,6 +77,13 @@ def test_salaries_are_masked_when_asked(monkeypatch):
     assert core.find(text, "dev") == []
     monkeypatch.setenv("HIDE_SALARIES", "1")
     assert [e.value for e in core.find(text, "dev")] == ["2 850", "1 450,750"]
+    # a phone or a card for detect(), and nothing for this profile: still what Sana earns
+    table = "Nom\tBrut\tCNSS\tNet\nSana\t1450.500\t140.408\t1190.250\nMehdi\t98452.117\t22450.750\t1190"
+    for prof in ("dev", "full"):
+        shown = list(table)
+        for e in core.find(table, prof):
+            shown[e.start:e.end] = "x" * (e.end - e.start)
+        assert not [c for c in shown if c.isdigit()], "".join(shown)
 
 
 def test_full_profile_also_masks_places():
