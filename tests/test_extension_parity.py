@@ -77,7 +77,7 @@ def js(texts: list[str], what: str = "detect") -> list:
 def compare(texts: list[str], find=detect) -> list[str]:
     diffs = []
     for t, got in zip(texts, js(texts, find.__name__), strict=True):
-        want = [[e.type, e.start, e.end] for e in find(t)]
+        want = [[e.type, e.start, e.end] for e in (find(t) if find is salaries else find(t, tables=False))]
         if want != got:
             diffs.append(f"{t[:200]!r}\n   python {want}\n   js     {got}")
     return diffs
@@ -106,12 +106,11 @@ def table_cases(texts: list[str], n: int, seed: int = 20261223) -> list:
         above = [rng.choice(["Export du 12 mars", "Bonjour,", "Client;ACME", "2026-12-23 10:00:01,100 INFO", "\ufeff"]) for _ in range(rng.randrange(3))]
         out.append(rng.choice(["\n", "\n", "\r\n", "\r"]).join(above + rows))
     out += [t for t in texts if max(t, default="") < "\U00010000"]
-    return [[t, [[e.type, e.start, e.end] for e in detect(t)]] for t in out]
+    return [[t, [[e.type, e.start, e.end] for e in detect(t, tables=False)]] for t in out]
 
 
 def test_the_same_cells_of_tables_are_hidden():
-    sys.path.insert(0, str(ROOT / "integrations" / "mcp_server"))
-    from tables import table_spans
+    from gateway.rules.tables import table_spans
     cases = table_cases(corpus(), 5000)
     r = subprocess.run([NODE, str(ROOT / "extension-tools" / "tables_stdin.mjs")], input=json.dumps(cases).encode(), capture_output=True, timeout=300)
     assert r.returncode == 0, r.stderr.decode()[-2000:]

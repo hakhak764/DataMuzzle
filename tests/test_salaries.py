@@ -396,6 +396,18 @@ def test_the_switch_uncovers_nothing(monkeypatch):
     assert hidden["0"] < hidden["1"]
 
 
+def test_a_pasted_payroll_table_is_hidden_cell_by_cell(monkeypatch):
+    """The titles of the columns name the CIN and the staff number, and the amounts take only what is left."""
+    text = "Matricule\tNom\tCIN\tMot de passe\tSalaire net\n101\tInes Mabrouk\t08452196\tsoleil\t1450,750\n102\tKarim Haddad\t07451236\tpalmier\t2100,000"
+    for value, amounts in (("0", []), ("1", ["1450,750", "2100,000"])):
+        monkeypatch.setenv("HIDE_SALARIES", value)
+        found = detect(text)
+        assert [e.value for e in found if e.type == "AMOUNT"] == amounts
+        assert [(e.type, e.value) for e in found if e.type != "AMOUNT"] == [
+            ("STAFFID", "101"), ("PER", "Ines Mabrouk"), ("NATID", "08452196"), ("SECRET", "soleil"),
+            ("STAFFID", "102"), ("PER", "Karim Haddad"), ("NATID", "07451236"), ("SECRET", "palmier")]
+
+
 def test_an_address_that_begins_in_the_amount_goes_too(monkeypatch):
     """"½" is one character of the text and three of what the rules read: the amount takes it, and the rest of the address still goes."""
     monkeypatch.setenv("HIDE_SALARIES", "1")

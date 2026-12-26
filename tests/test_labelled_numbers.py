@@ -10,10 +10,10 @@ import pytest
 from gateway.pii import detect, redact
 from gateway.rules.labelled_numbers import LABELLED_NUMBERS
 
+from gateway.rules.tables import table_spans
+from integrations.agent_core import find
+
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "integrations" / "mcp_server"))
-from integrations.agent_core import find  # noqa: E402
-from tables import table_spans  # noqa: E402
 
 
 @pytest.mark.parametrize("text, kind, value", [
@@ -352,11 +352,11 @@ def test_the_text_around_the_number_stays(text, masked):
     ("Tax ID: 7404235D Mr Peter Olsen", "Tax ID: [TAXID_1] [PER_1]"),
     ("CNSS carte 4532 0151 1283 0366 798,29 €", "CNSS carte [CARD_1] 798,29 €"),
     ("Employee ID 53 025,97 EUR", "Employee ID 53 025,97 EUR"),
-    ("Portable,تاريخ الولادة,RCS\n052 947 5783,21", "Portable,تاريخ الولادة,RCS\n[PHONE_1],21"),
-    ("N° employé,Passport,SIRET\n2 65 01 11 506 122 47,2817", "N° employé,Passport,SIRET\n[NATID_1],2817"),
-    ("GSM,Matricule CNSS\n+966 52 309 1613,81785124", "GSM,Matricule CNSS\n[PHONE_1],[PHONE_2]"),
-    ("Social security number,SIREN\n246-10-7990,590", "Social security number,SIREN\n[NATID_1],590"),
-    ("N° Sécu,Code TVA\n1720949028250 70,5374000", "N° Sécu,Code TVA\n[NATID_1],5374000"),
+    ("Portable,تاريخ الولادة,RCS\n052 947 5783,21", "Portable,تاريخ الولادة,RCS\n[PHONE_1],[DOB_1]"),
+    ("N° employé,Passport,SIRET\n2 65 01 11 506 122 47,2817", "N° employé,Passport,SIRET\n[STAFFID_1],[PASSPORT_1]"),
+    ("GSM,Matricule CNSS\n+966 52 309 1613,81785124", "GSM,Matricule CNSS\n[PHONE_1],[SOCIALID_1]"),
+    ("Social security number,SIREN\n246-10-7990,590", "Social security number,SIREN\n[SOCIALID_1],590"),
+    ("N° Sécu,Code TVA\n1720949028250 70,5374000", "N° Sécu,Code TVA\n[SOCIALID_1],5374000"),
     # links
     ("https://impots.example/?matriculeFiscal=1234567A&an=2026", "https://impots.example/?matriculeFiscal=[TAXID_1]&an=2026"),
 ])

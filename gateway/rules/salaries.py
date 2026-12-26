@@ -189,19 +189,19 @@ def _each(line: str, a: int, b: int) -> list[tuple[int, int]]:
 
 def _bare(line: str) -> list[tuple[int, int]]:
     """Numbers with nothing to say that they are amounts, in a line that speaks of pay."""
-    out = []
+    out, first = [], re.search(r"\d", line)
     for x in _BARE.finditer(line):
         a, b = x.span("v")
         if b - a == 2 and re.search(r"(?i)(?:[:=]|(?:jours?|j|h|heures?) ?[x×*]|salaire|transport|panier|primes?|bonus|avance|acompte|retenue|irpp|cnss|[$€£]|(?-i:(?<![^\W\d_])[A-Z]{3}))\s*$", line[max(0, a - 14):a]) is None:
             continue
-        if re.search(r"\d", line[:a]) is None and re.match(r"(?i)\s*(?:(?:4[2-4]|6[34])\d{1,6} {1,20}[^\W\d_]|\d{3,5} (?:salaire|prime|indemnit|cotis|cnss|heure|retenue|cong))", line) is not None:   # "421 Personnel" is an account, "1000 Salaire de base" a code
+        if first is not None and first.start() >= a and re.match(r"(?i)\s*(?:(?:4[2-4]|6[34])\d{1,6} {1,20}[^\W\d_]|\d{3,5} (?:salaire|prime|indemnit|cotis|cnss|heure|retenue|cong))", line) is not None:   # "421 Personnel" is an account, "1000 Salaire de base" a code
             continue
-        named = ((re.search(r"[:=]\s*\"?$", line[max(0, a - 4):a]) is not None and _of_pay(line[max(0, a - 24):a]) and _DATED.search(line[max(0, a - 10):a]) is None)   # "salary": 1985
+        named = _YEAR.fullmatch(x.group("v")) is None or ((re.search(r"[:=]\s*\"?$", line[max(0, a - 4):a]) is not None and _of_pay(line[max(0, a - 24):a]) and _DATED.search(line[max(0, a - 10):a]) is None)   # "salary": 1985
                  or re.match(r"(?i) (?:nets?|brute?s?)(?![^\W\d_])", line[b:b + 8]) is not None or _listed(line, a, b))
         number = _NUMBERED.search(line[max(0, a - 30):a])
         if number is not None and re.match(r"(?i)(?:h|j|d|poste|service|الس)", number.group()) is not None and re.search(r"(?i)(?:primes?|indemnit[ée]s?|salaires?) (?:de |d['’])?$", line[max(0, a - 48):a][:-len(number.group())]) is not None:
             number = None   # "Prime de poste : 150"
-        if (named or _YEAR.fullmatch(x.group("v")) is None) and number is None:
+        if named and number is None:
             out += _each(line, a, b)
     return out
 

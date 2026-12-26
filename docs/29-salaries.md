@@ -35,11 +35,11 @@ their totals were looked at several times and guided one or two choices.
 
 | set | amounts | before | with the option |
 |---|---|---|---|
-| payroll texts, test part ([docs/28](28-office-numbers.md)) | 868 | 44 (by accident) | 809 |
+| payroll texts, test part ([docs/28](28-office-numbers.md)) | 868 | 59 (by accident) | 809 |
 | 22 Arab countries, test part ([docs/27](27-arab-coverage.md)) | 69 | 0 | 64 |
 
-Of everything private in the payroll texts, names and numbers included, 83.6% is hidden with the option and 50.6% without it (89.9% and 59.4% when the tool
-reads column titles).
+Of everything private in the payroll texts, names and numbers included, the gateway hides 89.8% with the option and 57.5% without it, the MCP server 89.9%
+and 59.4%, the coding plugins 79.6% and 45.4% (they let more through on purpose, to leave code readable).
 
 **The fairer number comes from texts that somebody else wrote after the rules.** Separate sessions (AI, like the author of the rules) each wrote new
 payslips, exports, e-mails and chats before they read the code. What they found was fixed, and the next one started from new texts again:
@@ -68,7 +68,8 @@ Every round still found something, the last ones too: when the fifteenth varied 
 Tables, payslips, contracts and declarations are nearly complete (517 of 545 in the tables of round 7); chat and loose sentences are where it misses (107 of 155 in round 6).
 All of it is invented text, so expect less on real files.
 
-**False alarms.** On harmless payroll lines, 34 of 136 have something hidden with the option, 12 without. On 25,519 public sentences of news and web pages in
+**False alarms.** On harmless payroll lines, 34 of 136 have something hidden with the option, 12 without. Of the 100 harmless lines of
+the pasted tables ([docs/30](30-pasted-tables.md)) it is 35 with the option and 31 without. On 25,519 public sentences of news and web pages in
 French, English, Arabic and Turkish it hides 24 amounts, about a third of them real salaries in job offers and mail.
 
 ## What still gets through

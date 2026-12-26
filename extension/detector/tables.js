@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Tables (CSV, TSV, Markdown): the label of a value stands at the top of its column, not next to it, so the detector does not see
-// that "tournesol" under "Mot de passe" is a password. This is a port of integrations/mcp_server/tables.py, function by function
+// that "tournesol" under "Mot de passe" is a password. This is a port of gateway/rules/tables.py, function by function
 // and with the same names; read the reasons there. The patterns are not ported by hand: table-rules.js is generated from the
 // Python file. extension-tools/py2js.py stops the build when that file changes, and tests/test_extension_parity.py compares both.
 "use strict";
@@ -121,7 +121,7 @@ const ADDED = Object.entries({
 const added = (title) => ADDED.find(([, whole]) => whole.test(title))?.[0] ?? null;
 // message: a column called "Nom" names people when the one beside it is about their pay or their work
 const ABOUT_THEM = /(?<![\p{L}\p{N}_])(?:net|brut|gross|salaires?|salary|wages?|pay|paie|paye|primes?|bonus|heures?|hours?|cong[eé]s?|absences?|cp|rtt|acomptes?|cotisations?|montants?|amount|virements?|poste|fonction|emploi|job|position|grade|âge|sexe|gender|embauche|hired?|contrat|cdd|cdi|moyenne|الراتب|الاجر|المبلغ|الصافي|الوظيفه|العمر)(?![\p{L}\p{N}_])/u;
-const AMOUNT = /^[-+(]?\p{Nd}{1,3}(?:[ .\u00a0\u202f]?\p{Nd}{3})*[.,]\p{Nd}{1,3}\)?(?: ?(?:€|%|\p{L}{1,3}))?$/u;   // message: "Sécurité sociale  3 400,00" is what was paid, not a number of insurance
+const AMOUNT = /^[-+(]?\p{Nd}{1,3}(?:(?:[ \u00a0\u202f]?\p{Nd}{3})*[.,]\p{Nd}{1,3}|(?:\.\p{Nd}{3})+,\p{Nd}{1,3}|(?:,\p{Nd}{3})+\.\p{Nd}{1,3})\)?(?: ?(?:€|%|\p{L}{1,3}))?$/u;   // message: "Sécurité sociale  3 400,00" is what was paid, not a number of insurance
 /** message: "1 640,12" holds no two cells. The same line with points, unless its commas stand between cells. */
 const pointed = (line) => (/\p{Nd}[ \u00a0\u202f]\p{Nd}{3},\p{Nd}{2}(?!\p{Nd})/u.test(line) || !/(?<!\p{Nd}),|,(?!\p{Nd}{1,3}(?!\p{Nd}))/u.test(line) ? line.replace(/(?<=\p{Nd}),(?=\p{Nd}{1,3}(?!\p{Nd}))/gu, ".") : line);   // dinars have three decimals
 
@@ -148,12 +148,12 @@ function _oneColumn(text, message) {
   let kind = null, rows = 0, n = -1;
   for (const [i, line] of lines(text)) {
     n++;
-    const from = spanOf(matchAt(R.BULLET, line), "g1")[0], [a, b] = _trim(text, i + from, i + line.length);
+    const from = spanOf(matchAt(R._BULLET, line), "g1")[0], [a, b] = _trim(text, i + from, i + line.length);
     if (a === b) continue;
     const some = words(text.slice(a, Math.min(b, a + 300)));
     if (kind === null || !rows) {
       const plain = _plain(_bare(text.slice(a, Math.min(b, a + 200))));
-      const certain = !search(R.SEPARATED, rstrip(text.slice(a, b), ' ;,|│\t"')) && (text[a] !== "#" || matchAt(R.HEADING_LIST, text.slice(a, a + 400)) !== null) && full(R._CERTAIN, plain) && !(message && (from > 0 || NO_TITLE.test(line) || search(CODE_LINE, line)));
+      const certain = !search(R.SEPARATED, rstrip(text.slice(a, b), ' ;,|│\t"')) && (text[a] !== "#" || matchAt(R.HEADING_LIST, text.slice(a, a + 400)) !== null) && full(R._CERTAIN, plain) && !(message && (from > 0 || NO_TITLE.test(line) || _isCodeLine(line)));
       if (kind && some.length === 1 && !certain && !full(R._NOT_BESIDE, text.slice(a, b)) && !_kind(plain)) rows = 1;
       else {
         kind = certain && n < FIRST_LINES ? _kind(plain) : null;
@@ -199,7 +199,7 @@ function _tables(text, rows, delimiter, first, marked, message) {
       [kinds, sure] = _titles(text, rows, n, delimiter, under.has(width), ruled, inFirst, message);
       const framed = ruled || above > 0 || inFirst || (table !== null && table.ruled);
       if ((delimiter === "|" && !framed && sure < 2) || (delimiter === "," && !inFirst && (loose || !sure))) { kinds = null; sure = 0; }
-      if (!loose && !(message && search(CODE_LINE, text.slice(row.start, Math.min(row.end, row.start + 400))))) for (const p of _pair(text, row, delimiter, sure > 0 && !under.has(width), message)) pairs.push(p);
+      if (!loose && !(message && _isCodeLine(text.slice(row.start, Math.min(row.end, row.start + 400))))) for (const p of _pair(text, row, delimiter, sure > 0 && !under.has(width), message)) pairs.push(p);
     }
     const noNumbers = !filled.some(([a, b]) => DIGIT.test(text.slice(a, Math.min(b, a + 200)))), underBefore = under.has(width);
     if (noNumbers && filled.length > 1) under.add(width);
@@ -283,7 +283,7 @@ function _pair(text, row, delimiter, header, message) {
   filled.slice(0, -1).forEach(([a, b, cell], i) => {
     const sure = b - a <= 60 && (i === 0 || (form && i % 2 === 0)) ? _sureCell(cell) : 0;
     const kind = _kind(_plain(_bare(cell)));
-    if (!sure || (delimiter === "," && R._OFFICE.has(kind) && times2(cell) > 2)) return;   // "Matricule 4512 net 950,500 DT"
+    if (!sure || ((message || (delimiter === "," && R._OFFICE.has(kind))) && times2(cell) > 2)) return;   // "Matricule 4512 net 950,500 DT"
     const values = form ? filled.slice(i + 1, i + 2) : filled.slice(i + 1), others = values.map((v) => _likeATitle(v[2]));
     if (header && others.some(Boolean)) return;
     const most = sure === 2 && delimiter !== "," ? 2 : 1;
@@ -294,13 +294,15 @@ function _pair(text, row, delimiter, header, message) {
 
 const NOTHING = [null, 0];
 // message: people paste code too, and its indentation or its aligned columns are no table
-const CODE_LINE = /[;{(\[]\s*$|^\s*[)}\]]|^\s*(?:\/\/|\/\*|\*[ \/]|#\s*include|(?:func|type|var|const|return|if|for|def|class|import|package|case|from|export|public|private)\b)|\s(?::=|=>|==|->|&&|\|\||=)\s|\w\((?:\)|[^)\n]*[.,*&"'=\[(:])|\s(?:[*&]|\[\d*\])\w[\w.]*(?:\s|$)/;
+const CODE_LINE = /[;{(\[]\s*$|^\s*[)}\]]|^\s*(?:\/\/|\/\*|\*[ \/]|#\s*include)|\s(?::=|=>|==|->|&&|\|\||=)\s|\w\((?:\)|[^)\n]*[.,*&"'=\[(:])|\s(?:[*&]|\[\d*\])\w[\w.]*(?:\s|$)/;
+const KEYWORD = /^\s*(?:func|type|var|const|return|if|for|def|class|import|package|case|from|export|public|private)[ (]+\S/;   // "type;login;password" is a line of titles
+const _isCodeLine = (line) => search(CODE_LINE, line) || KEYWORD.test(line);
 const LABELLED = /\p{L}\s*[:：]\s*[\p{L}\p{N}]/u;   // message: "Nom : Karim Haddad      CIN : 08452196" holds the values, not the titles of what stands below
 const TYPED = /^(?:['`]|[*&\[\]]+\w|(?:u?int\d+|u?int|float\d*|double|byte|rune|error|struct)\b)/;
 const CODE_TITLE = /\w\.[A-Za-z]{2}|[=;{}<>@$]|&(?! )|\w\((?:\)|[^)]*[.,*&"'=\[(])/;
 function _isCode(text, rows, n, delimiter) {
-  const near = rows.slice(n, n + 6).filter((r) => r.end > r.start).map((r) => rstrip(text.slice(r.start, Math.min(r.end, r.start + 400)), delimiter + " ")), odd = near.filter((l) => search(CODE_LINE, l));
-  return search(CODE_LINE, near[0]) || /^\s*(?:[([]|\{(?!["'])|(?:#|\/\/|--|\*|>)\s)/.test(near[0]) || odd.length >= 2 || rows[n].cells.some(([a, b]) => { const c = text.slice(a, Math.min(b, a + 100)); return (search(CODE_TITLE, c) && _kind(_plain(_bare(c)))) || (delimiter === "\t" && (TYPED.test(c) || full(R._TYPES, c))); });
+  const near = rows.slice(n, n + 6).filter((r) => r.end > r.start).map((r) => rstrip(text.slice(r.start, Math.min(r.end, r.start + 400)), delimiter + " ")), top = _isTop(text, rows, n), odd = near.slice(top ? 1 : 0).filter(_isCodeLine);
+  return search(CODE_LINE, near[0]) || (!top && KEYWORD.test(near[0])) || /^\s*(?:[([]|\{(?!["'])|(?:#|\/\/|--|\*|>)\s)/.test(near[0]) || odd.length >= 2 || rows[n].cells.some(([a, b]) => { const c = text.slice(a, Math.min(b, a + 100)); return (search(CODE_TITLE, c) && _kind(_plain(_bare(c)))) || (delimiter === "\t" && (TYPED.test(c) || full(R._TYPES, c))); });
 }
 function _titles(text, rows, n, delimiter, underTitles, ruled, first, message) {
   const row = rows[n], line = text.slice(row.start, Math.min(row.end, row.start + 2000));

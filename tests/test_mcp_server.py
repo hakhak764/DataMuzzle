@@ -24,7 +24,7 @@ from gateway.pii import detect  # noqa: E402
 from integrations.mcp_server import __version__, detector, files, selftest, worker  # noqa: E402
 from integrations.mcp_server import vault as vault_module  # noqa: E402
 from integrations.mcp_server.server import PAGE_CHARS, Config, build_server, parse  # noqa: E402
-from integrations.mcp_server.tables import table_spans  # noqa: E402
+from gateway.rules.tables import table_spans  # noqa: E402
 from integrations.mcp_server.vault import Vault  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -762,9 +762,9 @@ def test_nothing_the_detector_finds_is_lost_and_everything_comes_back():
         assert v.restore(v.mask(text, spans, "file")).text == text
         hidden_chars = {i for _, s, e in spans for i in range(s, e)}
         allowed = {i for m in worker._PLACEHOLDER.finditer(text) for i in range(*m.span())}
-        for e in detect(text):
+        for e in detect(text, tables=False):
             start = worker._without_label(e)
-            if any(m.start() < start < m.end() and m.group(4) for m in worker._ESCAPE.finditer(text)):
+            if any(m.start() < start < m.end() and m.group(4) for m in worker.ESCAPE.finditer(text)):
                 continue   # "a number" read out of the digits of \\u0631
             missing = [i for i in range(start, e.end) if i not in hidden_chars | allowed and text[i] not in "\r\n\t| "]
             assert not missing, (e, text)

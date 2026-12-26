@@ -38,6 +38,14 @@ Claude reads `/app/.env`. Real output of the hook (`integrations/claude-code/hoo
 | `PORT=8080` | `PORT=8080` |
 | `CACHE_TTL=1734567890` | `CACHE_TTL=1734567890` |
 
+Tables too: in `login;password` over `ada;sunflower`, or in what `psql`, `sqlite3` and `kubectl` print, no label stands beside the value, so the plugin reads the
+title of the column:
+
+| what the command prints | what the model receives |
+|---|---|
+| `login;password;role` | `login;password;role` |
+| `ada;sunflower;admin` | `ada;[DM_SECRET_1];admin` |
+
 When Claude then edits the file with `DB_PASSWORD=[DM_SECRET_2]`, the hook writes the real password to disk. The same
 value keeps the same placeholder for the whole session, across files, commands and prompts.
 
@@ -91,12 +99,14 @@ From `python bench/run_agent_bench.py` (profile `dev`, the default):
 - **Caught 52 of 52** sensitive values on `bench/agent_pii_v1.json`: 17/17 Maghreb, 8/8 Egypt and Levant, 10/10 Gulf,
   4/4 French, 6/6 English, 7/7 secrets. We wrote this set and its names are in our lists by now, so it only guards against
   a step back. On texts the rules were not tuned on, much more gets through: [docs/27-arab-coverage.md](27-arab-coverage.md).
+- **Pasted tables:** 523 of 624 values hidden (83.8%) on invented tables written by a session that saw no rule, 150 before tables were read; 75.2% on the first,
+  untouched run. 16 of 100 harmless look-alikes had something hidden: [docs/30-pasted-tables.md](30-pasted-tables.md).
 - **0 of 8** clean lines flagged (code, git and `ls` output, Arabic and French log lines).
 - **Secrets set** (`bench/run_secrets_bench.py`): 29 of 30 lines caught in the `dev` profile, 30 of 30 with every rule on.
 - **Code that holds no secrets:** on a 400-file sample of TypeScript, ESLint, Prettier and Playwright sources, measured
   before any tuning on them, 9 files had a false alarm (compiler message keys read as keys, a `0 | 1 | 2` type read as
   an account number). We fixed both causes; 2 files still have one. Author emails and names in code are masked on
-  purpose: they are real personal data.
+  purpose: they are real personal data. Reading tables adds a false alarm in 5 of 6,000 source and documentation files of a Linux machine.
 - **Speed:** about 80 ms per hook call, plus about 4 ms per kilobyte of output.
 
 Run it on code you know is clean: `python bench/run_agent_bench.py path/to/src`.
@@ -105,6 +115,8 @@ Run it on code you know is clean: `python bench/run_agent_bench.py path/to/src`.
 
 - **Numbers need a label.** A bare run of digits (`98452117`) is masked only next to a word such as phone, CIN, IBAN,
   هاتف, جوال or رقم الهوية, or in a phone shape such as `+216 …` or `415-555-0132`. Code is full of timestamps and sizes.
+- **Tables need titles we know.** A table without titles, a column simply called "code", and a one-column list of plain words under "password" stay visible.
+  So does a single `password: sunflower`: in code, a plain word after "password:" is nearly always a type or a variable. `DATAMUZZLE_PROFILE=full` masks these last two.
 - **Names come from lists.** Names that are not in DataMuzzle's lists get through (see the misses above). Places are
   not masked in the `dev` profile, because words like "route" or "Avenue" are everywhere in code; `DATAMUZZLE_PROFILE=full`
   masks them.

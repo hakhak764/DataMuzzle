@@ -29,7 +29,7 @@ def test_harmless_text_hidden_beside_a_value_is_counted():
 
 
 def test_the_sets_are_frozen():
-    for line in "".join((ROOT / "bench" / f"FROZEN_{name}_v1.sha256").read_text() for name in ("arab_coverage", "payroll")).splitlines():
+    for line in "".join((ROOT / "bench" / f"FROZEN_{name}_v1.sha256").read_text() for name in ("arab_coverage", "payroll", "tables")).splitlines():
         digest, name = line.split()
         assert hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == digest, name
 

@@ -313,6 +313,9 @@ test("tables as people paste them: commas and spaces, columns lined up with spac
   check("Site, Password\nGmail, Soleil2024!\nFB, chocolat\n", ["Soleil2024", "chocolat"], ["Gmail", "FB"]);
   check("Hi,\nHope\nyou\nare\nfine.\nHere\nare them:\nSite, Password\nGmail, tournesol\nFB, chocolat\n", ["tournesol", "chocolat"], ["Gmail"]);
   check("Site      Login     Password\nGmail     nadia     tournesol\nFB        karim     chocolat\n", ["tournesol", "chocolat"], ["Gmail"]);
+  check("type;login;password\nmail;ada;tournesol\nftp;bob;chocolat\n", ["tournesol", "chocolat"], ["mail;", "ftp;"]);   // titles that are also words of a program
+  check("case id;password\n12;tournesol\n13;chocolat\n", ["tournesol", "chocolat"], ["case id;"]);
+  check("class\tstudent\tpassword\n3B\tada\ttournesol\n3B\tbob\tchocolat\n", ["tournesol", "chocolat"], ["3B\t"]);
 });
 test("a plain word after a password label is hidden, code and sentences are not", () => {
   for (const x of ["User: ada; Password: tournesol; Host: db1;", "password: tournesol;", "Mot de passe(s) : tournesol", "from me, password: tournesol", "let me share it: password: tournesol", "**Password:** tournesol",
@@ -379,7 +382,7 @@ test("forty pastes written by a reviewer: what is private in them is hidden", ()
   }
   assert.equal(all, 261);
   // what still gets through, so that a change for better or worse is seen
-  assert.deepEqual(missed, ["bitwarden csv: 1234-5678", "bitwarden csv: 4821", "whatsapp ar: tournesol", "fr secu: 1234567"]);
+  assert.deepEqual(missed, ["bitwarden csv: 1234-5678", "bitwarden csv: 4821", "whatsapp ar: tournesol"]);
 });
 test("a password is hidden in every way people and programs write one down", () => {
   const P = "Xk29!fqLm", ways = ["<password>X</password>", '<add key="DbPassword" value="X" />', '<property name="db.password">X</property>', "define('DB_PASSWORD', 'X');", "os.environ['DB_PASSWORD'] = 'X'", "$config['db_password'] = 'X';", "IDENTIFIED BY 'X'", "tool --password X", "redis://:X@host",

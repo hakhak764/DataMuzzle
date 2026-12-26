@@ -74,8 +74,21 @@ still fails, and where an Arabic-first gateway has to earn trust. On the same se
 
 Names are one kind of value among twenty-one. [`docs/27-arab-coverage.md`](docs/27-arab-coverage.md) counts national IDs, tax and social security numbers, accounts,
 plates and addresses, one row per country, and salaries, illnesses and the rest by language. On that invented set, written by the same model family as the
-rules, the detector alone hides 61.3% of the values completely, and 70.3% with the MCP
-server's table reading (25 December 2026; 33.1% and 46.4% before the rules of that week). On invented payroll texts: 50.6% and 59.4%.
+rules, the gateway hides 70.3% of the values completely, and the MCP server 71.0% (26 December 2026; 33.1% and 46.4% a week before, when only the MCP server
+read tables). On invented payroll texts: 57.5% and 59.4%.
+
+## Pasted tables
+
+In a table the label stands at the top of the column, not beside the value. [`docs/30-pasted-tables.md`](docs/30-pasted-tables.md) counts what the gateway and
+the coding plugins hide in 260 invented tables of ten shapes, written by a separate session that saw no rule.
+
+| layer | hidden completely: before | after | harmless texts with something hidden: before | after |
+|---|---|---|---|---|
+| gateway | 305 / 624 (48.9%) | 553 / 624 (88.6%) | 20 / 100 | 31 / 100 |
+| coding plugins (`dev`) | 150 / 624 (24.0%) | 523 / 624 (83.8%) | 4 / 100 | 16 / 100 |
+
+The harmless texts are look-alikes on purpose (password policies, column lists, price lists). The first run on this set, before we saw any total, gave 82.1% and
+75.2%; the rules were then improved without reading it, so take the first pair as the fairer guess for tables we have never seen.
 
 ## Attacks and secrets (CI gate on every pull request)
 
