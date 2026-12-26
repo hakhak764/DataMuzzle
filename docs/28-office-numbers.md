@@ -15,7 +15,7 @@ the word beside them, in French, Arabic and English.
 **A label never uncovers what the older rules hide.** "Salarié n° 0661 234567" is a phone, not employee 0661: when an older rule (phone, card, IBAN, ID card)
 finds more of the same number, its result stays (`_keep_older` in `gateway/pii.py`). An amount or a date beside the number stays readable.
 
-Lists count too: `matricules 4512, 4513 et 4517` hides all three. Only the number is replaced: `N° CNSS : 12345678-90` becomes `N° CNSS : [SOCIALID_1]`. The MCP server also reads these words as column titles.
+Lists count too: `matricules 4512, 4513 et 4517` hides all three. Only the number is replaced: `N° CNSS : 12345678-90` becomes `N° CNSS : [SOCIALID_1]`. These words are also read as column titles.
 
 ## Before and after
 
@@ -39,10 +39,10 @@ Arabic, English and Turkish, 2.5 million characters) the new rules fire 0 times.
 ## What still gets through
 
 - **A number with no word beside it**, or with a word we don't know: "la pharmacie refuse ma carte, pourtant 8344230983 est bien à jour".
-- **Pasted tables, in the gateway.** The label stands at the top of the column, and only the MCP server and the browser extension read it. This is the
-  next step for the gateway.
+- **Pasted tables whose titles we don't know**, or that have none. The gateway and the coding plugins read tables since 26 December 2026, as the MCP
+  server and the browser extension did before: see [docs/30](30-pasted-tables.md).
 - **A comma table with unquoted decimal commas** ("4512,Sami,1450,500"): the columns no longer line up, so an amount can be hidden or an employee number shown.
-- **Columns made of spaces**, as in some payslips copied from a PDF.
+- **Columns made of single spaces**, as in some payslips copied from a PDF. Two spaces or more between the columns are read.
 - **Amounts.** Salaries, bonuses and deductions stay visible (41 of 868 are hidden by accident, 94 with table reading). They are the next change for these offices.
 - Labels we don't know, or a label more than 24 characters away from its number.
 - A list after a label in the singular, unless it has "et", "and" or "و": "matricule 4512, 1850" is an employee and a salary.
@@ -66,7 +66,7 @@ label.
 ## For the browser extension
 
 Its JavaScript detector is generated from these files: run `python extension-tools/py2js.py` and add names for `SOCIALID`, `COMPANYID`, `STAFFID` and
-`ACCOUNT` in `extension/core/placeholder.js`. The new column titles are in `integrations/mcp_server/tables.py`, whose hand-written port
+`ACCOUNT` in `extension/core/placeholder.js`. The new column titles are in `gateway/rules/tables.py`, whose hand-written port
 `extension/detector/tables.js` needs the same changes (`_LEAST_DIGITS`, `LONGID`) before the script accepts it. A trial run of the detector compiled, and both
 detectors agreed on every line of the benchmarks.
 
