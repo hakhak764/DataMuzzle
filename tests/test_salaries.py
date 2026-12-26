@@ -214,6 +214,14 @@ def left(text):
     ("Barème IRPP 26 % ; net 1 450,750", "Barème IRPP 26 % ; net █"),
     ("Salaires : Rim Zouari,1450.75,1187.31", "Salaires : Rim Zouari,█,█"),
     ("Salaires de novembre : Amine 1200, Olfa 1350, Hatem 1480", "Salaires de novembre : Amine █, Olfa █, Hatem █"),
+    # the thirteenth: what the law says opens a list, or stands beside a person with no word of pay
+    ("Salaire minimum légal : 528,320 DT\nSami Zaier : 780,000 DT\nRim Dridi : 910,500 DT", "Salaire minimum légal : 528,320 DT\nSami Zaier : █ DT\nRim Dridi : █ DT"),
+    ("Le SMIG est de 528,320 DT.\nNos ouvriers : Fethi 560,000, Olfa 720,000", "Le SMIG est de 528,320 DT.\nNos ouvriers : Fethi █, Olfa █"),
+    ("Salaire minimum légal non respecté pour Sami : 480 DT", "Salaire minimum légal non respecté pour Sami : █ DT"),
+    ("الحد الأدنى للأجور 7000 جنيه، احمد 9000", "الحد الأدنى للأجور █ جنيه، احمد █"),
+    ("Emp;Minimum wage;Gross;Net\nRavi;1,000;1,300;1,250", "Emp;Minimum wage;Gross;Net\nRavi;█;█;█"),
+    ("Collaborateur;Brut;Net\nRavi Nair;1300.50;1200.50", "Collaborateur;Brut;Net\nRavi Nair;█;█"),
+    ("Deux fois le SMIC, 3 603,60 €", "Deux fois le SMIC, █ €"),
     ("Je suis au SMIC à 1 480 € net", "Je suis au SMIC à █ € net"),
     ("He is on minimum wage at £1,983.80 a month", "He is on minimum wage at £█ a month"),
     ("Salaires de novembre :\nRim Zouari,1450.75,1187.31\nSami Jlassi,1450,1187", "Salaires de novembre :\nRim Zouari,█,█\nSami Jlassi,█"),
@@ -281,6 +289,12 @@ def test_amounts_of_pay_are_found(text, shown):
     "The minimum wage rises to £12.71 in April.",
     "Le salaire minimum en Allemagne : 13,90 € de l'heure en 2026.",
     "Le SMIC est à 1 823,03 € brut par mois.",
+    "Le SMIC est de 1 801,80 € brut soit 1 426,30 € net.",
+    "SMIC horaire brut : 12,02 € ; SMIC mensuel : 1 823,03 €.",
+    "Saviez-vous que le SMIG est de 528,320 DT ?",
+    "Le salaire moyen en Tunisie était de 924 DT en 2022 selon l'INS.",
+    "The statutory minimum wage in Qatar is QAR 1,000 per month.",
+    "ابتداء من يوليوز 2025 الحد الأدنى للأجر هو 17,10 درهم للساعة، وسقف الاشتراك في الصندوق 6000 درهم",
     "Barème IRPP : jusqu'à 11 497 € : 0 %",
     "الحد الأدنى للأجور في السعودية 4000 ريال",
     "Loyer : 1 800 DT par mois, augmentation de 5 %",
@@ -365,7 +379,7 @@ def test_an_address_that_begins_in_the_amount_goes_too(monkeypatch):
 def test_long_texts_take_no_time():
     for text in ("salaire 1 200,000 " * 6000, "net " * 25000, "paie\n" + "1 " * 50000, "salaire;" * 12000, 'net,"' * 20000, "Net\t" * 20000 + "\n" + "1200\t" * 20000,
                  "Salaire\t" + "_" * 100000, "salaire 1" + " 123" * 25000, "salaire compte" + " " * 50000 + " 1200 a" * 7000, '{"salary":1200,' * 7000,
-                 "salaire\t1" + " " * 100000 + "x", "paie " + "1" * 100000, "salaire smic " * 7000 + " 1 200,000" * 3000, "salaire SMIC 1 200 € par mois et " * 3000, 'salaire,"b",' * 9000, "salaire \r" * 12000, "salaire " + "12: " * 25000, '{"salary":1450,"v":[' + "0.123," * 16000):
+                 "salaire\t1" + " " * 100000 + "x", "paie " + "1" * 100000, "salaire smic " * 7000 + " 1 200,000" * 3000, "SMIC " + "1 200 € brut par mois et " * 4000 + "\u25a1", "barème irpp " + "en la € " * 12000 + "\u25a1", 'salaire,"b",' * 9000, "salaire \r" * 12000, "salaire " + "12: " * 25000, '{"salary":1450,"v":[' + "0.123," * 16000):
         start = time.perf_counter()
         salaries(text)
         assert time.perf_counter() - start < 6, text[:20]
