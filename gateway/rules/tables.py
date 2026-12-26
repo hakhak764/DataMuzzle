@@ -60,12 +60,17 @@ _TITLES = {   # the first match wins; titles go through _plain() first
     "COMPANYID": r"siren|siret|r ?c ?s|^r ?c$|n r ?c|rne|article d imposition|identifiant unique|registre (?:de |du )?commerce|commercial regist(?:er|ry|ration)(?: (?:number|no|n))?|"
                  r"(?:trade|business|commercial) licen[cs]e(?: (?:number|no|n))?|company (?:number|no|registration)|(?:رقم )?(?:ال)?سجل (?:ال)?تجاري|السجل الوطني للمؤسسات|"
                  r"الرقم (?:الموحد|الإحصائي)|رقم التعريف الموحد|رقم (?:ال)?(?:منشأة|رخصة|شركة)|(?:ال)?رخصة (?:ال)?تجارية",
-    "PASSPORT": r"pass ?ports?(?: ?(?:number|no|num))?|(?:num ?)?passeports?|pasaporte|(?:رقم )?(?:ال)?جواز(?: السفر| سفر)?|وثيقة (?:ال)?سفر",
-    "NATID": r"(?:n|num)?c ?i ?ns?|c ?n ?i|cnie|ب ?ت ?و|nin|nir|ssn|qid|cpr|iqama|civil id|emirates id|national ?(?:id|number)|"
-             r"id ?(?:card )?(?:number|no)|dni|curp|cpf|identity (?:number|card)|"
-             r"carte (?:nationale|d identit[ée]|de s[ée]jour)|(?:pi[èe]ces?|num[ée]ro) d identit[ée]|(?:num[ée]ro|n) (?:de )?pi[èe]ce|"
+    "PASSPORT": r"pass ?ports?(?: ?(?:number|no|num))?|(?:num ?)?passeports?|pasaporte|travel document(?: (?:number|no))?|pp (?:number|no)|(?:رقم )?(?:ال)?جواز(?: السفر| سفر)?|(?:رقم )?(?:ال)?(?:باسبور|بسبور)|وثيقة (?:ال)?سفر",
+    "NATID": r"(?:n|num)?c ?i ?ns?|c ?n ?i|cnie|ب ?ت ?و|nin|nir|ssn|qid|cpr|iqama|civil (?:id|number|no)|nira(?: (?:id|number|no))?|emirates id|national ?(?:id|number)|n(?:id|ni)(?: (?:number|no))?|personal (?:id|number|no)|(?:algerian|bahraini|egyptian|iraqi|jordanian|kuwaiti|lebanese|libyan|moroccan|omani|palestinian|qatari|saudi|somali|sudanese|syrian|tunisian|yemeni) id|"
+             r"id ?(?:card )?(?:number|no)|dni|curp|cpf|identity (?:number|no|card)|^id card$|"
+             r"carte (?:nationale|d identit[ée]|de s[ée]jour)|(?:pi[èe]ces?|num[ée]ro|n) d identit[ée]|(?:num[ée]ro|n) nationale?|(?:num[ée]ro|n) (?:de )?pi[èe]ce|"
              r"(?:رقم )?(?:ال)?هوية(?: الوطنية)?|الرقم (?:الوطني|القومي|المدني|الشخصي)|(?:رقم )?بطاقة (?:ال)?تعريف(?: الوطنية)?|"
-             r"رقم (?:البطاقة|الإقامة)|رخصة (?:ال)?(?:سياقة|قيادة)|permis (?:de )?conduire|titre de s[ée]jour|(?:n|num[ée]ro) (?:de |du )?permis|(?:driving|driver s) licen[sc]e|licen[sc]e (?:number|no)",
+             r"رقم البطاقة|(?:ال)?بطاقة (?:ال)?(?:وطنية|مدنية|شخصية|قومية)|(?:رقم )?(?:ال)?سجل (?:ال)?مدني|رقم (?:ال)?تعريف(?: الوطني)?|(?:رقم )?(?:بطاقة )?(?:ال)?[إا]قامة|"
+             r"titre de s[ée]jour|residen(?:ce|cy|t) (?:permit|card|id|visa|number|no)|(?:رقم )?رخصة (?:ال)?(?:سياقة|قيادة|سواقة|سوق)|"
+             r"permis (?:de )?conduire|(?:n(?:um)?|num[ée]ro) (?:de |du )?permis|(?:driving|drivers?(?: s)?) (?:licen[sc]e|permit)|licen[sc]e (?:number|no)",
+    "LICENCE": r"رقم (?:ال)?ت[أا]شيرة|(?:n|num[ée]ro) (?:de )?s[ée]jour|(?:permit|visa) (?:number|no)|(?:work|stay) permit|(?:رقم )?(?:ال)?(?:رخصة|ليسن|برمي)|(?:رقم )?[إا]جازة (?:ال)?(?:سوق|سياقة|قيادة)|"
+               r"رقم (?:ال)?[إا]جازة|شهادة (?:ال)?(?:سياقة|قيادة)|^permis(?: n)?$|^licen[sc]e$|^dl(?: (?:number|no))?$",
+    "PLATE": r"(?:licen[sc]e |number |registration )?plates?(?: (?:number|no))?|(?:n |num[ée]ro )?(?:de |d )?(?:plaque|immatriculation)|(?:رقم )?(?:ال)?لوحة(?: (?:ال)?(?:سيارة|مركبة|عربة|معدنية))?|(?:رقم|نمرة|ترقيم) (?:ال)?(?:سيارة|عربة|عربية|مركبة)|(?:vehicle|car) (?:registration|number|no)|^reg(?:istration)? (?:number|no)$",
     "TAXID": r"matricule fiscale?|identifiant fiscal|tax (?:id|number|no|card)|(?:n|num[ée]ro) (?:de )?tva|tva intra\w*|vat (?:number|no|id)|"
              r"^(?:n )?(?:mf|i ?f)$|n ?i ?f|trn|^tin$|رقم (?:ال)?تسجيل (?:ال)?ضريبي|(?:ال)?(?:معرف|رقم|تعريف) (?:ال)?(?:جبائي|ضريبي)|(?:رقم )?(?:ال)?بطاقة (?:ال)?ضريبية|رقم (?:الضريبة|(?:حساب )?القيمة المضافة)",
     "STAFFID": r"matricules?(?: interne)?|mat(?:r(?:icule)?)? ?agent|^mle$|^matr?$|(?:employee|staff|personnel|payroll|badge|student|worker|member(?:ship)?|patient) ?(?:id|number|no|n|code)|"
@@ -114,7 +119,7 @@ _STATEMENT = re.compile(r";[ \t]*+(?://.*|/\*.*)?\Z|\w\([^)]*+\Z|\w{2,}\(\)|\w{2
 _CALL_ANYWHERE = re.compile(r"\w\([^)]*+(?:,|\Z)|[={}]|[;:]\Z")
 _CALL = re.compile(r"\w\([^)]*+(?:,|\Z)|[={}]|;\Z|^[ \t]*+(?:def|return|if|for|while|class)\b")
 # Titles that leave no doubt: these kinds, with or without words such as "number" or "client" beside them.
-_SURE_KINDS = ("SECRET", "PASSPORT", "NATID", "CARD", "ACCOUNT", "SOCIALID", "LONGID", "COMPANYID", "TAXID", "STAFFID")
+_SURE_KINDS = ("SECRET", "PASSPORT", "NATID", "LICENCE", "PLATE", "CARD", "ACCOUNT", "SOCIALID", "LONGID", "COMPANYID", "TAXID", "STAFFID")
 _OFFICE = {"TAXID", "SOCIALID", "COMPANYID", "STAFFID", "ACCOUNT", "RIB", "LONGID"}
 _LEAST_DIGITS = {"LONGID": 14, "COMPANYID": 4, "STAFFID": 1}   # their titles have other meanings: "ICE", "RC", "badge"
 _SURE = "|".join(_TITLES[kind].pattern for kind in _SURE_KINDS)
@@ -333,7 +338,7 @@ def table_spans(text: str, profile: str, found: list[Span], message: bool = Fals
         if any(_LINE.match(text, row.start).end() < row.end for row in rows if row.end > row.start):
             # A quoted cell over several lines, or a stray quotation mark that swallowed some rows? Mask for both.
             read(text, delimiter, list(_rows(text, start, delimiter, quotes=False)))
-    return [("COMPANYID" if kind == "LONGID" else kind, a, b) for kind, a, b in spans]
+    return [({"LONGID": "COMPANYID", "LICENCE": "NATID"}.get(kind, kind), a, b) for kind, a, b in spans]
 
 
 def message_spans(text: str, profile: str, found: list[Span]) -> list[Span]:
@@ -1010,12 +1015,17 @@ def _columns(text: str, table: Table, profile: str, names: list[int], message: b
     return spans
 
 
+_ORDINARY = re.compile(r"(?:19|20|١٩|٢٠|۱۹|۲۰)\d\d|\d{1,3}|\d{1,3}[ .,]?(?:000|٠٠٠|۰۰۰)")
+
+
 def _is_value(kind: str, cell: str, message: bool = False) -> bool:
     if message and kind != "SECRET":   # "Sécurité sociale  3 400,00" is what was paid, and "CIN: oui" a remark
         digits = sum(map(str.isdigit, cell))
-        if kind in _SURE_KINDS and (digits < (1 if kind in ("STAFFID", "CARD") else 4) or _AMOUNT.fullmatch(cell)):
+        if kind in _SURE_KINDS and (digits < (1 if kind in ("STAFFID", "CARD") else 3 if kind == "PLATE" else 4) or _AMOUNT.fullmatch(cell)):
             return False
-        if (kind in ("NATID", "TAXID") and _A_WORD.search(cell) and not _A_NUMBER.search(cell)) or (
+        if kind in ("LICENCE", "PLATE") and _ORDINARY.fullmatch(cell):   # "Licence;2025" is a degree, "Licence;10000" a price, "Plaque;120" a size
+            return False
+        if (kind in ("NATID", "LICENCE", "TAXID") and _A_WORD.search(cell) and not _A_NUMBER.search(cell)) or (
                 kind == "CARD" and 4 < digits < 12 and not any(map(str.isalpha, cell))):
             return False
         if (kind == "PHONE" and (digits < 5 or _CODE_NAME.search(cell))) or (kind == "EMAIL" and "@" not in cell):

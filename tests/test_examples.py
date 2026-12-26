@@ -45,8 +45,8 @@ def test_libya_mobile():
 
 
 def test_morocco_cin_after_label():
-    assert r("CIN BE123456, merci") == "[NATID_1], merci"
-    assert r("CNIE: A123456") == "[NATID_1]"
+    assert r("CIN BE123456, merci") == "CIN [NATID_1], merci"   # the label stays readable, as beside every other number
+    assert r("CNIE: A123456") == "CNIE: [NATID_1]"
     assert r("Ref BE123456") == "Ref BE123456"   # no label, no mask
 
 
