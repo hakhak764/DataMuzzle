@@ -1,0 +1,64 @@
+name: extension-download
+# The download button on the front page. The ZIP holds the extension of its tag and nothing else, and it works in a real Chromium.
+# "packed-here" tests the ZIP that this commit would give, "behind-the-button" the one people get: it fails while the button leads nowhere.
+on:
+  pull_request:
+    paths: [README.md, README.fr.md, docs/BROWSER_EXTENSION.md, extension-tools/build.py, .github/workflows/extension-download.yml]
+  release:
+    types: [published, edited, deleted]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        zip: [packed-here, behind-the-button]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'release' && github.event.repository.default_branch || '' }}   # after a release: the page as it is now
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - name: Pack the ZIP from this commit
+        if: matrix.zip == 'packed-here'
+        run: python3 extension-tools/build.py --pack && cp dist/datamuzzle-chrome-*.zip "$RUNNER_TEMP/datamuzzle-chrome.zip"
+      - name: Download the ZIP through the button, then go to the source of its tag
+        if: matrix.zip == 'behind-the-button'
+        run: |
+          for page in README.md README.fr.md docs/BROWSER_EXTENSION.md; do
+            grep -oE 'https://github\.com/[A-Za-z0-9/._-]+\.zip' "$page" | sort -u | tee -a links.txt | grep -q . || { echo "::error::$page has no download link"; exit 1; }
+          done
+          url=$(sort -u links.txt)
+          [ "$(sort -u links.txt | wc -l)" = 1 ] || { echo "::error::the pages give different addresses: $url"; exit 1; }
+          curl --fail --location --silent --show-error --retry 3 --output "$RUNNER_TEMP/datamuzzle-chrome.zip" "$url" || { echo "::error::the button leads nowhere: $url"; exit 1; }
+          tag=$(curl --silent --show-error --output /dev/null --write-out '%{redirect_url}' "$url" | cut -d/ -f8)
+          [[ "$tag" =~ ^extension-v[0-9]+(\.[0-9]+)+$ ]] || { echo "::error::the latest release is not one of the extension: $tag"; exit 1; }
+          echo "The button gives the ZIP of $tag"
+          git fetch --quiet --depth 1 origin "refs/tags/$tag" && git checkout --quiet --detach FETCH_HEAD
+      - name: The ZIP holds the same files as extension/, and nothing else
+        run: |
+          sha256sum "$RUNNER_TEMP/datamuzzle-chrome.zip"
+          unzip -q "$RUNNER_TEMP/datamuzzle-chrome.zip" -d "$RUNNER_TEMP/unzipped"
+          diff -r --exclude manifest.json extension "$RUNNER_TEMP/unzipped"
+          python3 -c 'import json, sys; a, b = (json.load(open(f + "/manifest.json", encoding="utf-8")) for f in sys.argv[1:]); sys.exit(a != b)' extension "$RUNNER_TEMP/unzipped"
+          rm -r extension && mv "$RUNNER_TEMP/unzipped" extension   # from here on, the tests run what was in the ZIP
+      - run: npm ci --ignore-scripts
+        working-directory: extension-tools
+      - run: npx playwright install --with-deps chromium
+        working-directory: extension-tools
+      - name: Every browser test, on the unzipped folder (local stand-in pages, no live site is contacted)
+        run: npm run e2e
+        working-directory: extension-tools
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: download-${{ matrix.zip }}
+          path: |
+            ${{ runner.temp }}/datamuzzle-chrome.zip
+            extension-tools/out/results.json

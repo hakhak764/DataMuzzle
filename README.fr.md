@@ -18,6 +18,12 @@ n'atteignent OpenAI, Anthropic ou tout autre modèle externe, garde les requête
 est sorti dans un journal d'audit dont les modifications se détectent. Conçue pour l'arabe, les dialectes maghrébins et du Golfe, le français, l'anglais
 et les textes mélangés, et mesurée en public, échecs compris.**
 
+<p align="center">
+  <a href="https://github.com/hakhak764/DataMuzzle/releases/latest/download/datamuzzle-chrome.zip"><img src="docs/assets/download/button-fr.svg" alt="Télécharger l'extension DataMuzzle pour Chrome, Edge et Brave (version d'essai, fichier ZIP)" width="400"></a><br>
+  <b>Version d'essai, à utiliser avec des données inventées seulement.</b> Certains noms lui échappent encore, et elle n'a pas été essayée sur les vrais sites.<br>
+  Pour ordinateur. <a href="#linstaller-en-quatre-étapes">L'installer en quatre étapes</a>
+</p>
+
 ![Cinq cas réels, banque, clinique, développeur, Libye et cabinet d'avocats : ce que l'utilisateur a tapé, et ce que reçoit le LLM externe](docs/assets/datamuzzle-examples.png)
 
 Plus : [20 exemples réalistes](docs/EXAMPLES.md) (banques, cliniques, cabinets d'avocats, RH, développeurs) en arabe, en français
@@ -54,13 +60,28 @@ vraies valeurs, dans une fenêtre que le site ne peut pas lire. Ni compte, ni se
 
 ![Un message est écrit puis envoyé ; l'IA reçoit des étiquettes ; la réponse se lit avec les vraies valeurs](docs/assets/extension/demo.gif)
 
-Elle n'est pas encore dans une boutique. Dans Chrome, Edge ou Brave sur ordinateur : téléchargez ce dépôt, ouvrez
-`chrome://extensions`, activez le **Mode développeur**, cliquez sur **Charger l'extension non empaquetée** et choisissez le dossier
-`extension`. Firefox fonctionne aussi.
+### L'installer en quatre étapes
+
+Sur un ordinateur, avec Chrome, Edge ou Brave, version 125 ou plus récente. C'est une **version d'essai : données inventées seulement.**
+
+1. Téléchargez [datamuzzle-chrome.zip](https://github.com/hakhak764/DataMuzzle/releases/latest/download/datamuzzle-chrome.zip) et
+   décompressez-le (sous Windows : clic droit, **Extraire tout**). Laissez le dossier à sa place : le navigateur fait tourner
+   l'extension depuis ce dossier.
+2. Ouvrez `chrome://extensions` (dans Edge `edge://extensions`, dans Brave `brave://extensions`) et activez le **Mode développeur**.
+   Le navigateur le demande parce que l'extension n'est pas encore dans une boutique.
+3. Cliquez sur **Charger l'extension non empaquetée** et choisissez le dossier décompressé, celui qui contient `manifest.json`.
+4. Ouvrez l'une des IA, écrivez `Appelez M. Karim Haddad au +216 22 345 678` (une personne inventée) et envoyez. L'IA doit recevoir
+   `[NAME_…]` et `[PHONE_…]` à la place. Si elle reçoit le nom ou le numéro, arrêtez-vous là et
+   [dites-nous sur quel site](https://github.com/hakhak764/DataMuzzle/issues).
+
+Elle ne se met pas à jour toute seule : pour une version plus récente, téléchargez de nouveau le ZIP, mettez ses fichiers dans le même
+dossier et rechargez l'extension depuis sa fiche. Firefox fonctionne aussi : [comment, en anglais](docs/BROWSER_EXTENSION.md#install-it).
 
 Nos tests la font tourner dans un vrai navigateur, sur des pages d'essai munies des mêmes types d'éditeur, pas encore sur les vrais
-sites. Comme partout avec les règles, certains noms lui échappent. Les 15 sites, les chiffres, les limites, la conception de sécurité
-et une comparaison avec des extensions semblables (en anglais) : [docs/BROWSER_EXTENSION.md](docs/BROWSER_EXTENSION.md).
+sites. Des noms lui échappent : sur des textes de presse publics, les règles seules ne trouvent rien dans 52 % des phrases arabes et
+32 % des phrases françaises qui contiennent une personne ou un lieu ([BENCHMARK.md](BENCHMARK.md)). Les salaires, les maladies et les
+images partent tels quels. Relisez donc chaque message avant de l'envoyer. Les 15 sites, les chiffres, les limites, la conception de
+sécurité et une comparaison avec des extensions semblables (en anglais) : [docs/BROWSER_EXTENSION.md](docs/BROWSER_EXTENSION.md).
 
 ## Dans Claude Code et OpenCode
 

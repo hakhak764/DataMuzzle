@@ -17,6 +17,12 @@
 external model, keeps sensitive requests on a private model, and records what left in a tamper-evident audit log. Built for
 Arabic, Maghrebi and Gulf dialects, French, English and mixed-language text, and measured in public, failures included.**
 
+<p align="center">
+  <a href="https://github.com/hakhak764/DataMuzzle/releases/latest/download/datamuzzle-chrome.zip"><img src="docs/assets/download/button-en.svg" alt="Download the DataMuzzle extension for Chrome, Edge and Brave (test version, ZIP file)" width="400"></a><br>
+  <b>Test version, for made-up data only.</b> It still misses some names and has not been tried on the live sites.<br>
+  For a computer. <a href="#install-it-in-four-steps">Install it in four steps</a>
+</p>
+
 ![Five real cases, bank, clinic, developer, Libya and law firm: what the user typed, and what the external LLM receives](docs/assets/datamuzzle-examples.png)
 
 More: [20 realistic examples](docs/EXAMPLES.md) across banks, clinics, law firms, HR and developers, in Arabic, French and English, with what each one leaves visible and the two it misses.
@@ -52,12 +58,26 @@ values, in a window the site can't look into. No account, no server, no network 
 
 ![A message is typed and sent; the chat receives placeholders; the answer is read with the real values](docs/assets/extension/demo.gif)
 
-It is not in a store yet. In Chrome, Edge or Brave on a computer: download this repository, open `chrome://extensions`, switch on
-**Developer mode**, press **Load unpacked** and choose the `extension` folder. Firefox works too.
+### Install it in four steps
 
-It runs in a real browser in our tests, on stand-in pages with the same kinds of editor, not yet on the live sites. Like every use
-of the rules, it misses some names. All 15 sites, numbers, limits, security design and a comparison with similar extensions:
-[docs/BROWSER_EXTENSION.md](docs/BROWSER_EXTENSION.md).
+On a computer with Chrome, Edge or Brave, version 125 or later. This is a **test version: use made-up data only.**
+
+1. Download [datamuzzle-chrome.zip](https://github.com/hakhak764/DataMuzzle/releases/latest/download/datamuzzle-chrome.zip) and unzip
+   it (on Windows: right-click, **Extract All**). Leave the folder where it is: the browser runs the extension from there.
+2. Open `chrome://extensions` (in Edge `edge://extensions`, in Brave `brave://extensions`) and switch on **Developer mode**. The
+   browser asks for this because the extension is not in a store yet.
+3. Press **Load unpacked** and choose the unzipped folder, the one with `manifest.json` in it.
+4. Open one of the AI chats, type `Call Mr Karim Haddad on +974 5512 3456` (an invented person) and send it. The chat should get
+   `[NAME_…]` and `[PHONE_…]` instead. If it gets the name or the number, stop there and
+   [tell us on which site](https://github.com/hakhak764/DataMuzzle/issues).
+
+It does not update itself: for a newer version, download the ZIP again, put its files in the same folder and press **Reload** on the
+extension's card. Firefox works too: [how](docs/BROWSER_EXTENSION.md#install-it).
+
+It runs in a real browser in our tests, on stand-in pages with the same kinds of editor, not yet on the live sites. It misses names:
+on public news text, the rules alone find nothing in 52% of the Arabic and 32% of the French sentences with a person or place
+([BENCHMARK.md](BENCHMARK.md)). Salaries, illness and pictures go out as they are. So read each message before you send it. All 15
+sites, numbers, limits, security design and a comparison with similar extensions: [docs/BROWSER_EXTENSION.md](docs/BROWSER_EXTENSION.md).
 
 ## Use it inside Claude Code and OpenCode
 
