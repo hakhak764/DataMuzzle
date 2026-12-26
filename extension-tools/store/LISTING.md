@@ -6,7 +6,8 @@ Submitting needs the publisher's own developer account.
 
 **Signed by Mozilla without a listing** (what a phone needs): on addons.mozilla.org choose "On your own", upload
 `datamuzzle-firefox-<version>.zip`, tick Firefox and Firefox for Android, answer "yes" to the question about source code and upload
-`datamuzzle-source-<version>.zip`, and paste the note for reviewers below. Mozilla sends an email when the signed file is ready.
+`datamuzzle-source-<version>.zip`. If there is a box for reviewers, paste the note below. Mozilla sends an email when the signed
+file is ready.
 
 ## Name and summary
 
