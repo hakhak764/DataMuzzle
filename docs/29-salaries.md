@@ -12,8 +12,8 @@ text only has to be reworded, translated or explained.
 | browser extension | Settings, "Salary amount" |
 | gateway, MCP server, coding plugins | `HIDE_SALARIES=1` (`true`, `yes` and `on` work too) |
 
-`Salaire net de Mme [PER_1] : 1 450,750 DT` becomes `Salaire net de Mme [PER_1] : [AMOUNT_1] DT`. The currency stays, and the extension and the gateway put the real
-amounts back in the answer.
+`Salaire net de Mme [PER_1] : 1 450,750 DT` becomes `Salaire net de Mme [PER_1] : [AMOUNT_1] DT`. The currency stays, and the extension puts the real amounts back
+in the answer.
 
 ## How it decides
 
