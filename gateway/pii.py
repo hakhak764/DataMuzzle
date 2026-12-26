@@ -173,8 +173,11 @@ def add_cells(text: str, found: list[Entity], cells: list[tuple[str, int, int]])
 
 
 def _rest(text: str, etype: str, s: int, e: int) -> list[Entity]:
-    m = re.compile(r"[\W_]*([^\W_].*[^\W_]|[^\W_])", re.S).match(text, s, e) if s < e else None
-    return [Entity(etype, m.start(1), m.end(1), m.group(1))] if m else []
+    while s < e and not text[s].isalnum():
+        s += 1
+    while e > s and not text[e - 1].isalnum():
+        e -= 1
+    return [Entity(etype, s, e, text[s:e])] if s < e else []
 
 
 def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: list[str] | None = None, tables: bool = True,
