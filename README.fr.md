@@ -65,22 +65,26 @@ vraies valeurs, dans une fenêtre que le site ne peut pas lire. Ni compte, ni se
 Sur un ordinateur, avec Chrome, Edge ou Brave, version 125 ou plus récente. C'est une **version d'essai : données inventées seulement.**
 
 1. Téléchargez [datamuzzle-chrome.zip](https://github.com/hakhak764/DataMuzzle/releases/latest/download/datamuzzle-chrome.zip) et
-   décompressez-le (sous Windows : clic droit, **Extraire tout**). Laissez le dossier à sa place : le navigateur fait tourner
-   l'extension depuis ce dossier.
-2. Ouvrez `chrome://extensions` (dans Edge `edge://extensions`, dans Brave `brave://extensions`) et activez le **Mode développeur**.
-   Le navigateur le demande parce que l'extension n'est pas encore dans une boutique.
-3. Cliquez sur **Charger l'extension non empaquetée** et choisissez le dossier décompressé, celui qui contient `manifest.json`.
-4. Ouvrez l'une des IA, écrivez `Appelez M. Karim Haddad au +216 22 345 678` (une personne inventée) et envoyez. L'IA doit recevoir
-   `[NAME_…]` et `[PHONE_…]` à la place. Si elle reçoit le nom ou le numéro, arrêtez-vous là et
-   [dites-nous sur quel site](https://github.com/hakhak764/DataMuzzle/issues).
+   décompressez-le (Windows : clic droit, **Extraire tout** ; Mac : double-clic). Placez le dossier dans un endroit durable, comme
+   Documents, et n'y touchez plus : le navigateur fait tourner l'extension depuis ce dossier.
+2. Tapez `chrome://extensions` dans la barre d'adresse (dans Edge `edge://extensions`, dans Brave `brave://extensions`), appuyez sur
+   Entrée et activez le **Mode développeur**. Le navigateur le demande parce que l'extension n'est pas encore dans une boutique.
+   Laissez-le activé : sans lui, le navigateur désactive DataMuzzle et plus rien n'est masqué.
+3. Cliquez sur **Charger l'extension non empaquetée** (Edge dit « décompressée ») et choisissez le dossier décompressé,
+   `datamuzzle-chrome`. Une page d'accueil s'ouvre, avec une zone pour l'essayer sans aucun site d'IA.
+4. Ouvrez l'une des IA, ou rechargez sa page si elle était ouverte, écrivez `Appelez M. Karim Haddad au +216 22 345 678` (une personne
+   inventée) et envoyez. L'IA doit recevoir `[NAME_…]` et `[PHONE_…]` à la place. Si elle reçoit le nom ou le numéro, arrêtez-vous là
+   et [dites-nous sur quel site](https://github.com/hakhak764/DataMuzzle/issues).
 
 Elle ne se met pas à jour toute seule : pour une version plus récente, téléchargez de nouveau le ZIP, mettez ses fichiers dans le même
-dossier et rechargez l'extension depuis sa fiche. Firefox fonctionne aussi : [comment, en anglais](docs/BROWSER_EXTENSION.md#install-it).
+dossier, cliquez sur la flèche ronde de la fiche de l'extension, puis rechargez les pages d'IA ouvertes. Firefox est réservé aux
+développeurs pour l'instant : [comment, en anglais](docs/BROWSER_EXTENSION.md#install-it).
 
-Nos tests la font tourner dans un vrai navigateur, sur des pages d'essai munies des mêmes types d'éditeur, pas encore sur les vrais
-sites. Des noms lui échappent : sur des textes de presse publics, les règles seules ne trouvent rien dans 52 % des phrases arabes et
-32 % des phrases françaises qui contiennent une personne ou un lieu ([BENCHMARK.md](BENCHMARK.md)). Les salaires, les maladies et les
-images partent tels quels. Relisez donc chaque message avant de l'envoyer. Les 15 sites, les chiffres, les limites, la conception de
+**À quoi s'attendre.** Nos tests la font tourner dans Chromium, la base de Chrome, Edge et Brave, sur des pages d'essai munies des mêmes
+types d'éditeur, pas encore sur les vrais sites. Des noms lui échappent : sur des textes de presse publics, les règles seules ne trouvent
+rien dans 52 % des phrases arabes et 32 % des phrases françaises qui contiennent une personne ou un lieu
+([BENCHMARK.md](BENCHMARK.md)). Les salaires, les maladies et les images partent tels quels. Choisissez donc **Masquer, puis attendre ma
+vérification** dans ses réglages, et relisez chaque message avant qu'il parte. Les 15 sites, les chiffres, les limites, la conception de
 sécurité et une comparaison avec des extensions semblables (en anglais) : [docs/BROWSER_EXTENSION.md](docs/BROWSER_EXTENSION.md).
 
 ## Dans Claude Code et OpenCode

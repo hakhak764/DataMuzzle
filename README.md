@@ -63,21 +63,26 @@ values, in a window the site can't look into. No account, no server, no network 
 On a computer with Chrome, Edge or Brave, version 125 or later. This is a **test version: use made-up data only.**
 
 1. Download [datamuzzle-chrome.zip](https://github.com/hakhak764/DataMuzzle/releases/latest/download/datamuzzle-chrome.zip) and unzip
-   it (on Windows: right-click, **Extract All**). Leave the folder where it is: the browser runs the extension from there.
-2. Open `chrome://extensions` (in Edge `edge://extensions`, in Brave `brave://extensions`) and switch on **Developer mode**. The
-   browser asks for this because the extension is not in a store yet.
-3. Press **Load unpacked** and choose the unzipped folder, the one with `manifest.json` in it.
-4. Open one of the AI chats, type `Call Mr Karim Haddad on +974 5512 3456` (an invented person) and send it. The chat should get
-   `[NAME_…]` and `[PHONE_…]` instead. If it gets the name or the number, stop there and
+   it (Windows: right-click, **Extract All**; Mac: double-click). Put the folder somewhere you keep, such as Documents, and leave it
+   there: the browser runs the extension from it.
+2. Type `chrome://extensions` in the address bar (in Edge `edge://extensions`, in Brave `brave://extensions`), press Enter and switch on
+   **Developer mode**. The browser asks for this because the extension is not in a store yet. Leave it on: without it the browser
+   switches DataMuzzle off, and nothing is hidden any more.
+3. Press **Load unpacked** and choose the unzipped folder, `datamuzzle-chrome`. A welcome page opens, with a box to try it in without
+   any AI site.
+4. Open one of the AI chats, or reload it if it was open, type `Call Mr Karim Haddad on +974 5512 3456` (an invented person) and send
+   it. The chat should get `[NAME_…]` and `[PHONE_…]` instead. If it gets the name or the number, stop there and
    [tell us on which site](https://github.com/hakhak764/DataMuzzle/issues).
 
-It does not update itself: for a newer version, download the ZIP again, put its files in the same folder and press **Reload** on the
-extension's card. Firefox works too: [how](docs/BROWSER_EXTENSION.md#install-it).
+It does not update itself: for a newer version, download the ZIP again, put its files in the same folder, press the round arrow
+(**Reload**) on the extension's card, then reload the AI pages you have open. Firefox is for developers only for now:
+[how](docs/BROWSER_EXTENSION.md#install-it).
 
-It runs in a real browser in our tests, on stand-in pages with the same kinds of editor, not yet on the live sites. It misses names:
-on public news text, the rules alone find nothing in 52% of the Arabic and 32% of the French sentences with a person or place
-([BENCHMARK.md](BENCHMARK.md)). Salaries, illness and pictures go out as they are. So read each message before you send it. All 15
-sites, numbers, limits, security design and a comparison with similar extensions: [docs/BROWSER_EXTENSION.md](docs/BROWSER_EXTENSION.md).
+**What to expect.** Our tests run it in Chromium, the base of Chrome, Edge and Brave, on stand-in pages with the same kinds of editor,
+not yet on the live sites. It misses names: on public news text, the rules alone find nothing in 52% of the Arabic and 32% of the
+French sentences with a person or place ([BENCHMARK.md](BENCHMARK.md)). Salaries, illness and pictures go out as they are. So choose
+**Hide, then wait for me to check** in its settings, and read each message before it goes. All 15 sites, numbers, limits, security
+design and a comparison with similar extensions: [docs/BROWSER_EXTENSION.md](docs/BROWSER_EXTENSION.md).
 
 ## Use it inside Claude Code and OpenCode
 

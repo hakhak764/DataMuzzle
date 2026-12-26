@@ -3,9 +3,9 @@ name: extension-download
 # "packed-here" tests the ZIP that this commit would give, "behind-the-button" the one people get: it fails while the button leads nowhere.
 on:
   pull_request:
-    paths: [README.md, README.fr.md, docs/BROWSER_EXTENSION.md, extension-tools/build.py, .github/workflows/extension-download.yml]
+    paths: [README.md, README.fr.md, docs/BROWSER_EXTENSION.md, "docs/assets/download/**", extension-tools/build.py, .github/workflows/extension-download.yml]
   release:
-    types: [published, edited, deleted]
+    types: [published, unpublished, edited, deleted]
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,22 +31,26 @@ jobs:
       - name: Download the ZIP through the button, then go to the source of its tag
         if: matrix.zip == 'behind-the-button'
         run: |
+          url="https://github.com/$GITHUB_REPOSITORY/releases/latest/download/datamuzzle-chrome.zip"
           for page in README.md README.fr.md docs/BROWSER_EXTENSION.md; do
-            grep -oE 'https://github\.com/[A-Za-z0-9/._-]+\.zip' "$page" | sort -u | tee -a links.txt | grep -q . || { echo "::error::$page has no download link"; exit 1; }
+            grep -qF "]($url)" "$page" || { echo "::error::$page: the install steps do not link to $url"; exit 1; }
           done
-          url=$(sort -u links.txt)
-          [ "$(sort -u links.txt | wc -l)" = 1 ] || { echo "::error::the pages give different addresses: $url"; exit 1; }
+          for button in README.md:en README.fr.md:fr; do
+            page=${button%:*} picture=docs/assets/download/button-${button#*:}.svg
+            [ -s "$picture" ] && grep -qF "<a href=\"$url\"><img src=\"$picture\"" "$page" || { echo "::error::$page: the button is missing or leads elsewhere"; exit 1; }
+          done
           curl --fail --location --silent --show-error --retry 3 --output "$RUNNER_TEMP/datamuzzle-chrome.zip" "$url" || { echo "::error::the button leads nowhere: $url"; exit 1; }
-          tag=$(curl --silent --show-error --output /dev/null --write-out '%{redirect_url}' "$url" | cut -d/ -f8)
+          tag=$(curl --silent --show-error --retry 3 --output /dev/null --write-out '%{redirect_url}' "$url" | cut -d/ -f8)
           [[ "$tag" =~ ^extension-v[0-9]+(\.[0-9]+)+$ ]] || { echo "::error::the latest release is not one of the extension: $tag"; exit 1; }
           echo "The button gives the ZIP of $tag"
           git fetch --quiet --depth 1 origin "refs/tags/$tag" && git checkout --quiet --detach FETCH_HEAD
+          [ "extension-v$(jq -r .version extension/manifest.json)" = "$tag" ] || { echo "::error::$tag holds another version: $(jq -r .version extension/manifest.json)"; exit 1; }
       - name: The ZIP holds the same files as extension/, and nothing else
         run: |
           sha256sum "$RUNNER_TEMP/datamuzzle-chrome.zip"
           unzip -q "$RUNNER_TEMP/datamuzzle-chrome.zip" -d "$RUNNER_TEMP/unzipped"
           diff -r --exclude manifest.json extension "$RUNNER_TEMP/unzipped"
-          python3 -c 'import json, sys; a, b = (json.load(open(f + "/manifest.json", encoding="utf-8")) for f in sys.argv[1:]); sys.exit(a != b)' extension "$RUNNER_TEMP/unzipped"
+          python3 -c 'import json, sys; a, b = (json.load(open(f + "/manifest.json", encoding="utf-8")) for f in sys.argv[1:]); sys.exit(a != b and "::error::another manifest: is this the Firefox ZIP?")' extension "$RUNNER_TEMP/unzipped"
           rm -r extension && mv "$RUNNER_TEMP/unzipped" extension   # from here on, the tests run what was in the ZIP
       - run: npm ci --ignore-scripts
         working-directory: extension-tools
