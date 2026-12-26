@@ -15,6 +15,7 @@ from .normalize import normalize, to_original
 from .rules.country_patterns import PATTERNS, _cnpj_ok, _cpf_ok, _fold_lookalikes, _luhn_ok  # noqa: F401  (MIT rule pack)
 from .rules.intl_ids import find_intl_ids  # MIT rule pack
 from .rules.labelled_numbers import LABELLED_TYPES, amount_or_date  # MIT rule pack
+from .rules.salaries import find_salaries  # MIT rule pack
 from .rules.tables import message_spans  # MIT rule pack
 from .llm_ner import llm_entities
 from .secrets import find_secrets, find_terms
@@ -148,6 +149,21 @@ def _keep_older(numtext: str, spans: list[tuple[str, int, int]], older: list[tup
     return [x for n, x in enumerate(spans) if not gone[n]]
 
 
+def hide_salaries() -> bool:
+    return os.environ.get("HIDE_SALARIES", "").strip().lower() not in {"", "0", "false", "no", "off", "non"}   # "oui" is a yes too
+
+
+def salaries(text: str) -> list[Entity]:
+    """The amounts of a payslip, a contract or a list of salaries. detect() leaves them alone unless HIDE_SALARIES=1: an AI can't add up what
+    it doesn't see."""
+    norm, idx = normalize(text)
+    out = []
+    for s, e in find_salaries(_fold_digits(norm)):
+        start, end = to_original(idx, s, e)
+        out.append(Entity("AMOUNT", start, end, text[start:end]))
+    return out
+
+
 def add_cells(text: str, found: list[Entity], cells: list[tuple[str, int, int]]) -> list[Entity]:
     """Join what the rules found with the cells of sensitive columns. A cell is one value, whatever was recognised inside it. What was recognised
     around it stays hidden too: "98 452 117<tab>3" is a phone and the next cell, and the tab between them stays."""
@@ -172,6 +188,21 @@ def add_cells(text: str, found: list[Entity], cells: list[tuple[str, int, int]])
     return sorted(out, key=lambda x: x.start)
 
 
+def add_amounts(text: str, found: list[Entity], amounts: list[Entity]) -> list[Entity]:
+    """Amounts come last and take only what nothing else hid, the cells of a table included, so that the switch uncovers nothing."""
+    out, covered = list(found), [False] * len(text)
+    for x in found:
+        for i in range(x.start, x.end):
+            covered[i] = True
+    for x in amounts:
+        for m in re.finditer(r"\d[^\ue000]*", "".join("\ue000" if covered[i] else text[i] for i in range(x.start, x.end))):
+            a, b = x.start + m.start(), x.start + m.end()
+            out.append(Entity("AMOUNT", a, b, text[a:b]))
+            for i in range(a, b):
+                covered[i] = True
+    return sorted(out, key=lambda x: x.start)
+
+
 def _rest(text: str, etype: str, s: int, e: int) -> list[Entity]:
     while s < e and not text[s].isalnum():
         s += 1
@@ -181,7 +212,7 @@ def _rest(text: str, etype: str, s: int, e: int) -> list[Entity]:
 
 
 def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: list[str] | None = None, tables: bool = True,
-           _depth: int = 0) -> list[Entity]:
+           _depth: int = 0, amounts: bool = True) -> list[Entity]:
     """tables: also read the cells under a title such as "password" (rules/tables.py). Off for a caller that reads its tables itself."""
     norm, idx = normalize(text)
     norm = _fold_digits(norm)
@@ -213,7 +244,7 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
         for s_, e_, dec in _decoded_candidates(norm):
             if any(taken[s_:e_]):
                 continue
-            if any(x.type != "UNVERIFIED" for x in detect(dec, terms=terms, tables=tables, _depth=1)):
+            if any(x.type != "UNVERIFIED" for x in detect(dec, terms=terms, tables=tables, _depth=1, amounts=False)):
                 for i in range(s_, e_):
                     taken[i] = True
                 found.append(ent("ENCODED", s_, e_))
@@ -260,6 +291,8 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
             found = add_cells(text, found, message_spans(text, "full", [(x.type, x.start, x.end) for x in found]))
         except ValueError:
             found.append(Entity("UNVERIFIED", 0, 0, ""))   # fail closed: a table too large to check
+    if amounts and hide_salaries():
+        found = add_amounts(text, found, [ent("AMOUNT", s, e) for s, e in find_salaries(norm)])
     return sorted(found, key=lambda x: x.start)
 
 
@@ -271,12 +304,13 @@ def redact(text: str, use_llm: bool = False, entities: list[Entity] | None = Non
     mapping: dict[str, str] = {}
     out, last = [], 0
     for ent in (entities if entities is not None else detect(text, use_llm)):
-        if ent.type == "UNVERIFIED" or ent.start < last:
+        start = max(ent.start, last)   # "1450½@mail.tn": the amount and the address share a character
+        if ent.type == "UNVERIFIED" or start >= ent.end:
             continue
         counters[ent.type] = counters.get(ent.type, 0) + 1
         tag = f"[{ent.type}_{counters[ent.type]}]"
-        mapping[tag] = ent.value
-        out.append(text[last:ent.start])
+        mapping[tag] = text[start:ent.end]
+        out.append(text[last:start])
         out.append(tag)
         last = ent.end
     out.append(text[last:])
