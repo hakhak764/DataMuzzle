@@ -56,6 +56,9 @@ _PART = re.compile(
     r"housing|pay|paid|payable|earnings|withholding|pr[ée]avis|cong[ée]s|absences?|cnss|cnas|cnr|iep|csg|crds|mutuelle|imp[ôo]ts?|tax|trimestre|avantage|plafonn?[ée]?|opposition|assiette|fixe|variable|per[çc]u|r[ée]gul(?:arisations?)?|urssaf|(?:1er|[23] ?[èe](?:me)?) mois|mois [1-3])|T[1-4]|SS|IR|IS|HS|SB|HRA|PF|NI|PAYE)"
     rf"{_STOP}|{_AR}(?:صافي|خام|[أا]ساسي|منحة|منح|بدل|بدلات|خصم|خصومات|اقتطاع|تسبقة|سلفة|مكاف[أا]ة|حوافز|سكن|نقل|ضمان|تأمينات|ضريبة|غياب|ثلاثي|دفعة){_END}")
 _NAME = re.compile(rf"{_START}(?i:nom|pr[ée]nom|name|salari[ée]e?s?|employ[ée]e?s?|employees?|ouvriers?|matricule|mat|staff|collaborat(?:eur|rice)s?|agents?|b[ée]n[ée]ficiaires?|workers?|emp){_STOP}|{_AR}(?:[اإ]سم|موظف|[أا]جير|عامل){_END}")
+# The names are gone, and one person a row is left: "CIN;Salaire net".
+_PRIVATE = re.compile(rf"{_START}(?i:cin|cnie|cnss|cnas|nni|national id|iqama|passe?port|rib|iban|t[ée]l|t[ée]l[ée]phone|phone|gsm|mobile|whatsapp|e-?mail){_STOP}|{_AR}(?:هوية|بطاقة|هاتف|جوال|جواز|[إا]قامة|[آا]يبان){_END}")
+_SURE = re.compile(rf"{_START}(?i:salaires?|sal[ae]ry|salaries|wages?|pay|net [àa] payer|net pay[ée]|(?:net|gross|basic|monthly) pay){_STOP}|{_AR}(?:راتب|رواتب|مرتب|[أا]جر|[أا]جور|معاش|شهرية){_END}")
 _STAFF = re.compile(rf"{_START}(?i:salari[ée]e?s?|employ[ée]e?s?|employees?|ouvriers?|staff){_STOP}|{_AR}(?:موظف|موظفين|[أا]جير|عامل){_END}")
 _MONEY = re.compile(rf"{_START}(?i:montants?|amounts?|virement|vir[ée]|total due|rate(?=/| per)|pr[êe]ts?|mensualit[ée]s?|reste d[ûu]|loans?|[àa] payer|{_MONTH}){_STOP}|{_AR}مبلغ{_END}")
 # The columns of a declaration of three months, or of a year.
@@ -129,11 +132,6 @@ def _other(label: str) -> bool:
     return re.match(r"(?i)t[ée]l|phone|gsm|mobile|bureau|service|poste", m.group()) is None or not _of_pay(label[m.end():])   # "Mobile allowance"
 
 
-def _hourly(names: list[str], n: int) -> bool:
-    """"Heures", then "Taux": what an hour is paid. "Base", then "Taux" is a rate of tax."""
-    return n > 0 and re.fullmatch(r"(?i)\W*(?:taux|rate)\W*", names[n]) is not None and any(re.search(r"(?i)heures?|hres|hours?|jours?|days?", w) is not None for w in names[:n])
-
-
 def _amount(cell: str, start: int, least: int, years: bool) -> list[tuple[int, int]]:
     """The number of a cell that holds nothing else, when it can be an amount."""
     whole = _NUMBER.fullmatch(cell)
@@ -162,8 +160,13 @@ def _titles(line: str) -> tuple[str, list[tuple[int, bool]], int, int]:
             months = len([w for w in names if _PERIOD.search(w) is not None]) > 1 and (staff or any(_CREW.search(w) is not None for w in names))
             pays = [_of_pay(w) or (staff and _MONEY.search(w) is not None) or (months and _PERIOD.search(w) is not None) or (named and re.search(r"(?i)^\W*montants? (?:vir|vers)[ée]", w) is not None) for w in names]
             pay = len([w for w in pays if w])
-            if pay > 1 or (pay == 1 and named):
-                return mark, [(n, pays[n]) for n, w in enumerate(names) if w.strip() != "" and (not _other(w) or _hourly(names, n))], len(cells), len(cells) + (-1 if line[-1:] == mark else 1)
+            if pay > 1 or (pay == 1 and (named or (any(_SURE.search(w) is not None for w in names) and any(_PRIVATE.search(w) is not None and _SURE.search(w) is None for w in names)))):
+                hours = [n for n, w in enumerate(names) if re.search(r"(?i)heures?|hres|hours?|jours?|days?", w) is not None][:1]
+                columns = []
+                for n, w in enumerate(names):   # "Heures", then "Taux": what an hour is paid. "Base", then "Taux" is a rate of tax.
+                    if w.strip() != "" and (not _other(w) or (len(hours) > 0 and hours[0] < n and re.fullmatch(r"(?i)\W*(?:taux|rate)\W*", w) is not None)):
+                        columns.append((n, pays[n]))
+                return mark, columns, len(cells), len(cells) + (-1 if line[-1:] == mark else 1)
             return "", [], 0, 0
     return "", [], 0, 0
 

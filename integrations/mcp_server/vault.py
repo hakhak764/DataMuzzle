@@ -118,8 +118,9 @@ class Vault:
         a file, the model could use the tool to test guesses about what that file hides.
         """
         given = self._placeholder[origin]
-        if value not in given:
-            if len(given) >= MAX_VALUES[origin]:
+        # First hidden as pay, then found under "CIN": known() names it a CIN from now on, and the first placeholder keeps working.
+        if value not in given or (kind != "AMOUNT" and given[value].startswith(f"[DM_{self.tag}_AMOUNT_")):
+            if value not in given and len(given) >= MAX_VALUES[origin]:
                 raise VaultFull
             kind = re.sub(r"[^A-Z]", "", kind.upper()) or "VALUE"
             self._count[kind] += 1

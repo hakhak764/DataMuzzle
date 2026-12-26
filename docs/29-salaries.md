@@ -21,12 +21,13 @@ plugins keep the real amounts in the session's file with the other values ([docs
 - A line or sentence that speaks of pay ("salaire", "touche", "راتب", "net pay") is *hot*, and so are the rows near it: the rest of a payslip, the names under
   "Salaires de novembre :". In a hot row every number that can be an amount is hidden; in a hot sentence, what is written as an amount or
   stands beside a word of pay.
-- In a table the titles decide: "Nom; Matricule; Net" hides the third column and leaves the second to the other rules.
+- In a table the titles decide: "Nom; Matricule; Net" hides the third column and leaves the second to the other rules. "CIN; Salaire net" is enough, when the
+  names were taken out.
 - An invoice, a quote or a new heading ("Stock :") ends it. A sentence that only tells the minimum wage, a tax scale or the average of a country stays
   readable, because that is nobody's secret: it has to consist of plain words only, with one figure for each time it names the law. With any other word
   ("plus que le SMIC : 1 910 €"), a second figure, or on a payslip, all its figures are hidden.
-- It runs last and takes only what nothing else hid, so turning it on uncovers nothing in the same text. In a later text of an MCP session,
-  a random jumble of numbers can lose a value that would be recognised again without the option; in ordinary lists we found none.
+- It runs last and takes only what nothing else hid, so turning it on uncovers nothing, in the same text or in a later one of the session: we found no
+  such case in 1,200 random sessions, nor in 300 of payroll lists.
 
 ## Before and after
 
@@ -66,6 +67,9 @@ Every round still found something, the last ones too: when the fifteenth varied 
 60 documents. The fixes after it were tested by us, not by another round.
 
 Tables, payslips, contracts and declarations are nearly complete (517 of 545 in the tables of round 7); chat and loose sentences are where it misses (107 of 155 in round 6).
+
+A sixteenth review looked at pasted tables and pay together, after the two were joined: 132 of 133 amounts hidden in 63 new texts, and the numbers of the
+people beside them (229 of 229) as without the option. It found that a session could forget a CIN first taken for pay; that is fixed, again tested by us only.
 All of it is invented text, so expect less on real files.
 
 **False alarms.** On harmless payroll lines, 34 of 136 have something hidden with the option, 12 without. Of the 100 harmless lines of
@@ -81,7 +85,8 @@ French, English, Arabic and Turkish it hides 24 amounts, about a third of them r
   have many ways to say what they earn, and each review found a few more.
 - One-digit amounts, percentages of pay, and "0".
 - An amount below 100 with no currency in a sentence.
-- A round amount ("1 200,000") repeated in a later message that doesn't speak of pay. One with odd decimals ("1 450,750") is recognised again by the extension.
+- A round amount ("1 200,000") repeated in a later message that doesn't speak of pay. One with odd decimals ("1 450,750") is recognised again
+  by the extension, the coding plugins and the MCP server.
 - A digit typed onto a placeholder.
 - In the gateway, the MCP server and the coding plugins, an amount written with a code inside: `2&nbsp;480,00` keeps its first digit, `2\u00a0150,00` in a JSON
   file stays visible in the plugins. The extension reads both.

@@ -1083,6 +1083,34 @@ def test_a_number_beside_a_wage_keeps_its_kind(monkeypatch):
     assert kinds[0] <= kinds[1]
 
 
+def test_an_amount_over_two_cells_leaves_them_apart(monkeypatch):
+    """"22 609 121,1234567" can be read as one amount. It is a phone and a passport, and both are known in the next text."""
+    monkeypatch.setenv("HIDE_SALARIES", "1")
+    text = 'Tél,Passeport,Salaire net\n22 609 121,1234567,"1 450,500"\n'
+    for profile in ("full", "dev"):
+        spans = worker.check(text, profile, [], [])
+        assert [(kind, text[s:e]) for kind, s, e in spans] == [("PHONE", "22 609 121"), ("PASSPORT", "1234567"), ("AMOUNT", "1 450,500")]
+
+
+def test_a_number_first_hidden_as_pay_is_known_by_its_title(monkeypatch):
+    monkeypatch.setenv("HIDE_SALARIES", "1")
+    vault = Vault()
+    for text in ("Paie novembre\nKarim Haddad;104512;1450,500\n", "Matricule : 104512"):
+        masked = vault.mask(text, worker.check(text, "full", [], vault.known("text")), "text")
+        assert vault.restore(masked).text == text
+    text = "dossier 104512 à classer"
+    assert "104512" not in vault.mask(text, worker.check(text, "full", [], vault.known("text")), "text")
+
+
+def test_an_amount_cut_by_another_value_leaves_escapes_whole(monkeypatch):
+    monkeypatch.setenv("HIDE_SALARIES", "1")
+    text = json.dumps({"salaire net": "2\u00a0150,00", "cin": "07412580"})
+    for hidden in ([], [("ID", text.index("2\\u"), text.index("2\\u") + 1)]):
+        vault = Vault()
+        out = vault.mask(text, worker.spread(text, worker.find(text, "full", []) + hidden, []), "file")
+        assert "150" not in out and json.loads(out)
+
+
 def test_the_title_of_a_long_table_reaches_its_last_row(monkeypatch):
     monkeypatch.setenv("HIDE_SALARIES", "1")
     rows = [f"{1001 + i};Nom{i} Prenom;{1450 + i % 7}.5;{1287 + i % 7}" for i in range(1600)]

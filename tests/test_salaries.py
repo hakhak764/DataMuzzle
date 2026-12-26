@@ -408,6 +408,28 @@ def test_a_pasted_payroll_table_is_hidden_cell_by_cell(monkeypatch):
             ("STAFFID", "102"), ("PER", "Karim Haddad"), ("NATID", "07451236"), ("SECRET", "palmier")]
 
 
+@pytest.mark.parametrize("text,amounts", [
+    ("CIN;Salaire net\n07412580;1630\n09517532;1890", ["1630", "1890"]),
+    ("Tél\tNet à payer\n22 609 121\t1630", ["1630"]),
+    ("IBAN,Salary\nSA0380000000608010167519,8500", ["8500"]),
+    ("رقم الهوية;الراتب\n1012345674;8500", ["8500"]),
+    ("Tél;Total TTC\n98452117;1850", []),
+    ("CIN;Montant\n07412580;1630", []),
+    ("Phone|Transport\n98452117|1500", []),
+    ("Année;Salaire minimum\n2024;490", []),
+    ("Année;Salaire plafonné CNSS\n2024;1630", []),
+])
+def test_a_table_of_pay_without_the_names(text, amounts):
+    """What an office sends after it took the names out: a number of the person and the pay."""
+    assert [e.value for e in salaries(text)] == amounts
+
+
+def test_two_values_that_share_a_character_both_go(monkeypatch):
+    monkeypatch.delenv("HIDE_SALARIES", raising=False)
+    masked, _ = redact("dossier 0860464½1625589579067")
+    assert not any(c.isdigit() for c in masked.replace("_1]", "]").replace("_2]", "]")), masked
+
+
 def test_an_address_that_begins_in_the_amount_goes_too(monkeypatch):
     """"½" is one character of the text and three of what the rules read: the amount takes it, and the rest of the address still goes."""
     monkeypatch.setenv("HIDE_SALARIES", "1")
@@ -422,7 +444,7 @@ def test_an_address_that_begins_in_the_amount_goes_too(monkeypatch):
 def test_long_texts_take_no_time():
     for text in ("salaire 1 200,000 " * 6000, "net " * 25000, "paie\n" + "1 " * 50000, "salaire;" * 12000, 'net,"' * 20000, "Net\t" * 20000 + "\n" + "1200\t" * 20000,
                  "Salaire\t" + "_" * 100000, "salaire 1" + " 123" * 25000, "salaire compte" + " " * 50000 + " 1200 a" * 7000, '{"salary":1200,' * 7000,
-                 "salaire\t1" + " " * 100000 + "x", "paie " + "1" * 100000, "salaire smic " * 7000 + " 1 200,000" * 3000, "SMIC " + "1 200 € brut par mois et " * 4000 + "\u25a1", "barème irpp " + "en la € " * 12000 + "\u25a1", 'salaire,"b",' * 9000, "salaire \r" * 12000, "Brut;1200\nNet;1000\n" * 5000, "Paie;" + "oct-26;" * 14000, '"brut":1,' * 11000, "salaire " + "12: " * 25000, '{"salary":1450,"v":[' + "0.123," * 16000):
+                 "salaire\t1" + " " * 100000 + "x", "paie " + "1" * 100000, "salaire smic " * 7000 + " 1 200,000" * 3000, "SMIC " + "1 200 € brut par mois et " * 4000 + "\u25a1", "barème irpp " + "en la € " * 12000 + "\u25a1", 'salaire,"b",' * 9000, "salaire \r" * 12000, "Brut;1200\nNet;1000\n" * 5000, "Paie;" + "oct-26;" * 14000, '"brut":1,' * 11000, "salaire " + "12: " * 25000, "Nom\tSalaire net\t" + "Taux\t" * 18000, '{"salary":1450,"v":[' + "0.123," * 16000):
         start = time.perf_counter()
         salaries(text)
         assert time.perf_counter() - start < 6, text[:20]

@@ -188,6 +188,21 @@ def add_cells(text: str, found: list[Entity], cells: list[tuple[str, int, int]])
     return sorted(out, key=lambda x: x.start)
 
 
+def add_amounts(text: str, found: list[Entity], amounts: list[Entity]) -> list[Entity]:
+    """Amounts come last and take only what nothing else hid, the cells of a table included, so that the switch uncovers nothing."""
+    out, covered = list(found), [False] * len(text)
+    for x in found:
+        for i in range(x.start, x.end):
+            covered[i] = True
+    for x in amounts:
+        for m in re.finditer(r"\d[^\ue000]*", "".join("\ue000" if covered[i] else text[i] for i in range(x.start, x.end))):
+            a, b = x.start + m.start(), x.start + m.end()
+            out.append(Entity("AMOUNT", a, b, text[a:b]))
+            for i in range(a, b):
+                covered[i] = True
+    return sorted(out, key=lambda x: x.start)
+
+
 def _rest(text: str, etype: str, s: int, e: int) -> list[Entity]:
     while s < e and not text[s].isalnum():
         s += 1
@@ -276,16 +291,8 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
             found = add_cells(text, found, message_spans(text, "full", [(x.type, x.start, x.end) for x in found]))
         except ValueError:
             found.append(Entity("UNVERIFIED", 0, 0, ""))   # fail closed: a table too large to check
-    if amounts and hide_salaries():   # last: only what nothing else took, the cells of a table included, so that the switch uncovers nothing
-        covered = [False] * len(text)
-        for x in found:
-            for i in range(x.start, x.end):
-                covered[i] = True
-        for s, e in find_salaries(norm):
-            whole = ent("AMOUNT", s, e)
-            for m in re.finditer(r"\d[^\ue000]*", "".join("\ue000" if covered[i] else text[i] for i in range(whole.start, whole.end))):
-                a, b = whole.start + m.start(), whole.start + m.end()
-                found.append(Entity("AMOUNT", a, b, text[a:b]))
+    if amounts and hide_salaries():
+        found = add_amounts(text, found, [ent("AMOUNT", s, e) for s, e in find_salaries(norm)])
     return sorted(found, key=lambda x: x.start)
 
 

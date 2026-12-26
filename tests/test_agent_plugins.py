@@ -109,6 +109,34 @@ def test_a_known_number_beside_a_wage_goes_whole(monkeypatch, state):
     assert "0123456789012" not in out and "535,000" not in out, out
 
 
+def test_a_number_first_hidden_as_pay_is_known_by_its_title(monkeypatch, state):
+    """A list without titles, the same list with them, then the number alone: the switch must not make the session forget it."""
+    for value in ("0", "1"):
+        monkeypatch.setenv("HIDE_SALARIES", value)
+        for text in ("Paie novembre\nKarim Haddad;12345678;1450,500\n", "Nom;CIN\nKarim Haddad;12345678\n"):
+            with core.open_vault("s3" + value) as v:
+                masked, _ = v.mask(text, "dev")
+                assert v.restore(masked)[0] == text
+        with core.open_vault("s3" + value) as v:
+            assert v.mask("grep: 12345678 trouvé", "dev")[0] == "grep: [DM_NATID_1] trouvé"
+
+
+def test_an_odd_amount_is_known_again(monkeypatch, state):
+    monkeypatch.setenv("HIDE_SALARIES", "1")
+    with core.open_vault("s4") as v:
+        v.mask("Nom;Salaire net\nRim Sassi;1 450,750\nAli Gharbi;1 200,000\n", "dev")
+        assert v.mask("voir 1 450,750 et 1 200,000", "dev")[0] == "voir [DM_AMOUNT_1] et 1 200,000"   # a round one can be a price
+
+
+def test_amounts_never_overlap(monkeypatch):
+    """"½" is one character of the text and three of what the rules read, and two amounts can want it."""
+    monkeypatch.setenv("HIDE_SALARIES", "1")
+    text = "Salaire net : 1450½25 DT"
+    found = core.find(text, "dev")
+    assert all(a.end <= b.start for a, b in zip(found, found[1:]))
+    assert {i for e in found for i in range(e.start, e.end)} == set(range(14, 21))
+
+
 def test_full_profile_also_masks_places():
     t = "Livraison au 12 rue de Marseille, Tunis"
     assert not any(e.type == "LOC" for e in core.find(t, "dev"))

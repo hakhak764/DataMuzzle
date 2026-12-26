@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from gateway.pii import Entity, add_cells, detect, hide_salaries, salaries  # noqa: E402  (AGPL core, run locally)
+from gateway.pii import Entity, add_amounts, add_cells, detect, hide_salaries, salaries  # noqa: E402  (AGPL core, run locally)
 from gateway.rules.country_patterns import _fold_lookalikes  # noqa: E402  (MIT rule pack)
 from gateway.rules.tables import message_spans  # noqa: E402  (MIT rule pack)
 
@@ -128,18 +128,8 @@ def find(text: str, prof: str | None = None) -> list[Entity]:
     cells = message_spans(text, prof, [(e.type, e.start, e.end) for e in found])   # the title of a column is label enough, in any profile
     cells = around_placeholders(text, cells, PLACEHOLDER)   # the masked copy of a table, sent again
     found = add_cells(text, [e for e in found if keep(text, e, prof)], cells)
-    if not hide_salaries():
-        return found
     # After keep(): detect() takes "1450.500<tab>140.408" for a phone or a card, keep() lets that go, and it can still be what somebody earns.
-    taken = bytearray(len(text))
-    for e in found:
-        taken[e.start:e.end] = b"\1" * (e.end - e.start)
-    for a in salaries(text):
-        for m in re.finditer(rb"\0+", taken[a.start:a.end]):
-            s, t = a.start + m.start(), a.start + m.end()
-            if any(c.isdigit() for c in text[s:t]):
-                found.append(Entity("AMOUNT", s, t, text[s:t]))
-    return sorted(found, key=lambda e: e.start)
+    return add_amounts(text, found, salaries(text)) if hide_salaries() else found
 
 
 def around_placeholders(text: str, spans: list[tuple[str, int, int]], placeholder: re.Pattern) -> list[tuple[str, int, int]]:
@@ -235,7 +225,7 @@ class _Lock:
 
 def _ordinary(kind: str, value: str) -> bool:
     """A number that many other things have too, a size, a port, a day: hidden under its title, and not looked for in the rest of the session."""
-    return kind == "DOB" or (kind not in ("SECRET", "PER") and _BARE.fullmatch(value) is not None and sum(c.isdigit() for c in value) < 8)
+    return kind == "DOB" or (kind not in ("SECRET", "PER", "AMOUNT") and _BARE.fullmatch(value) is not None and sum(c.isdigit() for c in value) < 8)
 
 
 class Vault:
@@ -279,7 +269,7 @@ class Vault:
 
     def tag_for(self, etype: str, value: str) -> str:
         tag = self.by_value.get(value)
-        if tag:
+        if tag and (etype == "AMOUNT" or not tag.startswith(f"[{PREFIX}AMOUNT_")):   # first hidden as pay, then found under "CIN": looked for from now on
             return tag
         n = self.counters.get(etype, 0) + 1
         self.counters[etype] = n
