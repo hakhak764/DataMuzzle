@@ -1050,6 +1050,13 @@ def test_salaries_are_hidden_when_asked(monkeypatch):
         assert not [v for v in ("1450", "140.408", "1190") if v in out], out
 
 
+def test_the_title_of_a_long_table_reaches_its_last_row(monkeypatch):
+    monkeypatch.setenv("HIDE_SALARIES", "1")
+    rows = [f"{1001 + i};Nom{i} Prenom;{1450 + i % 7}.5;{1287 + i % 7}" for i in range(1600)]
+    spans = anyio.run(detector.find, ["Matricule;Nom;Salaire brut;Net\n" + "\n".join(rows)], "dev")[0].spans
+    assert sum(kind == "AMOUNT" for kind, _, _ in spans) == 3200
+
+
 def test_the_detector_process_gets_no_keys_from_the_environment(monkeypatch, tmp_path):
     monkeypatch.setenv("OPENAI_API_KEY", KEY)
     spy = tmp_path / "spy.py"

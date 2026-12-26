@@ -332,6 +332,29 @@ function flatten(doc) {
   return { text, at };
 }
 
+/** What people earn, read cell by cell: a tab for each column, also for the empty ones, so that the titles stay above their numbers. */
+function earned(doc, at) {
+  let text = "";
+  const from = [], cell = [];   // where each cell starts in this text, and which one it is
+  for (const rows of doc.groups) {
+    for (const row of rows) {
+      const full = row.filter((i) => i >= 0), alone = full.length === 1 && /\p{L}/u.test(doc.cells[full[0]]);   // a sentence is no row
+      (alone ? full : row).forEach((i, c) => {
+        if (c) text += "\t";
+        if (i >= 0) { from.push(text.length); cell.push(i); text += doc.cells[i].replace(/[\t\r\n]/g, " "); }
+      });
+      text += "\n";
+    }
+    text += "\n";
+  }
+  let n = 0;
+  return DM.reading.earned(text).sort((a, b) => a.start - b.start).map((e) => {
+    while (from[n + 1] <= e.start) n++;
+    const start = at[cell[n]] + e.start - from[n];
+    return { ...e, start, end: start + e.end - e.start };
+  });
+}
+
 /** A PDF knows lines, not paragraphs. The runs of lines that were one text before it was cut to the width of the page, 60 at most. */
 function* paragraphs(doc) {
   for (const rows of doc.groups) if (rows.length > 1 && rows.every((r) => r.length === 1)) {
@@ -515,7 +538,7 @@ function* again(doc, at, found) {
 
 const LIMIT = 30_000;
 const DECIMAL = /^\s*-?(?:\p{Nd}{1,3}(?:[ \u00a0\u202f,]?\p{Nd}{3})*[.,]\p{Nd}{1,3}|\p{Nd}{3,}[.,]\p{Nd}+)\s*$/u;
-const NO_NAME = /^\s*(?:cordialement|bien à vous|iban|rib|bic|banques?|l['’]int[ée]ress[ée]e?|du mois|signature)\s*[,.:]?\s*$/iu;
+const NO_NAME = /^\s*(?:cordialement|bien à vous|iban|rib|bic|banques?|l['’]int[ée]ress[ée]e?|du mois|signature|basic(?: salary| pay)?|appointements|gains|allowances?)\s*[,.:]?\s*$/iu;
 /** What the detector takes for something else because it doesn't know that it reads a cell. */
 function mistaken(e, cell, number, amount) {
   if (e.type === "PER" && NO_NAME.test(e.value)) return true;
@@ -538,7 +561,7 @@ async function scan(doc, vault, allowed, settings, pause, meter = null) {
   const breathe = async () => { await pause(); tick(); };
   const broken = [];
   if (doc.kind === "pdf") for (const lines of paragraphs(doc)) { broken.push(...overLines(doc, at, lines, settings, tick)); await breathe(); }
-  const tables = (_, seen) => { const list = [...broken, ...inGroups(doc, at, seen, tick)]; for (const e of again(doc, at, [...seen, ...list])) list.push(e); return list; };
+  const tables = (_, seen) => { const list = [...broken, ...inGroups(doc, at, seen, tick)]; for (const e of again(doc, at, [...seen, ...list])) list.push(e); if (settings.categories?.salary ?? DM.plan.DEFAULTS.salary) list.push(...earned(doc, at)); return list; };
   const found = await DM.plan.scanLong(text, vault, allowed, settings, breathe, undefined, undefined, meter, tables);
   const order = inOrder(at), numbers = new Set(doc.numbers), amounts = new Set(doc.amounts);
   let n = 0, c = 0;

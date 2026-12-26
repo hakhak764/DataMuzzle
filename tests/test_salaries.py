@@ -121,6 +121,24 @@ def left(text):
     ("بتاخد 3500 في الشهر", "بتاخد █ في الشهر"),
     ("Pay in this employment: 31,240.00", "Pay in this employment: █"),
     ("On augmente tout le monde : Lucie 1 940 → 1 998,20", "On augmente tout le monde : Lucie █ → █"),
+    # the sixth one
+    ("Nom\tSalaire du mois\nNadia Khelifi\t1450", "Nom\tSalaire du mois\nNadia Khelifi\t█"),
+    ("Nom | Brut du mois | Net du mois\nNadia Khelifi | 1 450,500 | 1 287,345", "Nom | Brut du mois | Net du mois\nNadia Khelifi | █ | █"),
+    ("Employee\tSalary per month\tSalary per year\nJoby\t3000\t36000", "Employee\tSalary per month\tSalary per year\nJoby\t█\t█"),
+    ("N° assuré\tNom\t1er mois\t2ème mois\t3ème mois\n1\tRim\t1230\t1230\t1310", "N° assuré\tNom\t1er mois\t2ème mois\t3ème mois\n1\tRim\t█\t█\t█"),
+    ("Nom\tJours payés\tNet\nRim\t26\t1287", "Nom\tJours payés\tNet\nRim\t26\t█"),
+    ("Paie\nNet du mois\t1287\nPrime de service\t150\nPrime de poste : 150", "Paie\nNet du mois\t█\nPrime de service\t█\nPrime de poste : █"),
+    ("Name : Basic ; Allowances ; Net ;\nJoseph ; 2500 ; 800 ; 3300 ;", "Name : Basic ; Allowances ; Net ;\nJoseph ; █ ; █ ; █ ;"),   # a title fewer than columns
+    ("Nom;Brut;Net;\nRim;1450;1287;\nAli;1300;1150", "Nom;Brut;Net;\nRim;█;█;\nAli;█;█"),
+    ("31/03/2026\t640000\tSalaires mars\t12500.5\n31/03/2026\t453000\tCNSS\t2383.7", "31/03/2026\t640000\tSalaires mars\t█\n31/03/2026\t453000\tCNSS\t█"),
+    ("Revenu imposable : 21 480,300\nMontant net servi : 19 575,450", "Revenu imposable : █\nMontant net servi : █"),
+    ("Le net de Mme Khelifi est de 1 287,345", "Le net de Mme Khelifi est de █"),
+    ("Son brut passe de 2 450 € à 2 620 €", "Son brut passe de █ € à █ €"),
+    ("Rania aura 1 450 DT, Brian Walsh commission $4,310", "Rania aura █ DT, Brian Walsh commission $█"),
+    ("نشدّ 950 دينار في الشهر", "نشدّ █ دينار في الشهر"),
+    ("nched 1100 dinar", "nched █ dinar"),
+    ("Ouvriers du chantier semaine 23 :\nTaoufik 6 jours x 45 = 270", "Ouvriers du chantier semaine 23 :\nTaoufik 6 jours x █ = █"),
+    ("300 dinars par mois à la stagiaire Eya", "█ dinars par mois à la stagiaire Eya"),
     # a payslip: the word stands on the first line only
     ("BULLETIN DE PAIE\nBase\t1200,000\nPrime de rendement\t150,000\nRetenue CNSS\t123,930\nNet à payer\t1 105,420",
      "BULLETIN DE PAIE\nBase\t█\nPrime de rendement\t█\nRetenue CNSS\t█\nNet à payer\t█"),
@@ -171,6 +189,11 @@ def test_amounts_of_pay_are_found(text, shown):
     "We gained 1200 followers and earned 350 stars on GitHub",
     "Assurance auto : prime annuelle 642 €, franchise 300 €",
     "Avances clients : 12 500 DT",
+    "Prix net : 129,90 €. Prix brut : 155,88 €. Livraison offerte dès 50 €.",
+    "La prime annuelle du contrat multirisque n° 445812 est de 1 890 €, échéance au 1er janvier.",
+    "Honoraires : établissement de 12 bulletins de paie à 15 € l'unité = 180 € HT",
+    "Quel est le barème IRPP tunisien 2026 ? de 0 à 5 000 : 0 %, de 5 000 à 10 000 : 15 %",
+    "Examen de paie : 40 questions, 2 heures",
     "Employé\tLun\tMar\tTotal\nRémi\t7\t7\t35",
     "Prime énergie : 4 000 €, devis 11 800 €",
     "colonne Net en largeur 120 px",
@@ -234,7 +257,7 @@ def test_the_switch_uncovers_nothing(monkeypatch):
 def test_long_texts_take_no_time():
     for text in ("salaire 1 200,000 " * 6000, "net " * 25000, "paie\n" + "1 " * 50000, "salaire;" * 12000, 'net,"' * 20000, "Net\t" * 20000 + "\n" + "1200\t" * 20000,
                  "Salaire\t" + "_" * 100000, "salaire 1" + " 123" * 25000, "salaire compte" + " " * 50000 + " 1200 a" * 7000, '{"salary":1200,' * 7000,
-                 "salaire\t1" + " " * 100000 + "x", '{"salary":1450,"v":[' + "0.123," * 16000):
+                 "salaire\t1" + " " * 100000 + "x", "paie " + "1" * 100000, '{"salary":1450,"v":[' + "0.123," * 16000):
         start = time.perf_counter()
         salaries(text)
         assert time.perf_counter() - start < 6, text[:20]

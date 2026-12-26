@@ -81,7 +81,7 @@ function pieces(text, { settings = {}, tags = [], allowed = new Set(), known = n
   const found = ready ?? own(DM.reading.findings(plain, settings.terms));
   const out = ready ? [...ready] : keep(found);
   const add = (list) => { for (const e of keep(list)) out.push(e); };   // not push(...list): a big file has more findings than a call takes arguments
-  if (settings.categories?.salary ?? DEFAULTS.salary) add(own(DM.reading.earned(plain)));
+  if ((settings.categories?.salary ?? DEFAULTS.salary) && typeof tables !== "function") add(own(DM.reading.earned(plain)));   // the cells of a document are read by core/document.js
   if (tables) add(typeof tables === "function" ? tables(text, found) : own(DM.reading.inTables(without(text, tags, "7"), found)));   // the title says what it is: no second thoughts about code
   for (const e of out) again.add(e.type, e.value);
   for (const index of [again, known]) if (index) add([...index.in(text)].map((e) => ({ ...e, sure: true })));
@@ -215,12 +215,12 @@ function apply(box, edits) {
  * What needs the whole text comes last: the titles of a table's columns, and values that come back further on.
  */
 async function scanLong(text, vault, allowed, settings, pause = async () => {}, slice = 12000, margin = 600, meter = null, tables = true) {
-  const compared = !meter || meter.words(text);
+  const compared = !meter || meter.words(text);   // the slices find no salaries: like a table, they need the whole text
   let items = [];
   const tags = findTags(text);   // those of another page load too
   for (let at = 0; at < text.length; ) {
     const from = Math.max(0, at - margin), to = Math.min(text.length, at + slice + margin);
-    const found = plan(text.slice(from, to), vault, allowed, { ...settings, tables: false, repeats: compared && settings.repeats !== false }, false).items.map((i) => ({ ...i, start: i.start + from, end: i.end + from }));
+    const found = plan(text.slice(from, to), vault, allowed, { ...settings, categories: { ...settings.categories, salary: false }, tables: false, repeats: compared && settings.repeats !== false }, false).items.map((i) => ({ ...i, start: i.start + from, end: i.end + from }));
     let cut = Math.min(text.length, at + slice);
     for (let across; cut < text.length && (across = found.find((i) => i.start < cut && cut < i.end) ?? tags[firstAfter(tags, cut)]) && across.start < cut; ) {
       if (across.start <= at) { cut = across.end; break; }

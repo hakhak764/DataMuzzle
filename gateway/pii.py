@@ -160,7 +160,8 @@ def salaries(text: str) -> list[Entity]:
     return out
 
 
-def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: list[str] | None = None, _depth: int = 0) -> list[Entity]:
+def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: list[str] | None = None, _depth: int = 0,
+           amounts: bool = True) -> list[Entity]:
     norm, idx = normalize(text)
     norm = _fold_digits(norm)
     taken = [False] * len(norm)
@@ -233,7 +234,7 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
         for i in range(s, e):
             taken[i] = True
         found.append(ent(etype, s, e))
-    if hide_salaries():   # last: only what nothing else took, so that the switch uncovers nothing
+    if amounts and hide_salaries():   # last: only what nothing else took, so that the switch uncovers nothing
         for s, e in find_salaries(norm):
             for m in re.finditer(r"\d[^\ue000]*", "".join("\ue000" if taken[i] else norm[i] for i in range(s, e))):
                 found.append(ent("AMOUNT", s + m.start(), s + m.end()))

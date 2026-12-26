@@ -148,7 +148,7 @@ def find(text: str, profile: str, terms: list[str]) -> list[Span]:
         escapes = list(_ESCAPE.finditer(part))
         begins = [m.start() for m in escapes]
         for reading, starts, ends in [(part, None, None)] + ([unescape(part)] if escapes else []):
-            for found in detect(reading, terms=terms) + (salaries(reading) if profile == "dev" and hide_salaries() else []):   # an amount taken for a phone, which dev lets go
+            for found in detect(reading, terms=terms, amounts=False):
                 if found.type == "UNVERIFIED":
                     raise Incomplete
                 for e in _by_line(found):
@@ -163,6 +163,18 @@ def find(text: str, profile: str, terms: list[str]) -> list[Span]:
                         if t - s < OVERLAP and ((s == 0 and splits_a_word(a)) or (t == len(part) and splits_a_word(b))):
                             continue
                         spans.append((e.type, a + s, a + t))
+    return spans + (_amounts(text) if hide_salaries() else [])
+
+
+def _amounts(text: str) -> list[Span]:
+    """What people earn, read in the whole text: the title of the column can stand a thousand rows above."""
+    spans, escapes = [], list(_ESCAPE.finditer(text))
+    begins = [m.start() for m in escapes]
+    for reading, starts, ends in [(text, None, None)] + ([unescape(text)] if escapes else []):
+        for e in salaries(reading):
+            whole = (starts[e.start], ends[e.end - 1]) if starts else _whole_escapes(escapes, begins, e.start, e.end)
+            if whole is not None:
+                spans.append(("AMOUNT", *whole))
     return spans
 
 

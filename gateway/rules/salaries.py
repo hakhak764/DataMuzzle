@@ -13,20 +13,20 @@ _OF = r"(?:de |d['’]|du |des |pour )?(?:l['’]|la |le )?"
 _COIN = (r"\s?(?:[€$£]|(?i:dt|tnd|dhs?|mad|da|dzd|eur|euros?|usd|sar|aed|egp|qar|kwd|bhd|omr|lyd|iqd|jod|lbp|dinars?|dirhams?|riyals?|pounds?|dollars?|sr|qr|kd|bd|ld|jd|ils|mru|sdg|yer|kmf|djf)(?![^\W_])|"
          r"دينار|درهم|دج|د\.|ريال|جنيه|ليرة|[أا]ورو|يورو|شيكل|فرنك|[أا]وقية|دولار)")
 # What is counted or weighed is no money.
-_NOT = (r"(?!\s?(?:%|٪|(?i:h|hrs?|heures?|hours?|j|jours?|days?|ans?(?! hour)|mois|months?|years?|g|kg|ml|cl|km|m2|m²|personnes|people|salari[ée]s|employees|recrutements|postes|emplois|agents|travailleurs|clients|points|spectateurs|followers|abonn[ée]s|subscribers|likes|stars|views|vues|lignes|rows|fois|times|px|[kmg]b|[kmg]o|(?:[a-z]{2,12} )?(?:street|avenue|road|rue))(?![^\W_])|"
+_NOT = (r"(?!\s?(?:%|٪|(?i:h|hrs?|heures?|hours?|j|jours?|days?|ans?(?! hour)|mois|months?|years?|g|kg|ml|cl|km|m2|m²|personnes|people|salari[ée]s|employees|recrutements|postes|emplois|agents|travailleurs|clients|points|spectateurs|followers|abonn[ée]s|subscribers|likes|stars|views|vues|lignes|rows|fois|times|px|ms|words|mots|questions|adresses|insertions|deletions|[kmg]b|[kmg]o|(?:[a-z]{2,12} )?(?:street|avenue|road|rue))(?![^\W_])|"
         r"ساعة|ساعات|يوم|[أا]يام|سنة|شهر|عامل|موظف|شخص|مليون نسمة))")
 _SUM = rf"(?= [^\n\d]{{0,20}}(?:\d[\d .,]*\d|\d[kK]\d?)(?![\d.,\-–]| \d){_NOT})"   # and then an amount
 _SOON = rf"(?=[^\n]{{0,60}}(?:\d{_COIN}|[$€£] ?\d))"
 _MONTH = r"(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre)"
 # Pay, whoever says it.
 _PAY = re.compile(
-    rf"{_START}(?i:salaires?|salariale?s?|salaries|sal[ae]ry|salarios?|n[óo]minas?|sueldos?|sal[áa]rios?|holerite|[^\W\d_]{{0,20}}(?:gehalt|lohn|geh[äa]lter|l[öo]hne)s?|(?:bruto|netto)loon|stipendi[oi]?|busta paga|retribuzion[ei]|maa[şs][ıi]?|[üu]creti?|sal\.? ?(?:de )?(?:base|brut|net|imp\w*)|total (?:gains|retenues)|bulletin (?:de |du )?(?:mois|{_MONTH})|fiche de paye?|r[ée]mun[ée]rations?(?! (?:dues? au|du) personnel)|r[ée]mun[ée]r[ée]e?s?|appointements|paye de|pay ?slips?|payrolls?|wages?|"
+    rf"{_START}(?i:salaire?s?|salariale?s?|jetons? de pr[ée]sence|salaries|sal[ae]ry|salarios?|n[óo]minas?|sueldos?|sal[áa]rios?|holerite|[^\W\d_]{{0,20}}(?:gehalt|lohn|geh[äa]lter|l[öo]hne)s?|(?:bruto|netto)loon|stipendi[oi]?|busta paga|retribuzion[ei]|maa[şs][ıi]?|[üu]creti?|sal\.? ?(?:de )?(?:base|brut|net|imp\w*)|total (?:gains|retenues)|bulletin (?:de |du )?(?:mois|{_MONTH})|fiche de paye?|r[ée]mun[ée]rations?(?! (?:dues? au|du) personnel)|r[ée]mun[ée]r[ée]e?s?|appointements|paye de|pay ?slips?|payrolls?|wages?|"
     r"(?<=[:;,(–-] )paies?(?= \d)|vir(?:ement)? paies?|paies?(?! (?:\d(?!\d?/)|une? |les? |la |des |ses |son |sa |mon |ma |moi |toi |cher |en (?:retard|esp[èe]ces|plusieurs)))|(?:on|je|nous) (?:paie|paye|payons) (?-i:[A-Z][a-zéè]+)|"
     r"(?:gross|net|monthly|base|basic|hourly|daily|weekly|annual|take[ -]home|(?:his|her|my|your|their|[^\W\d_]{2,20}'s)(?: net)?) ?pay(?! attention)|take[ -]home|(?:is|are|was|were|gets?|got|me|been)(?: (?:only|just|still|now|currently))? paid(?= [^\n]{0,20}\d)|pay me|paid me|compensation(?= ?:)|pay(?= ?:)|raise (?-i:[A-Z][a-z]+)|sign-on|employee share|employer share|gosi for|base ?\+ ?housing|"
-    r"(?<!poids )net [^\n]{0,30}\bbrute?|gross(?!:? (?:weight|margin|profit|sales|total|amount))[^\n\d(]{1,12}\d[^\n]{1,20}\bnet(?! (?:weight|total|amount|\d\d days))|basic [^\n\d(]{0,12}\d[^\n]{1,20}\b(?:housing|hra|allowance|transport)|offer(?:ed|ing|s) (?:me|him|her|them|you|us)(?= ?[$€£]?\d)|(?:he|she|they|i)(?:['’](?:s|m|re)| is| am| are) on(?= [$€£]\d)|pay ?che(?:ck|que)s?|pay in (?:this|previous)|(?<!poids )brut [^\n]{0,30}\bnet|(?:ce sont|en|voici) (?:les )?(?:nets|bruts)|(?:le|son|mon|ton) (?:net|brut) (?:c|est|c['’]est)(?: de| [àa])?(?= ?\d)|heures (?:normales|maj\w*)|ressources mensuelles|avenant (?:de|au contrat|du contrat)|all[ -]in|valeur mensuelle|S21\.G00\.5[0-4]\.\d+|[a-z]{0,6}(?:5|kh)al+[ae]?s+[a-z]{0,5}(?=[^\n\d]{0,12} \d[\d .,]*(?:dt|dinars?|dhs?|da|derhem|dirhams?)\b)|m[ou]ratt?ab[iy]?|rateb[iy]?|(?:cha|che|sha|she)hri[yt]\w*|"
+    r"(?<!poids )(?<!prix )(?<!marge )net [^\n]{0,30}\bbrute?|gross(?!:? (?:weight|margin|profit|sales|total|amount))[^\n\d(]{1,12}\d[^\n]{1,20}\bnet(?! (?:weight|total|amount|\d\d days))|basic [^\n\d(]{0,12}\d[^\n]{1,20}\b(?:housing|hra|allowance|transport)|offer(?:ed|ing|s) (?:me|him|her|them|you|us)(?= ?[$€£]?\d)|(?:he|she|they|i)(?:['’](?:s|m|re)| is| am| are) on(?= [$€£]\d)|pay ?che(?:ck|que)s?|pay in (?:this|previous)|(?<!poids )(?<!prix )(?<!marge )brut [^\n]{0,30}\bnet|(?:ce sont|en|voici) (?:les )?(?:nets|bruts)|(?:le|son|mon|ton) (?:net|brut) (?:c|est|c['’]est)(?: de| [àa])?(?= ?\d)|revenus? imposables?|avantages? en nature|net servi|(?:brut|net) de (?:M\.|Mr|Mme|Mlle|(?-i:[A-Z][a-zéè]{2,}))|(?-i:[A-Z][a-zéè]+) \((?:net|brut) \d|(?:son|mon|ton|leur) brut|heures (?:normales|maj\w*)|ressources mensuelles|avenant (?:de|au contrat|du contrat)|all[ -]in|valeur mensuelle|S21\.G00\.5[0-4]\.\d+|[a-z]{0,6}(?:(?:5|kh)a?l+[ae]?s+[a-z]{0,5}|chedd?)(?=[^\n\d]{0,12} \d[\d .,]*(?:dt|dinars?|dhs?|da|derhem|dirhams?)\b)|m[ou]ratt?ab[iy]?|rateb[iy]?|(?:cha|che|sha|she)hri[yt]\w*|"
     rf"taux(?= ?:? ?\d+[.,]\d\d(?!\d| ?%))|gagn(?:e|es|ais|ait|er|ent|era){_SUM}|gagn(?:e|es|ait) [^\n]{{0,16}}: ?\d|touch(?:e|es|ait|ent|era){_SUM}|(?:est|es|[ée]tait|sera) pay[ée]e?s?{_SUM}|total comp|ctc|(?:mon|ton|son|leur) net|(?:un|le|son|mon|ton|leur|en|de|simulation ?:) brut(?: (?:mensuel|annuel|actuel))?(?: (?:de|[àa]|est de))?(?= ?\d[\d .,]*\d\d)|bruts? mensuels?|se verse(?:nt)?|"
     r"augmentation (?:de|du|salariale)|pay rise|raise of|annual package|package annuel|package(?= ?:)|fixe (?:de|brut|annuel|mensuel)|augment(?:e|er|ons|[ée]) (?:tout le monde|tous|les salari[ée]s|l['’][ée]quipe)|13 ?(?:[èe]me|e) mois|treizi[èe]me mois|[ée]l[ée]ments variables|"
-    rf"primes? {_OF}(?:a[ïi]d|rendement|transport|panier|anciennet[ée]|responsabilit[ée]|pr[ée]sence|fin d['’]ann[ée]e|nuit|scolarit[ée]|risque professionnel)|primes? de (?:{_MONTH}|(?-i:[A-Z][a-zéè]+))|primes? (?:exceptionnelle|annuelle|mensuelle|de partage|sur objectifs?)|commissions? de (?-i:[A-Z][a-zéè]+)|(?-i:(?<!Amazon )[A-Z][a-zéè]+) (?:prime|avance|acompte|bonus|brut|net)(?= ?:? ?\d)|(?-i:[A-Z][a-zéè]+) pass(?:e|era) de \d[\d .,]*(?:{_COIN})? [àa] \d[^\n]{{0,16}}(?:brut|net|par mois|/ ?mois)|(?:pigiste|vacataire|int[ée]rimaire|stagiaire|apprentie?|ouvrier|ouvri[èe]re|femme de m[ée]nage|aide[ -]m[ée]nag[èe]re|nounou|nanny|babysitter|maid|housekeeper|cleaner|jardinier|gardien)s?{_SOON}|(?:salari[ée]e?|employ[ée]e?|cadre|ouvrier|technicien(?:ne)?|ing[ée]nieure?|d[ée]veloppeu\w+|comptable|vendeu\w+|secr[ée]taire|chauffeur|serveu\w+) (?:pay[ée]e? )?[àa] \d|(?:directeur|directrice|g[ée]rante?|chef|comptable|vendeu\w+|secr[ée]taire|chauffeur) (?:prend|touche|gagne)(?= [^\n\d]{{0,12}}\d)|(?:il|elle) pass(?:e|era|erait) (?:de|[àa]) \d|vers(?:e|er|ez|[ée]) [àa] (?-i:[A-Z][a-zéè]+){_SUM}|(?:on|patron|employeur|bo[îi]te) (?:ne )?m['’]?a (?:mis|(?:retir|pr[ée]lev|vers|pay|donn)[ée])|(?:ma|sa|ta|la|leur|votre|notre) payes?|"
+    rf"primes? {_OF}(?:a[ïi]d|rendement|transport|panier|anciennet[ée]|responsabilit[ée]|pr[ée]sence|fin d['’]ann[ée]e|nuit|scolarit[ée]|risque professionnel)|primes? de (?:{_MONTH}|(?-i:[A-Z][a-zéè]+))|primes? (?:exceptionnelle|annuelle|mensuelle|de partage|sur objectifs?)|commissions? de (?-i:[A-Z][a-zéè]+)|(?-i:(?!(?:Amazon|Prix|Poids|Montant|Total|Marge|R[ée]sultat|Loyer|D[ée]bit|Valeur|Co[ûu]t|Tarif) )[A-Z][a-zéè]+) (?:prime|avance|acompte|bonus|commission|brut|net|aura|recevra|re[çc]oit)(?= ?:? ?[$€£]?\d)|(?-i:[A-Z][a-zéè]+) pass(?:e|era) de \d[\d .,]*(?:{_COIN})? [àa] \d[^\n]{{0,16}}(?:brut|net|par mois|/ ?mois)|(?:pigiste|vacataire|int[ée]rimaire|stagiaire|apprentie?|ouvrier|ouvri[èe]re|femme de m[ée]nage|aide[ -]m[ée]nag[èe]re|nounou|nanny|babysitter|maid|housekeeper|cleaner|jardinier|gardien)s?{_SOON}|(?:salari[ée]e?|employ[ée]e?|cadre|ouvrier|technicien(?:ne)?|ing[ée]nieure?|d[ée]veloppeu\w+|comptable|vendeu\w+|secr[ée]taire|chauffeur|serveu\w+) (?:pay[ée]e? )?[àa] \d|(?:directeur|directrice|g[ée]rante?|chef|comptable|vendeu\w+|secr[ée]taire|chauffeur) (?:prend|touche|gagne)(?= [^\n\d]{{0,12}}\d)|(?:il|elle) pass(?:e|era|erait) (?:de|[àa]) \d|vers(?:e|er|ez|[ée]) [àa] (?-i:[A-Z][a-zéè]+){_SUM}|(?:on|patron|employeur|bo[îi]te) (?:ne )?m['’]?a (?:mis|(?:retir|pr[ée]lev|vers|pay|donn)[ée])|(?:ma|sa|ta|la|leur|votre|notre) payes?|"
     rf"indemnit[ée]s? {_OF}(?:fin de contrat|fin de carri[èe]re|licenciement|d[ée]part|pr[ée]avis|cong[ée]s|compensatrice|panier|transport|logement|repas|journali[èe]res?|retraite|repr[ée]sentation|rupture|ch[ôo]mage)|"
     r"ijss|cong[ée]s pay[ée]s|gratification|tjm|ouvriers? journaliers?|(?:taux|tarif) (?:journalier|horaire)|(?:pensions?|retraite) (?:de|nette?|brute?|alimentaire|mensuelle|is|of|payment)|per[çc](?:oi[st]|evait|evra|oivent)|earns?|earned(?= [$€£]?\d)|irpp|irg|"
     r"solde de tout compte|net [àa] payer (?:de|[àa]|pour) (?-i:[A-Z][a-zéè]+)|severance|allocations? (?:familiales?|ch[ôo]mage|logement)|are journali[èe]re|co[ûu]t (?:total )?employeur|revenus? (?:mensuels?|nets?|annuels?)|(?:avances?|acomptes?|saisies?|oppositions?) sur (?:salaires?|paie)|honoraires vers[ée]s|(?:per[çc]u|demande|demand[ée]e?|accord[ée]e?|vers[ée]e?|prend|pris) une avance|avances? au personnel|garnishment|national insurance|paye tax|EDR(?=,)|"
@@ -36,8 +36,8 @@ _PAY = re.compile(
     rf"{_STOP}|(?<![^\W\d_])PAIES?{_STOP}|{_AR}(?:(?:راتب|رواتب|مرتب|مرتبات|معاش|معاشات|[أا]جور|[أا]جر الساعة|شهريت|ماهيت|شهاري|صالير|سالير)(?:ه|ها|ي|ك|نا|هم|و)?|[أا]جر(?:ا|ه|ها|ك|هم|ي(?= (?:هو|الشهري|اليومي|الصافي|الخام|\d)))?|"   # مرتبة is a rank, أجري "was held"
     rf"(?<!سيارة )(?<!سيارات )(?<!سيارة ال)(?<!سيارات ال)[أا]جرة(?! (?:ال)?(?:شحن|نقل|توصيل|تاكسي|طريق|بريد|محل|بيت|شقة))|شهرية|عرضوا علي|علاوة(?! على)|علاوات|عمولة (?:ال)?(?:مبيعات|موظف|بائع)|مستحق له|مستحقات(?:ه|ها|ي| الموظف| العامل| ال[أا]جير)|"
     rf"دخل(?:ه|ها|ي) (?:ال)?(?:شهري|سنوي|يومي)|(?:مكاف[أا]ة|تعويض|تعويضات|مستحقات) (?:نهاية|ترك|ال[إا]جاز|الفصل|الطرد|العطل)[ء-ي]*|(?:سلفة|حافز|منحة|مكاف[أا]ة|تسبقة|خصم)[ءا]? (?:مالية |شهرية |سنوية )?(?:بقيمة|قدره|قدرها|بمبلغ|قيمتها)|(?:معينة|عاملة) منزلية|(?:سلفة|منحة|خصم)(?= [^\n\d]{{0,20}}(?:لل)?(?:موظف|عامل|[أا]جير))|(?:ساعات|الساعات)(?: العمل)? (?:ال)?[إا]ضافية|سعر (?:اليوم|الساعة)){_END}|"
-    rf"{_AR}(?:[يت]?تقاضى|[أا]تقاضى|[نبي]?ي?قبض|ك?[نيت]{{0,2}}تخلص|ك?نخلص|ك?[يت]خلص(?=[ء-ي]{{0,3}} \d)|خدام(?=[ء-ي ]{{0,20}} بـ? ?\d)|خلص(?=(?:ني|وني|ها|ه|وه)? \d)|[اآ]خذها)[ء-ي]{{0,2}}{_END}|{_AR}(?:[يتن]?[اأ]?خ[ذدو]|[يتن]كسب|[يتن]ربح|[يتن]عط[يو][ء-ي]{{0,3}})(?= [^\n\d]{{0,24}}\d[\d .,]*(?:{_COIN}| (?:في |بال|فال|ف )?(?:ال)?شهر))")
-_TOLD = re.compile(rf"(?<![^\W\d_])(?i:base|brut|net) \d[\d .,]*(?:{_COIN})? ?\+ ?(?i:prime|transport|panier|bonus)|\d(?:\s?[kK]\d?\s?€?|{_COIN})?[ (]{{1,2}}(?i:(?:en )?(?:nets?|brute?s?)|gross|(?:(?:bruts?|nets?) )?annuels?|(?:(?:de|en) )?fixe)(?! de |[^\W_])|\d{_COIN}? ?(?:de l['’]heure|/ ?h(?:eure|r|our)?(?![^\W_])|per hour|an hour)|\d{_COIN} de (?:brut|net)(?![^\W_])|(?-i:[A-Z][a-zéè]+) \([^()\d\n]{{3,30}}\) ?: ?\d[\d .,]*(?:{_COIN})? ?(?:/|par) ?mois|"   # "1 800 DT net", "12,45 € de l'heure"
+    rf"{_AR}(?:[يت]?تقاضى|[أا]تقاضى|[نبي]?ي?قبض|ك?[نيت]{{0,2}}تخلص|ك?نخلص|ك?[يت]خلص(?=[ء-ي]{{0,3}} \d)|[نيت]شد(?= \d)|[اأ]?خلص(?:ت|نا)?(?= (?:ال)?(?:عمال|عامل|خدام|موظف))|خدام(?=[ء-ي ]{{0,20}} بـ? ?\d)|خلص(?=(?:ني|وني|ها|ه|وه)? \d)|[اآ]خذها)[ء-ي]{{0,2}}{_END}|{_AR}(?:[يتن]?[اأ]?خ[ذدو]|[يتن]كسب|[يتن]ربح|[يتن]عط[يو][ء-ي]{{0,3}})(?= [^\n\d]{{0,24}}\d[\d .,]*(?:{_COIN}| (?:في |بال|فال|ف )?(?:ال)?شهر))")
+_TOLD = re.compile(rf"(?<![^\W\d_])(?i:base|brut|net) \d[\d .,]*(?:{_COIN})? ?\+ ?(?i:prime|transport|panier|bonus)|\d(?:\s?[kK]\d?\s?€?|{_COIN})?[ (]{{1,2}}(?i:(?:en )?(?:nets?|brute?s?)|gross|(?:(?:bruts?|nets?) )?annuels?|(?:(?:de|en) )?fixe)(?! de |[^\W_])|\d{_COIN}? ?(?:de l['’]heure|/ ?h(?:eure|r|our)?(?![^\W_])|per hour|an hour)|\d{_COIN} de (?:brut|net)(?![^\W_])|\d{_COIN} (?:par |/ ?)(?:mois|jour|semaine) (?:[àa]|aux?|pour) (?:l[ae]s? |l['’]|une? )?(?:stagiaire|salari|employ|ouvri|apprenti|gardien|nounou|femme de)|\d ?h(?:eures?)? [àa] (?:1[2-9]\d|200) ?%|(?-i:[A-Z][a-zéè]+) \([^()\d\n]{{3,30}}\) ?: ?\d[\d .,]*(?:{_COIN})? ?(?:/|par) ?mois|"   # "1 800 DT net", "12,45 € de l'heure"
                    r"(?i:demande|vise|propose|offre)[^\n\d]{0,20}\d+(?: ?[-–à] ?\d+)? ?[kK]|(?i:salari[ée]e?|employ[ée]e?|cadre)[^\n]{0,40}\d ?[€$£]? ?(?:/|par) ?(?:an|mois)(?![^\W_])|(?i:freelance|consultant|ma[çc]on)[^\n]{0,60}\d(?: ?[^\W\d_]{2,8}| ?[€$£])? ?(?:/|par|per|a) ?(?:jour|j|day)(?![^\W_])|(?<![^\W\d_])(?:M\.|Mr|Mme|Mlle|Mrs|Ms)\.? [^\n:\d]{2,40}: ?(?:prime|acompte|avance)")
 _DUE = re.compile(rf"{_START}(?i:net (?:[àa] pay(?:er|[ée]e?)|to pay|pay[ée]|per[çc]u|vers[ée])|n\.?a\.?p){_STOP}")   # of a payslip, or of an invoice
 # The wages of a whole company, one line among the rent and the taxes: the lines around it are not of pay.
@@ -48,11 +48,11 @@ _GAIN = re.compile(r"(?i)(?<![^\W\d_])(?:nets?|brute?s?|gross)(?![^\W\d_])")
 # A list of something else begins: "Stock :"
 _SUBJECT = re.compile(r"(?i)\W*(?:stocks?|inventaire|achats?|courses|ventes?|produits?|articles?|clients?|prix|commandes?|loyers?|d[ée]penses?|budget|products?|items?|sales|shopping|prices?|المخزون|المشتريات|المبيعات|الأسعار|المصاريف)[^\n\d]{0,30}:\W*")
 _COSTS = re.compile(rf"{_START}(?i:salaires? et traitements?|(?:charges|frais) de personnel|masse salariale|wages and salaries|salaries and wages){_STOP}|(?:الرواتب والأجور|الأجور والرواتب)|^\W*(?:4[2-4]|6[34])\d{{1,6}}[\s;|,.-]")
-_GOODS = re.compile(r"(?i)(?<![^\W\d_])(?:logiciels?|software|formation|cabinet|module|abonnement|externalisation|prestation)[^\n.:]{0,24}(?:paies?|payroll|salaires?)(?![^\W\d_])|par (?:bulletin|fiche)s? de paie|payroll processing|assurance[^\n.\d]{0,30}primes?(?: annuelle| mensuelle)?|(?:net|brut)[^\n\d]{0,20}\d[\d ]* ?(?:g|kg|ml|cl|l)(?![^\W_])")   # what is sold to do it
+_GOODS = re.compile(r"(?i)(?<![^\W\d_])(?:logiciels?|software|formation|cabinet|module|abonnement|externalisation|prestation)[^\n.:]{0,24}(?:paies?|payroll|salaires?)(?![^\W\d_])|(?:par|\d{1,3}|de|des) (?:bulletin|fiche)s? de (?:paie|salaire) (?:[àa] \d|et par)|par (?:bulletin|fiche)s? de (?:paie|salaire)|primes? annuelle (?:du|de la) (?:contrat|police)|payroll processing|assurance[^\n.\d]{0,30}primes?(?: annuelle| mensuelle)?|(?:net|brut)[^\n\d]{0,20}\d[\d ]* ?(?:g|kg|ml|cl|l)(?![^\W_])")   # what is sold to do it
 # Words of a payslip that mean other things elsewhere.
 _PART = re.compile(
     rf"{_START}(?:(?i:brute?|(?<!sultat )net|nette|gross|base|basic|primes?|indemnit[ée]s?|retenues?|ret|cotisations?|avances?|acomptes?|cessions?|panier|transport|bonus|commissions?|allowances?|deductions?|advance|"
-    r"housing|pay|paid|payable|earnings|withholding|pr[ée]avis|cong[ée]s|absences?|cnss|cnas|cnr|iep|csg|crds|mutuelle|imp[ôo]ts?|tax|trimestre|avantage|plafonn?[ée]?|opposition|assiette)|T[1-4]|SS|IR|IS|HS|SB|HRA|PF|NI|PAYE)"
+    r"housing|pay|paid|payable|earnings|withholding|pr[ée]avis|cong[ée]s|absences?|cnss|cnas|cnr|iep|csg|crds|mutuelle|imp[ôo]ts?|tax|trimestre|avantage|plafonn?[ée]?|opposition|assiette|(?:1er|[23] ?[èe](?:me)?) mois)|T[1-4]|SS|IR|IS|HS|SB|HRA|PF|NI|PAYE)"
     rf"{_STOP}|{_AR}(?:صافي|خام|[أا]ساسي|منحة|منح|بدل|بدلات|خصم|خصومات|اقتطاع|تسبقة|سلفة|مكاف[أا]ة|حوافز|سكن|نقل|ضمان|تأمينات|ضريبة|غياب|ثلاثي|دفعة){_END}")
 _NAME = re.compile(rf"{_START}(?i:nom|pr[ée]nom|name|salari[ée]e?s?|employ[ée]e?s?|employees?|matricule|mat|staff){_STOP}|{_AR}(?:[اإ]سم|موظف|[أا]جير|عامل){_END}")
 _STAFF = re.compile(rf"{_START}(?i:salari[ée]e?s?|employ[ée]e?s?|employees?|staff){_STOP}|{_AR}(?:موظف|موظفين|[أا]جير|عامل){_END}")
@@ -60,15 +60,16 @@ _MONEY = re.compile(rf"{_START}(?i:montants?|amounts?|virement|vir[ée]){_STOP}|
 _NET = re.compile(rf"{_START}(?i:net|brute?|gross|primes?|avances?|acomptes?|bonus|commissions?|gratifications?){_STOP}|{_AR}(?:صافي|خام|سلفة|تسبقة|منحة|مكاف[أا]ة|حوافز){_END}")   # beside a name
 # A title or a word whose number is no amount.
 _OTHER = re.compile(rf"(?i)^\W*(?:n[°ºo]?|num[ée]ro|no|rang|ordre|#|م)\W*$|(?<![^\W\d_])(?:mat(?:ricule)?|mle|n[°º]|num|code|id|cin|s[ée]cu|rib|iban|compte|account|t[ée]l|t[ée]l[ée]phone|phone|gsm|mobile|whatsapp|fax|contact|iqama|passe?port|date|jours?|days?|heures?(?! sup)|hours?|nb|nombre|enfants?|age|[âa]ge|[ée]chelon|coef|coefficient|"
-                    rf"cat[ée]gorie|ann[ée]e|year|p[ée]riode|mois|month|taux(?! horaire| journalier)|bureau|service|salle|room|poste){_STOP}|{_AR}(?:رقم|هوية|هاتف|حساب|تاريخ|[أا]يام|ساعات|عدد|سنة){_END}")
+                    rf"cat[ée]gorie|ann[ée]e|year|p[ée]riode|(?<!1er )(?<!me )(?<![23][èe] )mois|month|taux(?! horaire| journalier)|bureau|service|salle|room|poste){_STOP}|{_AR}(?:رقم|هوية|هاتف|حساب|تاريخ|[أا]يام|ساعات|عدد|سنة){_END}")
 # The title of a list: "Avances du mois :", then "Rim 300".
-_HEADING = re.compile(r"(?i)\W*(?:avances?|acomptes?|primes?|bonus(?:es)?|commissions?|gratifications?|augmentations?|raises?|السلف|التسبقات|المنح|المكاف[أا]ت|الزيادات|الحوافز)(?![^\W\d_])(?![^\n]{0,30}(?:client|fournisseur|assurance|auto|[ée]nerg|r[ée]nov|[ée]colo|conversion|tarif|prix|banque|bancaire|supplier|customer|insurance))[^\n\d:]{0,30}(?:20\d\d)? ?(?::[^\n]*|$)")
+_HEADING = re.compile(r"(?i)\W*(?:avances?|acomptes?|primes?|bonus(?:es)?|commissions?|gratifications?|augmentations?|raises?|ouvriers?|journaliers?|[ée]quipe|العمال|السلف|التسبقات|المنح|المكاف[أا]ت|الزيادات|الحوافز)(?![^\W\d_])(?![^\n]{0,30}(?:client|fournisseur|assurance|auto|[ée]nerg|r[ée]nov|[ée]colo|conversion|tarif|prix|banque|bancaire|supplier|customer|insurance))[^\n\d:]{0,30}(?:20\d\d|\d{1,2})? ?(?::[^\n]*|$)")
 # What the law, the statistics or a price list says is nobody's secret.
-_LAW = re.compile(rf"{_START}(?i:smig|smag|smic|salaire minimum|minimum wage|plafond(?: de salaire)?|salaire (?:m[ée]dian|moyen)|(?:average|median|mean)(?: [a-z]+)? (?:salary|wage|pay)|bar[èe]me(?: (?:de l['’])?(?:irpp|irg|ir))?|tranches? (?:(?:de l['’])?(?:irpp|irg|ir)|d['’]imposition|du bar[èe]me|de revenu)|wage base|threshold|applies to the first){_STOP}|(?:ال)?[أا]جر ال[أا]دنى[ء-ي ]{{0,12}}|الحد ال[أا]دنى(?: (?:لل|ال)?[أا]ج[ء-ي]*)?|{_AR}سقف(?: ال[أا]ج[ء-ي]*)?{_END}|متوسط (?:ال)?(?:راتب|رواتب|[أا]جور|[أا]جر)")
+_SCALE = re.compile(rf"{_START}(?i:bar[èe]me(?: (?:de l['’])?(?:irpp|irg|ir))?|tranches? (?:(?:de l['’])?(?:irpp|irg|ir)|d['’]imposition|du bar[èe]me|de revenu)|wage base|threshold|applies to the first){_STOP}")
+_LAW = re.compile(rf"{_START}(?i:smig|smag|smic|salaire minimum|minimum wage|plafond(?: de salaire)?|salaire (?:m[ée]dian|moyen)|(?:average|median|mean)(?: [a-z]+)? (?:salary|wage|pay)){_STOP}|(?:ال)?[أا]جر ال[أا]دنى[ء-ي ]{{0,12}}|الحد ال[أا]دنى(?: (?:لل|ال)?[أا]ج[ء-ي]*)?|{_AR}سقف(?: ال[أا]ج[ء-ي]*)?{_END}|متوسط (?:ال)?(?:راتب|رواتب|[أا]جور|[أا]جر)")
 _SHOP = re.compile(rf"{_START}(?i:factures?|invoices?|devis|quotation|bon de commande|fournisseurs?|tva|vat|ttc|timbre fiscal){_STOP}|{_AR}(?:فاتورة|فواتير|قيمة المضافة){_END}")
 _ALONE = r"(?:(?<![\w/])|(?<=(?<![ء-ي])[وبلفك])|(?<=[a-zé]{4}))(?<![\w)]-)(?<!\d[.,:\u060c\u066b\u066c])(?!0\d)"   # what stands before a number of its own; "-85,300" has a sign, "INV-85" has not
 _WRITTEN = (r"\d{1,3}(?: \d{3}){1,4}[.,\u066b]\d{1,3}|\d{1,3}(?: \d{3}){1,4}(?! ?\d)|\d{1,3}(?:\.\d{3}){1,4}(?:[,\u066b]\d{1,3})?|\d{1,3}(?:[,\u060c\u066c]\d{3}){1,4}(?:[.\u066b]\d{1,3})?|\d{1,3}(?:['’]\d{3}){1,4}(?:[.,]\d{1,3})?|"
-            r"\d{1,2}(?:,\d\d){1,4},\d{3}|\d{3,7}[.,\u066b]\d(?!\d)|(?!(?:0?\d|1[0-2])[.,]20\d\d(?!\d))\d{1,7}[.,\u066b]\d{2,17}")
+            r"\d{1,2}(?:,\d\d){1,4},\d{3}|\d{3,7}[.,\u066b]\d(?!\d)|(?!(?:0?\d|1[0-2])[.,]20\d\d(?!\d)|0[.,]\d{4})\d{1,7}[.,\u066b]\d{2,17}")
 _THOUSANDS = r"\d{1,3}(?:[.,]\d{1,2})?\s?(?:[kKmM]\d?(?=€|(?![^\W_]))|(?i:mille|thousand|millions?)(?![^\W_])|[أا]لف|[آاأ]لاف|مليون|ملايين)"
 _RANGE = r"(?:\d[\d.,]{0,8}(?:\s?[\-–]\s?| à | to )[€$£]?)?"
 _AMOUNT = re.compile(rf"{_ALONE}(?P<v>{_RANGE}(?:(?:{_WRITTEN}|\d{{2,9}})(?={_COIN})|(?:{_WRITTEN})(?![\w]|[.,/:]\d|-\w)|{_THOUSANDS})){_NOT}")
@@ -105,6 +106,12 @@ def _of_pay(words: str) -> bool:
     return _PAY.search(words) is not None or _DUE.search(words) is not None or _PART.search(words) is not None
 
 
+def _other(label: str) -> bool:
+    """Is its number no amount? So with "Jours payés" and "Mois de paie", not with "Salaire du mois"."""
+    m = _OTHER.search(label)
+    return m is not None and not _of_pay(label[:m.start()])
+
+
 def _amount(cell: str, start: int, least: int, years: bool) -> list[tuple[int, int]]:
     """The number of a cell that holds nothing else, when it can be an amount."""
     whole = _NUMBER.fullmatch(cell)
@@ -117,20 +124,21 @@ def _amount(cell: str, start: int, least: int, years: bool) -> list[tuple[int, i
     return [(start + a, start + b)]
 
 
-def _titles(line: str) -> tuple[str, list[int], int]:
-    """A row of titles of a table of salaries: what stands between its cells, which columns can hold amounts, and how many there are."""
+def _titles(line: str) -> tuple[str, list[int], int, int]:
+    """A row of titles of a table of salaries: what stands between its cells, which columns can hold amounts, and how many cells a row of it has:
+    one more or one less when only one of the two ends with a mark."""
     for mark in "\t;|,":
         cells = _cells(line, mark)
         if len(cells) > 1 and not (mark == "," and re.search(r", |:\s*$|\d,\d", line) is not None):
             if any(_NUMBER.fullmatch(line[a:b]) is not None for a, b in cells) or re.search(r"\d{3}", re.sub(r"(?<!\d)20\d\d(?!\d)", "", line)) is not None:
-                return "", [], 0
+                return "", [], 0, 0
             names = [_words(line[a:b])[:60] for a, b in cells]
             staff = any(_STAFF.search(w) is not None for w in names)
             pay = len([w for w in names if _of_pay(w) or (staff and _MONEY.search(w) is not None)])
             if pay > 1 or (pay == 1 and any(_NAME.search(w) is not None for w in names)):
-                return mark, [n for n, w in enumerate(names) if w.strip() != "" and _OTHER.search(w) is None], len(cells)
-            return "", [], 0
-    return "", [], 0
+                return mark, [n for n, w in enumerate(names) if w.strip() != "" and not _other(w)], len(cells), len(cells) + (-1 if line[-1:] == mark else 1)
+            return "", [], 0, 0
+    return "", [], 0, 0
 
 
 def _others(line: str, marks: list[str]) -> bool:
@@ -157,13 +165,16 @@ def _bare(line: str) -> list[tuple[int, int]]:
     out = []
     for x in _BARE.finditer(line):
         a, b = x.span("v")
-        if b - a == 2 and re.search(r"(?i)(?:[:=]|salaire|transport|panier|primes?|bonus|avance|acompte|retenue|irpp|cnss|[$€£]|(?-i:(?<![^\W\d_])[A-Z]{3}))\s*$", line[max(0, a - 14):a]) is None:
+        if b - a == 2 and re.search(r"(?i)(?:[:=]|(?:jours?|j|h|heures?) ?[x×*]|salaire|transport|panier|primes?|bonus|avance|acompte|retenue|irpp|cnss|[$€£]|(?-i:(?<![^\W\d_])[A-Z]{3}))\s*$", line[max(0, a - 14):a]) is None:
             continue
         if re.search(r"\d", line[:a]) is None and re.match(r"(?i)\s*(?:(?:4[2-4]|6[34])\d{1,6} {1,20}[^\W\d_]|\d{3,5} (?:salaire|prime|indemnit|cotis|cnss|heure|retenue|cong))", line) is not None:   # "421 Personnel" is an account, "1000 Salaire de base" a code
             continue
         named = ((re.search(r"[:=]\s*\"?$", line[max(0, a - 4):a]) is not None and _of_pay(line[max(0, a - 24):a]) and _DATED.search(line[max(0, a - 10):a]) is None)   # "salary": 1985
                  or re.match(r"(?i) (?:nets?|brute?s?)(?![^\W\d_])", line[b:b + 8]) is not None or _listed(line, a, b))
-        if (named or _YEAR.fullmatch(x.group("v")) is None) and _NUMBERED.search(line[max(0, a - 30):a]) is None:
+        number = _NUMBERED.search(line[max(0, a - 30):a])
+        if number is not None and re.match(r"(?i)(?:h|j|d|poste|service|الس)", number.group()) is not None and re.search(r"(?i)(?:primes?|indemnit[ée]s?|salaires?) (?:de |d['’])?$", line[max(0, a - 48):a][:-len(number.group())]) is not None:
+            number = None   # "Prime de poste : 150"
+        if (named or _YEAR.fullmatch(x.group("v")) is None) and number is None:
             out += _each(line, a, b)
     return out
 
@@ -174,12 +185,12 @@ def _row(line: str, mark: str) -> list[tuple[int, int]]:
     for a, b in _cells(line, mark):
         cell = line[a:b]
         if _NUMBER.fullmatch(cell) is not None:
-            account = re.fullmatch(r"\s*(?:4[2-4]|5[1-3]|6[3-5])\d{1,6}\s*", cell) is not None and (least == 3 or re.match(r"[^\d\n]?\s*[^\W\d_]{3}", line[b:b + 20]) is not None)   # "640100;Salaires bruts"
+            account = re.fullmatch(r"\s*(?:4[2-5]|5[1-3]|6[3-5])\d{1,6}\s*", cell) is not None and (least == 3 or re.match(r"[^\d\n]?\s*[^\W\d_]{3}", line[b:b + 20]) is not None)   # "640100;Salaires bruts"
             if words and not account:
                 out += _amount(cell, a, least, least == 2)
-        elif cell.strip():
+        elif re.search(r"[^\W\d_]", cell) is not None:
             label = _words(cell[:120])
-            other = _OTHER.search(label) is not None
+            other = _other(label)
             words, least = not other, 2 if _of_pay(label) and not other else 3
             if _of_pay(label):
                 out += [(a + x, a + y) for x, y in _bare(cell)]
@@ -192,11 +203,10 @@ def _decimals(line: str) -> list[tuple[int, int]]:
 
 def _law(line: str, a: int) -> bool:
     """Is the amount at `a` the minimum wage, a limit of a tax table or the like?"""
-    before = line[max(0, a - 200):a]
-    end, scale = -1, False
+    before, end = line[max(0, a - 200):a], -1
     for m in _LAW.finditer(before):
-        end, scale = m.end(), re.match(r"(?i)bar|tranche|wage base|threshold|applies", m.group()) is not None
-    return end >= 0 and (scale or re.search(r"(?i)[;(+]|, ?[^\W\d]|(?<![^\W\d_])(?:plus|avec|and)(?![^\W\d_])", before[end:]) is None)
+        end = m.end()
+    return _SCALE.search(before) is not None or (end >= 0 and re.search(r"(?i)[;(+]|, ?[^\W\d]|(?<![^\W\d_])(?:plus|avec|and)(?![^\W\d_])", before[end:]) is None)
 
 
 def _is_titles(words: str, unit: str, titles: list[int], marks: list[str], row: bool, pay: bool) -> bool:
@@ -214,7 +224,7 @@ def find_salaries(text: str) -> list[tuple[int, int]]:
     lines = [(m.start(), m.group()) for m in _UNIT.finditer(text)]
     slips = [None if x is None else x.group("n") is not None for x in [_LABEL.fullmatch(unit) if len(unit) < 120 else None for _, unit in lines]]   # "Net : 1650 DT", and "Brut : 2010 DT" beside it
     for n, (at, unit) in enumerate(lines):
-        words = _GOODS.sub(" ", _words(unit))
+        words = _SCALE.sub(" ", _GOODS.sub(" ", _words(unit)))
         firm = _FIRM.search(unit) is not None
         if firm:
             words = _GAIN.sub(" ", words)
@@ -231,12 +241,12 @@ def find_salaries(text: str) -> list[tuple[int, int]]:
         sure = 0 if not (pay or titled) else 2 if _COSTS.search(unit) is not None and re.search(r"\d[ .,]?\d\d", unit) is not None else 3
         shop = sure == 0 and (billed or _SUBJECT.fullmatch(unit) is not None)
         bill = 0 if sure == 3 else 8 if shop and billed and len(marks) == 0 else bill - 1 if bill > 0 else 0
-        units.append((at, unit, sure, row, shop, marks, titles if titled else ("", [], 0)))
+        units.append((at, unit, sure, row, shop, marks, titles if titled else ("", [], 0, 0)))
     out: list[tuple[int, int]] = []
-    heat, costs, mark, columns, width = 0, 0, "", [], 0
+    heat, costs, mark, columns, width, other = 0, 0, "", [], 0, 0
     for n, (at, unit, sure, row, shop, marks, titles) in enumerate(units):
         cells = _cells(unit, mark) if columns else []
-        fits = len(columns) > 0 and (len(cells) == width or (len(cells) == width + 1 and unit[-1:] == mark))
+        fits = len(columns) > 0 and (len(cells) == width or (len(cells) == other and (other < width or unit[-1:] == mark)))
         others = _others(unit, marks) and (len(units[n - 1][5]) == 0 or "\n\n" in text[at - 2:at]) if fits and n > 0 else False   # "Ville;Pop;Alt": another table
         if sure == 3:
             heat = 15
@@ -248,7 +258,7 @@ def find_salaries(text: str) -> list[tuple[int, int]]:
         part = _PART.search(_words(unit)) is not None or re.match(r"\W{0,9}(?:4[2-5]|6[34])\d{1,6}(?!\d)", unit) is not None
         soon = row and any(x[2] == 3 for x in units[n + 1:n + 4]) and not any(x[4] for x in units[n + 1:n + 4])   # "Total brut 3 215,44", and pay is named on the next line
         if titles[1]:
-            mark, columns, width = titles
+            mark, columns, width, other = titles
             continue
         if not (sure > 0 or (heat > 0 and (row or heat > 12)) or (costs > 0 and part) or (soon and not shop)):   # beside the wages of a company, only its contributions
             continue

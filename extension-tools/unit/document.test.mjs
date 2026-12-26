@@ -49,6 +49,11 @@ test("the user can hide what people earn: columns, rows, and the lines of a pays
   assert.equal(await on("Nom|Salaire brut annuel|Net\nTrabelsi Mehdi|98452.117|22450.75"), "Nom|Salaire brut annuel|Net\n[NAME]|[AMOUNT]|[AMOUNT]");   // eight digits, and no phone number
   assert.equal(await on("Nom|Brut|Net à payer\nRim|1425.5000000000002|1174.5899999999999"), "Nom|Brut|Net à payer\n[NAME]|[AMOUNT]|[AMOUNT]");   // worked out by a formula
   assert.equal(await on("Nom|GSM|Net\nTrabelsi Mehdi|98452117|1450"), "Nom|GSM|Net\n[NAME]|[PHONE]|[AMOUNT]");
+  // each number stays below its own title: the last column, an empty cell, a row without a title
+  assert.equal(await on("Nom et prénom|Appointements|Retenues|Net\nTrabelsi Mehdi|2500|800|3300"), "Nom et prénom|Appointements|Retenues|Net\n[NAME]|[AMOUNT]|[AMOUNT]|[AMOUNT]");
+  assert.equal(await on("Nom|Prime|Transport|Avance|Net\nTrabelsi Mehdi|45.5||60|1287"), "Nom|Prime|Transport|Avance|Net\n[NAME]|[AMOUNT]||[AMOUNT]|[AMOUNT]");
+  assert.equal(await on("BULLETIN DE PAIE\nPrime de rendement|||85"), "BULLETIN DE PAIE|||\nPrime de rendement|||[AMOUNT]");
+  assert.equal(await on("Date|Compte|Libellé|Débit\n31/03/2026|640000|Salaires mars|12500.5"), "Date|Compte|Libellé|Débit\n31/03/2026|640000|Salaires mars|[AMOUNT]");
   const bills = "Compte|Intitulé|Débit|Crédit|Solde\n411002|Loyer|350.5|350.5|0";
   assert.equal(await on(bills), bills);
 });

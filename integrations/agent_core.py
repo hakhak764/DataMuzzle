@@ -94,7 +94,7 @@ def keep(text: str, e: Entity, prof: str = "dev") -> bool:
     """Should this detection be masked for a coding agent?"""
     if e.type == "UNVERIFIED" or not e.value.strip():
         return False
-    if prof == "full" or e.type == "AMOUNT":   # found only with HIDE_SALARIES=1
+    if prof == "full":
         return True
     if e.type in _DEV_SKIP:
         return False
@@ -121,11 +121,11 @@ def find(text: str, prof: str | None = None) -> list[Entity]:
     prof = prof or profile()
     if not text or not text.strip():
         return []
-    found = [e for e in detect(text) if keep(text, e, prof)]
+    found = [e for e in detect(text, amounts=False) if keep(text, e, prof)]
     if not hide_salaries():
         return found
-    # detect() takes "1450.500<tab>140.408" for a phone or a card, and keep() lets that go: it can still be what somebody earns
-    found, taken = [e for e in found if e.type != "AMOUNT"], bytearray(len(text))
+    # After keep(): detect() takes "1450.500<tab>140.408" for a phone or a card, keep() lets that go, and it can still be what somebody earns.
+    taken = bytearray(len(text))
     for e in found:
         taken[e.start:e.end] = b"\1" * (e.end - e.start)
     for a in salaries(text):
