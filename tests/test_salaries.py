@@ -418,6 +418,10 @@ def test_a_pasted_payroll_table_is_hidden_cell_by_cell(monkeypatch):
     ("Phone|Transport\n98452117|1500", []),
     ("Année;Salaire minimum\n2024;490", []),
     ("Année;Salaire plafonné CNSS\n2024;1630", []),
+    ("Email;Salary;Applicants\nhr@x.com;2400;12", ["2400"]),   # and no other column
+    ("Client;Email;Net à payer;Points\nSotupa;a@b.com;89,500;45", ["89,500"]),
+    ("Email;Salary survey;Score\na@b.com;yes;87", []),
+    ("Phone;Price;Wage index\n71234567;25;112", []),
 ])
 def test_a_table_of_pay_without_the_names(text, amounts):
     """What an office sends after it took the names out: a number of the person and the pay."""

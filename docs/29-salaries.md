@@ -26,8 +26,8 @@ plugins keep the real amounts in the session's file with the other values ([docs
 - An invoice, a quote or a new heading ("Stock :") ends it. A sentence that only tells the minimum wage, a tax scale or the average of a country stays
   readable, because that is nobody's secret: it has to consist of plain words only, with one figure for each time it names the law. With any other word
   ("plus que le SMIC : 1 910 €"), a second figure, or on a payslip, all its figures are hidden.
-- It runs last and takes only what nothing else hid, so turning it on uncovers nothing, in the same text or in a later one of the session: we found no
-  such case in 1,200 random sessions, nor in 300 of payroll lists.
+- It runs last and takes only what nothing else hid, so turning it on should uncover nothing, in the same text or in a later one of the session. Two reviews
+  found cases where it did. They are fixed, and 1,200 new sessions made to provoke it, in each of the MCP server, the plugins and the extension, show none.
 
 ## Before and after
 
@@ -69,7 +69,8 @@ Every round still found something, the last ones too: when the fifteenth varied 
 Tables, payslips, contracts and declarations are nearly complete (517 of 545 in the tables of round 7); chat and loose sentences are where it misses (107 of 155 in round 6).
 
 A sixteenth review looked at pasted tables and pay together, after the two were joined: 132 of 133 amounts hidden in 63 new texts, and the numbers of the
-people beside them (229 of 229) as without the option. It found that a session could forget a CIN first taken for pay; that is fixed, again tested by us only.
+people beside them (229 of 229) as without the option. It found that a session could forget a CIN first taken for pay. A short seventeenth
+read only that repair and found it incomplete. The second repair is tested by us only.
 All of it is invented text, so expect less on real files.
 
 **False alarms.** On harmless payroll lines, 34 of 136 have something hidden with the option, 12 without. Of the 100 harmless lines of

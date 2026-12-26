@@ -269,7 +269,7 @@ class Vault:
 
     def tag_for(self, etype: str, value: str) -> str:
         tag = self.by_value.get(value)
-        if tag and (etype == "AMOUNT" or not tag.startswith(f"[{PREFIX}AMOUNT_")):   # first hidden as pay, then found under "CIN": looked for from now on
+        if tag and (etype == "AMOUNT" or not tag.startswith(f"[{PREFIX}AMOUNT_")):   # first hidden as pay, then found under "CIN": from now on it is a CIN
             return tag
         n = self.counters.get(etype, 0) + 1
         self.counters[etype] = n
@@ -280,7 +280,7 @@ class Vault:
         return tag
 
     def _look_for(self, kind: str, value: str) -> None:
-        if distinctive(kind, value) and not _ordinary(kind, value):
+        if distinctive(kind, value) and not _ordinary(kind, value) and not (kind == "AMOUNT" and value in self.wanted):
             self.wanted[value] = kind
             self.lengths.setdefault(value[:6], set()).add(len(value))
 

@@ -186,7 +186,8 @@ class Again {
   add(type, value) {
     const bare = value.replace(/[.,;:!?؟،)]+$/u, "");   // "hunter2X9." at the end of a sentence comes back as "hunter2X9"
     if (bare !== value) this.add(type, bare);
-    if (this.values.has(value) || !distinctive(type, value)) return;
+    const before = this.values.get(value);
+    if ((before && (before !== "AMOUNT" || type === "AMOUNT")) || !distinctive(type, value)) return;   // first hidden as pay, then found under "CIN": from now on it is a CIN
     if (type === "PER") for (const w of parts(value)) this.words.add(folded(w));
     this.values.set(value, type);
     const head = value.slice(0, 6);

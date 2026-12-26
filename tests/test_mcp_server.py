@@ -1102,6 +1102,21 @@ def test_a_number_first_hidden_as_pay_is_known_by_its_title(monkeypatch):
     assert "104512" not in vault.mask(text, worker.check(text, "full", [], vault.known("text")), "text")
 
 
+def test_a_cin_in_a_row_of_pay_stays_a_cin(monkeypatch):
+    """An amount is not looked for right behind another number, a CIN is."""
+    monkeypatch.setenv("HIDE_SALARIES", "1")
+    text = "CIN : 11.450.750\nNom;Dossier;Salaire net\nRim;11.450.750;1200,500\n\nStock :\n3 11.450.750"
+    assert (text.rindex("11.450"), len(text)) in {(s, e) for _, s, e in worker.check(text, "full", [], [])}
+
+
+def test_many_amounts_and_escapes_take_no_time():
+    row = "Rim;Compta \\u00e9t\\u00e9 \\u00e0;1000,001\n"
+    spans = [("AMOUNT", (i + 1) * len(row) - 9, (i + 1) * len(row) - 1) for i in range(15_000)]
+    start = time.perf_counter()
+    assert len(worker.spread(row * 15_000, spans, [])) == 15_000
+    assert time.perf_counter() - start < 10
+
+
 def test_an_amount_cut_by_another_value_leaves_escapes_whole(monkeypatch):
     monkeypatch.setenv("HIDE_SALARIES", "1")
     text = json.dumps({"salaire net": "2\u00a0150,00", "cin": "07412580"})

@@ -58,7 +58,7 @@ _PART = re.compile(
 _NAME = re.compile(rf"{_START}(?i:nom|pr[ée]nom|name|salari[ée]e?s?|employ[ée]e?s?|employees?|ouvriers?|matricule|mat|staff|collaborat(?:eur|rice)s?|agents?|b[ée]n[ée]ficiaires?|workers?|emp){_STOP}|{_AR}(?:[اإ]سم|موظف|[أا]جير|عامل){_END}")
 # The names are gone, and one person a row is left: "CIN;Salaire net".
 _PRIVATE = re.compile(rf"{_START}(?i:cin|cnie|cnss|cnas|nni|national id|iqama|passe?port|rib|iban|t[ée]l|t[ée]l[ée]phone|phone|gsm|mobile|whatsapp|e-?mail){_STOP}|{_AR}(?:هوية|بطاقة|هاتف|جوال|جواز|[إا]قامة|[آا]يبان){_END}")
-_SURE = re.compile(rf"{_START}(?i:salaires?|sal[ae]ry|salaries|wages?|pay|net [àa] payer|net pay[ée]|(?:net|gross|basic|monthly) pay){_STOP}|{_AR}(?:راتب|رواتب|مرتب|[أا]جر|[أا]جور|معاش|شهرية){_END}")
+_SURE = re.compile(rf"{_START}(?i:salaires?|sal[ae]ry|salaries|wages?|pay|net [àa] payer|net pay[ée]|(?:net|gross|basic|monthly) pay)(?! (?i:index|survey|status|grade|scale|range|type|slip|date)){_STOP}|{_AR}(?:راتب|رواتب|مرتب|[أا]جر|[أا]جور|معاش|شهرية){_END}")
 _STAFF = re.compile(rf"{_START}(?i:salari[ée]e?s?|employ[ée]e?s?|employees?|ouvriers?|staff){_STOP}|{_AR}(?:موظف|موظفين|[أا]جير|عامل){_END}")
 _MONEY = re.compile(rf"{_START}(?i:montants?|amounts?|virement|vir[ée]|total due|rate(?=/| per)|pr[êe]ts?|mensualit[ée]s?|reste d[ûu]|loans?|[àa] payer|{_MONTH}){_STOP}|{_AR}مبلغ{_END}")
 # The columns of a declaration of three months, or of a year.
@@ -160,11 +160,12 @@ def _titles(line: str) -> tuple[str, list[tuple[int, bool]], int, int]:
             months = len([w for w in names if _PERIOD.search(w) is not None]) > 1 and (staff or any(_CREW.search(w) is not None for w in names))
             pays = [_of_pay(w) or (staff and _MONEY.search(w) is not None) or (months and _PERIOD.search(w) is not None) or (named and re.search(r"(?i)^\W*montants? (?:vir|vers)[ée]", w) is not None) for w in names]
             pay = len([w for w in pays if w])
-            if pay > 1 or (pay == 1 and (named or (any(_SURE.search(w) is not None for w in names) and any(_PRIVATE.search(w) is not None and _SURE.search(w) is None for w in names)))):
+            nameless = pay == 1 and not named and any(_SURE.search(w) is not None and _LAW.search(w) is None for w in names) and any(_PRIVATE.search(w) is not None and _SURE.search(w) is None for w in names)
+            if pay > 1 or (pay == 1 and named) or nameless:
                 hours = [n for n, w in enumerate(names) if re.search(r"(?i)heures?|hres|hours?|jours?|days?", w) is not None][:1]
                 columns = []
                 for n, w in enumerate(names):   # "Heures", then "Taux": what an hour is paid. "Base", then "Taux" is a rate of tax.
-                    if w.strip() != "" and (not _other(w) or (len(hours) > 0 and hours[0] < n and re.fullmatch(r"(?i)\W*(?:taux|rate)\W*", w) is not None)):
+                    if w.strip() != "" and (pays[n] or not nameless) and (not _other(w) or (len(hours) > 0 and hours[0] < n and re.fullmatch(r"(?i)\W*(?:taux|rate)\W*", w) is not None)):
                         columns.append((n, pays[n]))
                 return mark, columns, len(cells), len(cells) + (-1 if line[-1:] == mark else 1)
             return "", [], 0, 0

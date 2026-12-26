@@ -161,8 +161,9 @@ def merge(spans: list[Span]) -> list[Span]:
 def _paid(text: str, hidden: list[Span], amounts: list[Span]) -> list[Span]:
     """What is left of the amounts beside the rest: "22 609 121,1234567" is a phone and a passport, though it can be read as one amount."""
     escapes = list(ESCAPE.finditer(text)) if amounts else []
+    begins = [m.start() for m in escapes]
     found = add_amounts(text, [Entity(k, s, e, "") for k, s, e in hidden], [Entity(k, s, e, "") for k, s, e in merge(amounts)])
-    left = [_whole_escapes(escapes, [m.start() for m in escapes], x.start, x.end) for x in found if x.type == "AMOUNT"]
+    left = [_whole_escapes(escapes, begins, x.start, x.end) for x in found if x.type == "AMOUNT"]
     return [("AMOUNT", *whole) for whole in left if whole is not None]
 
 
@@ -174,7 +175,8 @@ def spread(text: str, spans: list[Span], known: list[tuple[str, str]]) -> list[S
     own = merge([x for x in spans if x[0] != "AMOUNT"])
     paid = _paid(text, own, [x for x in spans if x[0] == "AMOUNT"])
     values, on_one_line = {}, {}
-    for kind, value in [*known, *((k, text[s:e]) for k, s, e in spans if k != "AMOUNT"), *((k, text[s:e]) for k, s, e in paid)]:
+    seen = [*known, *((k, text[s:e]) for k, s, e in spans if k != "AMOUNT"), *((k, text[s:e]) for k, s, e in paid)]
+    for kind, value in sorted(seen, key=lambda x: x[0] != "AMOUNT"):   # amounts first: a CIN that also stood in a row of pay stays a CIN
         value = value.rstrip('\\"')   # as it stands in JSON: hiding the closing quote elsewhere would break that file
         if distinctive(kind, value) and not re.search(r"[\r\n]", value):
             values[value] = kind

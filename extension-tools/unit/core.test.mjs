@@ -134,6 +134,10 @@ test("amounts of pay stay, so that the AI can check them, unless the user hides 
   const v = new Vault("KQT");
   assert.equal(hide("Nom\tPasseport\tSalaire\nJoby\t1284521\t3000", v, undefined, on), "Nom\tPasseport\tSalaire\n[NAME_KQT1]\t[PASSPORT_KQT1]\t[AMOUNT_KQT1]");
   assert.equal(hide("et le 1284521 ?", v, undefined, on), "et le [PASSPORT_KQT1] ?");
+  // a number in a row of pay that has a title elsewhere is known behind another number too, where an amount is not looked for
+  const w = new Vault("KQT");
+  hide("Paie novembre\nRim;1.450.750;1450,500\n\nMatricule;Nom\n1.450.750;Rim", w, undefined, on);
+  assert.ok(!hide("Tél,Passeport,Salaire net\n22 609 121,1.450.750,900", w, undefined, on).includes("1.450.750"));
 });
 test("looking for salaries in a long text freezes no page", () => {
   for (const text of [`{"salary":1450,"v":[${"0.123,".repeat(16000)}`, `salaire ${"- ".repeat(50000)}`, `paie\n${"1,2,".repeat(25000)}`, `salaire\t1${" ".repeat(100000)}x`]) {

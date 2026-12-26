@@ -121,6 +121,15 @@ def test_a_number_first_hidden_as_pay_is_known_by_its_title(monkeypatch, state):
             assert v.mask("grep: 12345678 trouvé", "dev")[0] == "grep: [DM_NATID_1] trouvé"
 
 
+def test_a_cin_in_a_row_of_pay_stays_a_cin(monkeypatch, state):
+    """An amount is not looked for right behind another number, a CIN is."""
+    monkeypatch.setenv("HIDE_SALARIES", "1")
+    with core.open_vault("s5") as v:
+        v.mask("Matricule;Nom\n11.450.750;Rim", "dev")
+        out, _ = v.mask("Nom;Dossier;Salaire net\nRim;11.450.750;1200,500\n\nStock :\n3 11.450.750", "dev")
+    assert "11.450.750" not in out
+
+
 def test_an_odd_amount_is_known_again(monkeypatch, state):
     monkeypatch.setenv("HIDE_SALARIES", "1")
     with core.open_vault("s4") as v:
