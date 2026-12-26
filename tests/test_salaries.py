@@ -226,7 +226,7 @@ def left(text):
     ("Paie 2026\nSami Trablou : 850,000", "Paie 2026\nSami Trablou : █"),
     ("État de paie 2026-11\nNom;Montant\nSami Trablou;850,000", "État de paie 2026-11\nNom;Montant\nSami Trablou;█"),
     ("Matricule;Nom;Octobre;Novembre;Total\n12;Sami Trablou;850,000;860,000;1 710,000", "Matricule;Nom;Octobre;Novembre;Total\n12;Sami Trablou;█;█;█"),
-    ("الاسم\tجانفي\tفيفري\nسامي\t850\t860", "الاسم\tجانفي\tفيفري\nسامي\t█\t█"),
+    ("الموظف\tجانفي\tفيفري\nسامي\t850\t860", "الموظف\tجانفي\tفيفري\nسامي\t█\t█"),
     ("Déclaration CNSS T4 2026\nTRABLOU SAMI : 2 610,000", "Déclaration CNSS T4 2026\nTRABLOU SAMI : █"),
     (";Octobre;Novembre\nBrut;850,000;850,000\nCNSS;82,280;82,280\nNet;742,300;742,300", ";Octobre;Novembre\nBrut;█;█\nCNSS;█;█\nNet;█;█"),
     ("Nom;Prénom;Montant viré\nTrablou;Sami;742,300", "Nom;Prénom;Montant viré\nTrablou;Sami;█"),
@@ -234,6 +234,18 @@ def left(text):
     ("Barème IRPP 2026 : revenu annuel 18 640 DT, quel taux ?", "Barème IRPP 2026 : revenu annuel █ DT, quel taux ?"),
     ("SMIC 1 823,03 €, en CDI 1 950 € brut", "SMIC █ €, en CDI █ € brut"),
     ("Le SMIG est de 528 DT.\nEn Octobre : 640 DT net", "Le SMIG est de 528 DT.\nEn Octobre : █ DT net"),
+    # the fifteenth
+    ("| Rubrique | Montant |\n|---|---|\n| Brut | 2150,000 |\n| Retenues | 530,284 |\n| Net | 1619,716 |", "| Rubrique | Montant |\n|---|---|\n| Brut | █ |\n| Retenues | █ |\n| Net | █ |"),
+    ("Basic : 4500\nHousing : 800\nTransport : 300\nNet : 5600", "Basic : █\nHousing : █\nTransport : █\nNet : █"),
+    ("Merci de faire la fiche de Omar, brut 1 350", "Merci de faire la fiche de Omar, brut █"),
+    ("Rim : base 1 700, prime 80, transport 60", "Rim : base █, prime █, transport █"),
+    ("كريم: الأساسي 8200، البدلات 1100، الصافي 8480", "كريم: الأساسي █، البدلات █، الصافي █"),
+    ("Net avant impôt : 2 223,00 €", "Net avant impôt : █ €"),
+    ('[{"nom":"Saidi","brut":1400,"net":1120}]', '[{"nom":"Saidi","brut":█,"net":█}]'),
+    ("Salarié;Oct;Nov;Déc\nSaidi;1400;1410;1420", "Salarié;Oct;Nov;Déc\nSaidi;█;█;█"),
+    ("Matricule;Nom;01/2026;02/2026\n12;Saidi;1400;1410", "Matricule;Nom;01/2026;02/2026\n12;Saidi;█;█"),
+    ("Prêts au personnel\nNom ; Montant prêt ; Mensualité\nSaidi ; 3 000,000 ; 250,000", "Prêts au personnel\nNom ; Montant prêt ; Mensualité\nSaidi ; █ ; █"),
+    ("Employé;Prêt;Mensualité;Reste dû\nSaidi;3000;250;1750", "Employé;Prêt;Mensualité;Reste dû\nSaidi;█;█;█"),
     ("Je suis au SMIC à 1 480 € net", "Je suis au SMIC à █ € net"),
     ("He is on minimum wage at £1,983.80 a month", "He is on minimum wage at £█ a month"),
     ("Salaires de novembre :\nRim Zouari,1450.75,1187.31\nSami Jlassi,1450,1187", "Salaires de novembre :\nRim Zouari,█,█\nSami Jlassi,█"),
@@ -302,6 +314,10 @@ def test_amounts_of_pay_are_found(text, shown):
     "Le salaire minimum en Allemagne : 13,90 € de l'heure en 2026.",
     "Le SMIC est à 1 823,03 € brut par mois.",
     "SMAG journalier : 20,320 dinars.",
+    "Nom;janvier;février\nHôtel Azur;1200;1300",
+    "Nom du client;Janvier;Février\nHôtel Azur;1200;1300",
+    "Poids (kg);A;B\nBrut;1250;1400\nNet;1180;1320",
+    "Résultat net avant impôt : 48 000,000",
     "Produit;Octobre;Novembre\nHuile;850,000;910,000",
     "Je paie 2 000 DT de loyer.",
     "Le SMIC est de 1 801,80 € brut soit 1 426,30 € net.",
@@ -394,7 +410,7 @@ def test_an_address_that_begins_in_the_amount_goes_too(monkeypatch):
 def test_long_texts_take_no_time():
     for text in ("salaire 1 200,000 " * 6000, "net " * 25000, "paie\n" + "1 " * 50000, "salaire;" * 12000, 'net,"' * 20000, "Net\t" * 20000 + "\n" + "1200\t" * 20000,
                  "Salaire\t" + "_" * 100000, "salaire 1" + " 123" * 25000, "salaire compte" + " " * 50000 + " 1200 a" * 7000, '{"salary":1200,' * 7000,
-                 "salaire\t1" + " " * 100000 + "x", "paie " + "1" * 100000, "salaire smic " * 7000 + " 1 200,000" * 3000, "SMIC " + "1 200 € brut par mois et " * 4000 + "\u25a1", "barème irpp " + "en la € " * 12000 + "\u25a1", 'salaire,"b",' * 9000, "salaire \r" * 12000, "salaire " + "12: " * 25000, '{"salary":1450,"v":[' + "0.123," * 16000):
+                 "salaire\t1" + " " * 100000 + "x", "paie " + "1" * 100000, "salaire smic " * 7000 + " 1 200,000" * 3000, "SMIC " + "1 200 € brut par mois et " * 4000 + "\u25a1", "barème irpp " + "en la € " * 12000 + "\u25a1", 'salaire,"b",' * 9000, "salaire \r" * 12000, "Brut;1200\nNet;1000\n" * 5000, "Paie;" + "oct-26;" * 14000, '"brut":1,' * 11000, "salaire " + "12: " * 25000, '{"salary":1450,"v":[' + "0.123," * 16000):
         start = time.perf_counter()
         salaries(text)
         assert time.perf_counter() - start < 6, text[:20]

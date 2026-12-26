@@ -60,6 +60,10 @@ payslips, exports, e-mails and chats before they read the code. What they found 
 | 12, comma files, exports, mail and chat, 59 texts | 173 of 178 (97%) | 0 of 40 |
 | 13, the same kinds, 62 texts | 192 of 201 (96%) | 1 of 40 |
 | 14, the same kinds, 62 texts | 168 of 178 (94%) | 2 of 50 |
+| 15, 60 documents an accounting office handles most | 256 of 261 (98%) | 2 of 40 |
+
+Every round still found something, the last ones too: when the fifteenth varied the wording and the layout on purpose, much more came through than in its
+60 documents. The fixes after it were tested by us, not by another round.
 
 Tables, payslips, contracts and declarations are nearly complete (517 of 545 in the tables of round 7); chat and loose sentences are where it misses (107 of 155 in round 6).
 All of it is invented text, so expect less on real files.
@@ -70,7 +74,8 @@ French, English, Arabic and Turkish it hides 24 amounts, about a third of them r
 ## What still gets through
 
 - Amounts written in words ("mille quatre cents dinars").
-- A list of names and amounts with no word of pay anywhere ("Nom;Montant", then the rows): it could be customers.
+- A list of names and amounts with no word of pay anywhere ("Nom;Montant" or "Nom;Octobre;Novembre", then the rows): it could be customers.
+- A table pasted with one cell on each line and only "Brut" and "Net" as titles; the reason of an amount behind it ("Karim;200;avance").
 - Pay with no word that says so ("Lotfi 45/j", "il me reste 2 496 € après l'URSSAF"), or with a word of dialect or a turn of phrase we don't know: people
   have many ways to say what they earn, and each review found a few more.
 - One-digit amounts, percentages of pay, and "0".
@@ -86,4 +91,5 @@ A sheet of one megabyte (some 15,000 rows) holds the page up for about six secon
 
 In rows of numbers without titles ("1450;Rim Zouari", "1042;1850;1497") a number before the first name stays, because it may be the number of the person.
 
-And hidden though it is no salary: a list with commas right below a line about pay ("Vis,M8,3400"), the total of a payroll tax return, fees with withholding tax, "to be paid: ..." in a line right below a payslip.
+And hidden though it is no salary: a list with commas right below a line about pay ("Vis,M8,3400"), days or targets in a table of employees by month, the premium
+of an insurance, the total of a payroll tax return, fees with withholding tax, "to be paid: ..." in a line right below a payslip.
