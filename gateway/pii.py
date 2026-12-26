@@ -145,6 +145,10 @@ def _keep_older(numtext: str, spans: list[tuple[str, int, int]], older: list[tup
     return [x for n, x in enumerate(spans) if not gone[n]]
 
 
+def hide_salaries() -> bool:
+    return os.environ.get("HIDE_SALARIES", "").strip().lower() in {"1", "true", "yes", "on"}
+
+
 def salaries(text: str) -> list[Entity]:
     """The amounts of a payslip, a contract or a list of salaries. detect() leaves them alone unless HIDE_SALARIES=1: an AI can't add up what
     it doesn't see."""
@@ -229,7 +233,7 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
         for i in range(s, e):
             taken[i] = True
         found.append(ent(etype, s, e))
-    if os.environ.get("HIDE_SALARIES") == "1":   # last: only what nothing else took, so that the switch uncovers nothing
+    if hide_salaries():   # last: only what nothing else took, so that the switch uncovers nothing
         for s, e in find_salaries(norm):
             for m in re.finditer(r"\d[^\ue000]*", "".join("\ue000" if taken[i] else norm[i] for i in range(s, e))):
                 found.append(ent("AMOUNT", s + m.start(), s + m.end()))

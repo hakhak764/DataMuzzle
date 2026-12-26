@@ -69,6 +69,24 @@ def left(text):
     ("<Brut>2654.30</Brut><NetAPayer>2071.88</NetAPayer>", "<Brut>█</Brut><NetAPayer>█</NetAPayer>"),
     ("الراتب بين 10000 و12000", "الراتب بين █ و█"),
     ("Net payé en euros1 384,95", "Net payé en euros█"),
+    # the third one
+    ("Nom;Service;Brut;Net\nTrabelsi;Service fournisseurs;2100;1700\nAyari;Production;1900;1500", "Nom;Service;Brut;Net\nTrabelsi;Service fournisseurs;█;█\nAyari;Production;█;█"),
+    ("Salaires : Ali 1985, Mourad 2015", "Salaires : Ali █, Mourad █"),
+    ("Salaires :\n[NAME_KQT1] 1450\n**Ali** : 1450\n1450 Ali", "Salaires :\n[NAME_KQT1] █\n**Ali** : █\n█ Ali"),
+    ("Le barème change en 2026. Hanen gagne 1450 DT, le barème ne la touche pas.", "Le barème change en 2026. Hanen gagne █ DT, le barème ne la touche pas."),
+    ("Elle est payée au SMIG plus 200 DT de prime", "Elle est payée au SMIG plus █ DT de prime"),
+    ("Il gagne 1450,5 et elle, 1200\nSami 1500", "Il gagne █ et elle, █\nSami █"),
+    ("Nom\tSalaire brut annuel\tNet\nTrabelsi Mehdi\t98452.117\t22450.750", "Nom\tSalaire brut annuel\tNet\nTrabelsi Mehdi\t█\t█"),
+    ("Elle touche 14,20 € net de l'heure", "Elle touche █ € net de l'heure"),
+    ("Basic 3000\nHRA 1500\nNet 4500", "Basic █\nHRA █\nNet █"),
+    ("Net : 1650 DT\nBrut : 2010 DT", "Net : █ DT\nBrut : █ DT"),
+    ("Employé;Montant viré\nAli;1450\nSana;1320", "Employé;Montant viré\nAli;█\nSana;█"),
+    ("سلفة للموظف بقيمة 300 دينار", "سلفة للموظف بقيمة █ دينار"),
+    ("Compensation: 95,000 USD", "Compensation: █ USD"),
+    ("Salario bruto 2.150,00 €; Bruttogehalt: 3.900 € monatlich", "Salario bruto █ €; Bruttogehalt: █ € monatlich"),
+    ('{"baseSalary": 4200.5, "net_pay": 3150.40, "year": 2026}', '{"baseSalary": █, "net_pay": █, "year": 2026}'),
+    ("Rubrique 1000 Salaire de base 1850", "Rubrique 1000 Salaire de base █"),
+    ("Salaires nov :\nAli 1200\n\nStock :\nvis 1200\nclous 850", "Salaires nov :\nAli █\n\nStock :\nvis 1200\nclous 850"),
     # a payslip: the word stands on the first line only
     ("BULLETIN DE PAIE\nBase\t1200,000\nPrime de rendement\t150,000\nRetenue CNSS\t123,930\nNet à payer\t1 105,420",
      "BULLETIN DE PAIE\nBase\t█\nPrime de rendement\t█\nRetenue CNSS\t█\nNet à payer\t█"),
@@ -113,6 +131,11 @@ def test_amounts_of_pay_are_found(text, shown):
     "أجرة الشحن 120 دينار",
     "Tranche IRPP : de 5 000 à 10 000 DT",
     "Net du poisson 850 g, brut 1 000 g, prix 14,90 €",
+    "CA net : 120 000 €, résultat brut 45 000 €",
+    "Salaire moyen en France : 2 735 €",
+    "CREATE TABLE salary (name VARCHAR(255), amount INT)",
+    "Salary report exported: 214 rows, 12 columns, 384 KB",
+    "Paie de décembre 2025",
 ])
 def test_other_numbers_stay(text):
     assert left(text) == text
@@ -143,6 +166,12 @@ def test_off_unless_asked(monkeypatch):
     assert {"PER", "PHONE"} <= {e.type for e in found}
 
 
+@pytest.mark.parametrize("value,hidden", [("1", True), ("true", True), ("YES", True), (" on ", True), ("0", False), ("false", False), ("", False)])
+def test_the_switch_reads_true_as_well_as_1(monkeypatch, value, hidden):
+    monkeypatch.setenv("HIDE_SALARIES", value)
+    assert any(e.type == "AMOUNT" for e in detect("Salaire net : 1 450,750 DT")) == hidden
+
+
 def test_the_switch_uncovers_nothing(monkeypatch):
     """Where a number rule and an amount want the same figures, all of them are hidden."""
     for text in ("Paie de Mme Rekik, 22 avenue Habib Bourguiba 1001 Tunis : 1 450 DT", "salaire: %6D%6F%75%6E%61%40mail.tn 1450.500"):
@@ -162,7 +191,8 @@ def test_the_switch_uncovers_nothing(monkeypatch):
 
 def test_long_texts_take_no_time():
     for text in ("salaire 1 200,000 " * 6000, "net " * 25000, "paie\n" + "1 " * 50000, "salaire;" * 12000, 'net,"' * 20000, "Net\t" * 20000 + "\n" + "1200\t" * 20000,
-                 "Salaire\t" + "_" * 100000, "salaire 1" + " 123" * 25000, "salaire compte" + " " * 50000 + " 1200 a" * 7000, '{"salary":1200,' * 7000):
+                 "Salaire\t" + "_" * 100000, "salaire 1" + " 123" * 25000, "salaire compte" + " " * 50000 + " 1200 a" * 7000, '{"salary":1200,' * 7000,
+                 "salaire\t1" + " " * 100000 + "x", '{"salary":1450,"v":[' + "0.123," * 16000):
         start = time.perf_counter()
         salaries(text)
         assert time.perf_counter() - start < 2, text[:20]

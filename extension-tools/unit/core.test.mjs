@@ -127,6 +127,13 @@ test("amounts of pay stay, so that the AI can check them, unless the user hides 
   // an amount hidden once is no secret elsewhere: "1 450,750" can be a price in the next line
   assert.equal(hide("Salaire : 1 450,750 DT.\n\nBonjour,\nVoici le devis.\nMerci de le lire.\nCarrelage : 1 450,750 DT", undefined, undefined, on).endsWith("Carrelage : 1 450,750 DT"), true);
 });
+test("looking for salaries in a long text freezes no page", () => {
+  for (const text of [`{"salary":1450,"v":[${"0.123,".repeat(16000)}`, `salaire ${"- ".repeat(50000)}`, `paie\n${"1,2,".repeat(25000)}`, `salaire\t1${" ".repeat(100000)}x`]) {
+    const start = performance.now();
+    DataMuzzle.salaries(text);
+    assert.ok(performance.now() - start < 3000, `${text.slice(0, 20)} ${performance.now() - start}`);
+  }
+});
 test("a category switched off stays visible", () => {
   assert.equal(hide("Wei Zhang 415-555-0132", undefined, undefined, { categories: { name: false } }), "Wei Zhang [PHONE_KQT1]");
 });

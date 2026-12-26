@@ -47,7 +47,7 @@ OUT = ROOT / "extension" / "detector" / "detector.js"
 # What the extension calls: the detector, the amounts of a payslip, and the coding-agent plugin's test for "this secret is only source code".
 ENTRIES = {"detect": ("gateway.pii", "detect"), "salaries": ("gateway.pii", "salaries"), "codeLikeSecret": ("integrations.agent_core", "_code_like_secret")}
 # Values known at build time: branches that depend on them are dropped.
-ASSUME = {"use_llm": False, "use_presidio": False, "os.environ.get('TAGGER_MODEL')": False, "os.environ.get('HIDE_SALARIES') == '1'": False}
+ASSUME = {"use_llm": False, "use_presidio": False, "os.environ.get('TAGGER_MODEL')": False, "hide_salaries()": False}
 # Python functions replaced by a hand-written one in runtime.js.
 HAND_PORTED = {
     "gateway.normalize": ("gateway/normalize.py", "fb922e3baff2", {"normalize": "py.normalize", "to_original": "py.toOriginal"}),
