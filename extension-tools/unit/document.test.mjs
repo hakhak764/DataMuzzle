@@ -47,6 +47,8 @@ test("the user can hide what people earn: columns, rows, and the lines of a pays
   assert.equal(await on("Salarié|Trabelsi Mehdi|Ben Salah Nejla\nCIN|08452196|07123455\nSalaire|1850.5|1100"), "Salarié|[NAME]|[NAME]\nCIN|[ID]|[ID]\nSalaire|[AMOUNT]|[AMOUNT]");
   assert.equal(await on("BULLETIN DE PAIE\nSalaire de base|1850.5\nRetenue CNSS|169.9\nNet à payer|1520.25"), "BULLETIN DE PAIE|\nSalaire de base|[AMOUNT]\nRetenue CNSS|[AMOUNT]\nNet à payer|[AMOUNT]");
   assert.equal(await on("Nom|Salaire brut annuel|Net\nTrabelsi Mehdi|98452.117|22450.75"), "Nom|Salaire brut annuel|Net\n[NAME]|[AMOUNT]|[AMOUNT]");   // eight digits, and no phone number
+  assert.equal(await on("Nom|Brut|Net à payer\nRim|1425.5000000000002|1174.5899999999999"), "Nom|Brut|Net à payer\n[NAME]|[AMOUNT]|[AMOUNT]");   // worked out by a formula
+  assert.equal(await on("Nom|GSM|Net\nTrabelsi Mehdi|98452117|1450"), "Nom|GSM|Net\n[NAME]|[PHONE]|[AMOUNT]");
   const bills = "Compte|Intitulé|Débit|Crédit|Solde\n411002|Loyer|350.5|350.5|0";
   assert.equal(await on(bills), bills);
 });

@@ -94,7 +94,7 @@ def keep(text: str, e: Entity, prof: str = "dev") -> bool:
     """Should this detection be masked for a coding agent?"""
     if e.type == "UNVERIFIED" or not e.value.strip():
         return False
-    if prof == "full":
+    if prof == "full" or e.type == "AMOUNT":   # found only with HIDE_SALARIES=1
         return True
     if e.type in _DEV_SKIP:
         return False

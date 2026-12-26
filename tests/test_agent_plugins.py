@@ -71,6 +71,14 @@ def test_dev_profile_keeps_real_values(text, expected):
     assert any(expected in v for v in values(text)), values(text)
 
 
+def test_salaries_are_masked_when_asked(monkeypatch):
+    text = "Salaire brut : 2 850 €, CNSS : 1 450,750 DT"
+    monkeypatch.delenv("HIDE_SALARIES", raising=False)
+    assert core.find(text, "dev") == []
+    monkeypatch.setenv("HIDE_SALARIES", "1")
+    assert [e.value for e in core.find(text, "dev")] == ["2 850", "1 450,750"]
+
+
 def test_full_profile_also_masks_places():
     t = "Livraison au 12 rue de Marseille, Tunis"
     assert not any(e.type == "LOC" for e in core.find(t, "dev"))

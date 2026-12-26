@@ -124,8 +124,16 @@ test("amounts of pay stay, so that the AI can check them, unless the user hides 
   // a line added under a list that is hidden already
   const list = hide("Salaires nov :\nHajer 850\nNoura 920\nSkander 1100\nMouna 990\nAnis 1210", undefined, undefined, on);
   assert.equal(hide(`${list}\nRidha 1450`, undefined, undefined, on).endsWith("1450"), false);
-  // an amount hidden once is no secret elsewhere: "1 450,750" can be a price in the next line
-  assert.equal(hide("Salaire : 1 450,750 DT.\n\nBonjour,\nVoici le devis.\nMerci de le lire.\nCarrelage : 1 450,750 DT", undefined, undefined, on).endsWith("Carrelage : 1 450,750 DT"), true);
+  // a round amount hidden once can be a price in the next line; 1 450,750 is the same amount again
+  const again = (v) => hide(`Salaire : ${v} DT.\n\nBonjour,\nVoici le devis.\nMerci de le lire.\nCarrelage : ${v} DT`, undefined, undefined, on).endsWith(`Carrelage : ${v} DT`);
+  assert.equal(again("1 200,000"), true);
+  assert.equal(again("1 450,750"), false);
+  // written another way
+  for (const t of ["Salaire net : 1&nbsp;450,750 DT", '{"text":"Salaire net : 1\\u00a0450,750 DT"}', "Salaire net&#160;: 1&#160;450,750 DT"]) assert.match(hide(t, undefined, undefined, on), /Salaire net(?:&#160;)? ?: \[AMOUNT_KQT1\] DT/, t);
+  // the passport number below its title stays one, and is known in the next message
+  const v = new Vault("KQT");
+  assert.equal(hide("Nom\tPasseport\tSalaire\nJoby\t1284521\t3000", v, undefined, on), "Nom\tPasseport\tSalaire\n[NAME_KQT1]\t[PASSPORT_KQT1]\t[AMOUNT_KQT1]");
+  assert.equal(hide("et le 1284521 ?", v, undefined, on), "et le [PASSPORT_KQT1] ?");
 });
 test("looking for salaries in a long text freezes no page", () => {
   for (const text of [`{"salary":1450,"v":[${"0.123,".repeat(16000)}`, `salaire ${"- ".repeat(50000)}`, `paie\n${"1,2,".repeat(25000)}`, `salaire\t1${" ".repeat(100000)}x`]) {

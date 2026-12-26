@@ -55,13 +55,14 @@ function around(tags, e) {
     if (from >= e.end) return out;
   }
 }
-/** In order, and joined where they overlap; the longest names the type, and the title of a column before a guess. parts: what was joined. */
+/** In order, and joined where they overlap; the longest names the type, and the title of a column before a guess. parts: what was joined. paid: it can be an amount of pay too. */
 function join(list, text) {
   const out = [];
-  for (const e of [...list].sort((a, b) => a.start - b.start || b.end - a.end || !!b.sure - !!a.sure)) {
+  for (const e of [...list].sort((a, b) => a.start - b.start || b.end - a.end || (a.type === "AMOUNT") - (b.type === "AMOUNT") || !!b.sure - !!a.sure)) {
     const last = out.at(-1);
     if (!last || e.start >= last.end) { out.push({ ...e, size: e.end - e.start }); continue; }
     if (e.value !== last.value) (last.parts ??= [{ type: last.type, value: last.value }]).push({ type: e.type, value: e.value });
+    if (e.type === "AMOUNT" && e.value === last.value) last.paid = true;
     if (e.end - e.start > last.size) { last.type = e.type; last.size = e.end - e.start; }
     if (e.end > last.end) { last.end = e.end; last.value = text.slice(last.start, last.end); }
   }
@@ -80,7 +81,7 @@ function pieces(text, { settings = {}, tags = [], allowed = new Set(), known = n
   const found = ready ?? own(DM.reading.findings(plain, settings.terms));
   const out = ready ? [...ready] : keep(found);
   const add = (list) => { for (const e of keep(list)) out.push(e); };   // not push(...list): a big file has more findings than a call takes arguments
-  if (settings.categories?.salary ?? DEFAULTS.salary) add(own(DM.salaries(without(text, tags, "\u25a1"))).map((e) => ({ ...e, sure: true })));
+  if (settings.categories?.salary ?? DEFAULTS.salary) add(own(DM.reading.earned(plain)));
   if (tables) add(typeof tables === "function" ? tables(text, found) : own(DM.reading.inTables(without(text, tags, "7"), found)));   // the title says what it is: no second thoughts about code
   for (const e of out) again.add(e.type, e.value);
   for (const index of [again, known]) if (index) add([...index.in(text)].map((e) => ({ ...e, sure: true })));

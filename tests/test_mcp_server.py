@@ -1039,6 +1039,14 @@ def test_a_switched_on_layer_that_cannot_run_is_an_error(folder, monkeypatch):
     assert is_error and "TAGGER_MODEL" in raw
 
 
+def test_salaries_are_hidden_when_asked(monkeypatch):
+    text = "Salaire net de Mme Ines Mabrouk : 1 450,750 DT"
+    monkeypatch.delenv("HIDE_SALARIES", raising=False)
+    assert "1 450,750" in one("mask_text", text=text)[1]
+    monkeypatch.setenv("HIDE_SALARIES", "1")
+    assert "1 450,750" not in one("mask_text", text=text)[1]
+
+
 def test_the_detector_process_gets_no_keys_from_the_environment(monkeypatch, tmp_path):
     monkeypatch.setenv("OPENAI_API_KEY", KEY)
     spy = tmp_path / "spy.py"

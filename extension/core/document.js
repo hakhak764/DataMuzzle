@@ -545,7 +545,9 @@ async function scan(doc, vault, allowed, settings, pause, meter = null) {
   for (const e of found.items) {
     while (c + 1 < order.length && at[order[c + 1]] <= e.start) c++;
     const cell = doc.cells[order[c]], goes = NUMBERED.has(e.type) && digits(e.value) < 8 && /^[.,]\p{Nd}{2,3}(?!\p{Nd})/u.test(cell.slice(e.end - at[order[c]]));   // "CNSS est de 80 352",662
-    if (!goes && !mistaken(e, cell, numbers.has(order[c]), amounts.has(order[c]))) found.items[n++] = e;
+    const wrong = goes || mistaken(e, cell, numbers.has(order[c]), amounts.has(order[c]));
+    if (wrong && e.paid) e.type = "AMOUNT";   // no phone number, but what someone earns
+    if (!wrong || e.paid) found.items[n++] = e;
   }
   found.items.length = n;
   const cells = () => {
