@@ -192,7 +192,7 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
         for s_, e_, dec in _decoded_candidates(norm):
             if any(taken[s_:e_]):
                 continue
-            if any(x.type != "UNVERIFIED" for x in detect(dec, terms=terms, _depth=1)):
+            if any(x.type != "UNVERIFIED" for x in detect(dec, terms=terms, _depth=1, amounts=False)):
                 for i in range(s_, e_):
                     taken[i] = True
                 found.append(ent("ENCODED", s_, e_))
@@ -249,12 +249,13 @@ def redact(text: str, use_llm: bool = False, entities: list[Entity] | None = Non
     mapping: dict[str, str] = {}
     out, last = [], 0
     for ent in (entities if entities is not None else detect(text, use_llm)):
-        if ent.type == "UNVERIFIED" or ent.start < last:
+        start = max(ent.start, last)   # "1450½@mail.tn": the amount and the address share a character
+        if ent.type == "UNVERIFIED" or start >= ent.end:
             continue
         counters[ent.type] = counters.get(ent.type, 0) + 1
         tag = f"[{ent.type}_{counters[ent.type]}]"
-        mapping[tag] = ent.value
-        out.append(text[last:ent.start])
+        mapping[tag] = text[start:ent.end]
+        out.append(text[last:start])
         out.append(tag)
         last = ent.end
     out.append(text[last:])

@@ -13,7 +13,8 @@ text only has to be reworded, translated or explained.
 | gateway, MCP server, coding plugins | `HIDE_SALARIES=1` (`true`, `yes` and `on` work too) |
 
 `Salaire net de Mme [PER_1] : 1 450,750 DT` becomes `Salaire net de Mme [PER_1] : [AMOUNT_1] DT`. The currency stays, and the extension puts the real amounts back
-in the answer.
+in the answer. In the gateway a text with such an amount counts as private: the model on your own server answers it, and nothing is sent out. The coding
+plugins keep the real amounts in the session's file with the other values ([docs/CODING_AGENTS.md](CODING_AGENTS.md)).
 
 ## How it decides
 
@@ -21,7 +22,8 @@ in the answer.
   "Salaires de novembre :". In a hot row every number that can be an amount is hidden; in a hot sentence, what is written as an amount or
   stands beside a word of pay.
 - In a table the titles decide: "Nom; Matricule; Net" hides the third column and leaves the second to the other rules.
-- An invoice, a quote or a new heading ("Stock :") ends it. The minimum wage, tax scales and averages stay readable, because they are nobody's secret.
+- An invoice, a quote or a new heading ("Stock :") ends it. The minimum wage, tax scales and averages stay readable, because they are nobody's secret;
+  a person's own amount behind them on the same line does not.
 - It runs last and takes only what nothing else hid, so turning it on uncovers nothing in the same text. In a later text of an MCP session,
   a random jumble of numbers can lose a value that would be recognised again without the option; in ordinary lists we found none.
 
@@ -52,6 +54,7 @@ payslips, exports, e-mails and chats before they read the code. What they found 
 | 7, 68 tables and 88 texts | 657 of 707 (93%) | 5 of 126 |
 | 8, 20 tables and 145 texts | 350 of 373 (94%) | 5 of 121 |
 | 9, 62 tables and 82 texts | 501 of 542 (92%) | 2 of 120 |
+| 10, mostly about safety, 50 texts | 146 of 154 (95%) | 0 of 40 |
 
 Tables, payslips, contracts and declarations are nearly complete (517 of 545 in the tables of round 7); chat and loose sentences are where it misses (107 of 155 in round 6).
 All of it is invented text, so expect less on real files.
@@ -70,6 +73,9 @@ French, English, Arabic and Turkish it hides 24 amounts, about a third of them r
 - A digit typed onto a placeholder.
 - In the gateway, the MCP server and the coding plugins, an amount written with a code inside: `2&nbsp;480,00` keeps its first digit, `2\u00a0150,00` in a JSON
   file stays visible in the plugins. The extension reads both.
+- An amount inside an encoded piece of text (base64, `%20`).
 - What the amount gives away without a figure: a garnishment, sick leave, a family allowance.
+
+A sheet of one megabyte (some 15,000 rows) holds the page up for about five seconds with the option on, one and a half without; an ordinary payroll takes no time you notice.
 
 And hidden though it is no salary: the total of a payroll tax return, fees with withholding tax, "to be paid: ..." in a line right below a payslip.

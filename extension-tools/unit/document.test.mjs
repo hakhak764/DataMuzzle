@@ -57,6 +57,11 @@ test("the user can hide what people earn: columns, rows, and the lines of a pays
   const bills = "Compte|Intitulé|Débit|Crédit|Solde\n411002|Loyer|350.5|350.5|0";
   assert.equal(await on(bills), bills);
 });
+test("a title of pay is no name, but a person called Basic is", async () => {
+  const seen = (t) => hide(table(t)).then((s) => s.replace(/\[(\w+)_KQT\d+\]/g, "[$1]"));
+  assert.equal(await seen("Nom|Prénom|CIN\nBasic|Adnan|08452196"), "Nom|Prénom|CIN\n[NAME]|[NAME]|[ID]");
+  assert.equal(await seen("Employee: Adnan Marin\nBasic|4500\nAllowances|800"), "Employee: [NAME]|\nBasic|4500\nAllowances|800");
+});
 test("two amounts side by side are no phone number", async () => {
   const t = "Compte|Intitulé|Débit|Crédit|Solde\n411002|Loyer|350.5|350.5|0\n411003|Eau|90|0|90\n411004|Taxes|2025|2026|1700";
   assert.equal(await hide(table(t)), t);

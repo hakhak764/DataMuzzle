@@ -538,11 +538,13 @@ function* again(doc, at, found) {
 
 const LIMIT = 30_000;
 const DECIMAL = /^\s*-?(?:\p{Nd}{1,3}(?:[ \u00a0\u202f,]?\p{Nd}{3})*[.,]\p{Nd}{1,3}|\p{Nd}{3,}[.,]\p{Nd}+)\s*$/u;
-const NO_NAME = /^\s*(?:cordialement|bien à vous|iban|rib|bic|banques?|l['’]int[ée]ress[ée]e?|du mois|signature|basic(?: salary| pay)?|appointements|gains|allowances?)\s*[,.:]?\s*$/iu;
+const NO_NAME = /^\s*(?:cordialement|bien à vous|iban|rib|bic|banques?|l['’]int[ée]ress[ée]e?|du mois|signature|basic (?:salary|pay)|appointements|allowances?)\s*[,.:]?\s*$/iu;
+const PAY = /^\s*(?:basic|gains)\s*[,.:]?\s*$/iu;   // but below "Nom", a person
 /** What the detector takes for something else because it doesn't know that it reads a cell. */
 function mistaken(e, cell, number, amount) {
   if (e.type === "PER" && NO_NAME.test(e.value)) return true;
   if (e.titled) return false;
+  if (e.type === "PER" && PAY.test(e.value)) return true;
   if (amount && NUMBERED.has(e.type)) return true;
   if (number && /^(?:SOCIALID|COMPANYID|TAXID)$/.test(e.type) && digits(e.value) < 7) return true;   // "CNSS | 212500" among the charges: the same limit as in fits()
   number = (number && cell.includes(".")) || DECIMAL.test(cell);

@@ -3,7 +3,7 @@ import time
 
 import pytest
 
-from gateway.pii import detect, salaries
+from gateway.pii import detect, redact, salaries
 
 
 def left(text):
@@ -181,6 +181,19 @@ def left(text):
     ("Salarié|Janvier|Février\nAli|1210|1268", "Salarié|Janvier|Février\nAli|█|█"),
     ("Tableau des augmentations : Hicham 4 800 → 5 040", "Tableau des augmentations : Hicham █ → █"),
     ("Le virement de Karim Chebbi pour novembre, c'est 1 875,000", "Le virement de Karim Chebbi pour novembre, c'est █"),
+    # the tenth one, about safety: after the wage of the law comes a person's own
+    ("BULLETIN DE PAIE\nPlafond S.S. 3 925,00 Net imposable 2 610,44 Net payé 2 480,12", "BULLETIN DE PAIE\nPlafond S.S. 3 925,00 Net imposable █ Net payé █"),
+    ("Plafond SS\t3 925,00\tSalaire brut\t3 200,00\tNet\t2 610,44", "Plafond SS\t3 925,00\tSalaire brut\t█\tNet\t█"),
+    ("Le SMIG est de 528,320 DT et Karim touche 1 450,750 DT", "Le SMIG est de 528,320 DT et Karim touche █ DT"),
+    ("The average salary is $3,100 but Omar earns $4,250", "The average salary is $3,100 but Omar earns $█"),
+    ("متوسط الراتب 3000 درهم لكن راتب سالم 7500 درهم", "متوسط الراتب 3000 درهم لكن راتب سالم █ درهم"),
+    ("Il est payé au-dessus du SMIC : 2 050 € brut", "Il est payé au-dessus du SMIC : █ € brut"),
+    ("Barème IRPP | 26 % | Net à payer | 1 450", "Barème IRPP | 26 % | Net à payer | █"),
+    ("Le SMIG : 528,320 DT pour 48 h et 448,238 DT pour 40 h, mon salaire est de 900 DT", "Le SMIG : 528,320 DT pour 48 h et 448,238 DT pour 40 h, mon salaire est de █ DT"),
+    ("Nom;Net\rRim;1200\rAli;1300", "Nom;Net\rRim;█\rAli;█"),   # an old file of a Mac
+    ("P60: total pay for the year £31,240.00, tax deducted £3,732.40", "P60: total pay for the year £█, tax deducted £█"),
+    ("الشهريات: سامي 1100، نجلاء 1250", "الشهريات: سامي █، نجلاء █"),
+    ("Basic 4,500\nAllowances 800\nDeductions 300\nNet 5,000", "Basic █\nAllowances █\nDeductions █\nNet █"),
     # a payslip: the word stands on the first line only
     ("BULLETIN DE PAIE\nBase\t1200,000\nPrime de rendement\t150,000\nRetenue CNSS\t123,930\nNet à payer\t1 105,420",
      "BULLETIN DE PAIE\nBase\t█\nPrime de rendement\t█\nRetenue CNSS\t█\nNet à payer\t█"),
@@ -285,7 +298,7 @@ def test_the_switch_reads_true_as_well_as_1(monkeypatch, value, hidden):
 
 def test_the_switch_uncovers_nothing(monkeypatch):
     """Where a number rule and an amount want the same figures, all of them are hidden."""
-    for text in ("Paie de Mme Rekik, 22 avenue Habib Bourguiba 1001 Tunis : 1 450 DT", "salaire: %6D%6F%75%6E%61%40mail.tn 1450.500"):
+    for text in ("Paie de Mme Rekik, 22 avenue Habib Bourguiba 1001 Tunis : 1 450 DT", "salaire: %6D%6F%75%6E%61%40mail.tn 1450.500", "%6D%6F%75%6E%61%40mail.tn.c2FsYWlyZSBuZXQgMTQ1MCw1MDAgRFQ= salaire 1450.500"):
         monkeypatch.setenv("HIDE_SALARIES", "0")
         before = {i for e in detect(text) for i in range(e.start, e.end)}
         monkeypatch.setenv("HIDE_SALARIES", "1")
@@ -300,10 +313,21 @@ def test_the_switch_uncovers_nothing(monkeypatch):
     assert hidden["0"] < hidden["1"]
 
 
+def test_an_address_that_begins_in_the_amount_goes_too(monkeypatch):
+    """"½" is one character of the text and three of what the rules read: the amount takes it, and the rest of the address still goes."""
+    monkeypatch.setenv("HIDE_SALARIES", "1")
+    text = "Salaire 1450½@mail.tn"
+    masked, mapping = redact(text)
+    assert "mail" not in masked
+    for tag, value in mapping.items():
+        masked = masked.replace(tag, value)
+    assert masked == text
+
+
 def test_long_texts_take_no_time():
     for text in ("salaire 1 200,000 " * 6000, "net " * 25000, "paie\n" + "1 " * 50000, "salaire;" * 12000, 'net,"' * 20000, "Net\t" * 20000 + "\n" + "1200\t" * 20000,
                  "Salaire\t" + "_" * 100000, "salaire 1" + " 123" * 25000, "salaire compte" + " " * 50000 + " 1200 a" * 7000, '{"salary":1200,' * 7000,
-                 "salaire\t1" + " " * 100000 + "x", "paie " + "1" * 100000, '{"salary":1450,"v":[' + "0.123," * 16000):
+                 "salaire\t1" + " " * 100000 + "x", "paie " + "1" * 100000, "salaire smic " * 7000 + " 1 200,000" * 3000, "salaire " + "12: " * 25000, '{"salary":1450,"v":[' + "0.123," * 16000):
         start = time.perf_counter()
         salaries(text)
         assert time.perf_counter() - start < 6, text[:20]
