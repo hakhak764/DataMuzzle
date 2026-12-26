@@ -53,6 +53,22 @@ def left(text):
     ("الراتب: ١،٢٥٠ دينار، الرقم الوظيفي: 2041", "الراتب: █ دينار، الرقم الوظيفي: 2041"),
     ("Nom;Salaire 2025;Salaire 2026\nDupont;38000;41000", "Nom;Salaire 2025;Salaire 2026\nDupont;█;█"),
     ("Nom\tSal. base\tRet. CNSS\tNet\nGharbi Moh.\t1450\t133\t1137", "Nom\tSal. base\tRet. CNSS\tNet\nGharbi Moh.\t█\t█\t█"),
+    # the second one
+    ("Bulletin de paie\nBase\t1450\nAvance\t\nPrime\t150\nCNSS\t133\nNet\t1500", "Bulletin de paie\nBase\t█\nAvance\t\nPrime\t█\nCNSS\t█\nNet\t█"),
+    ("Remboursement abonnement transport 50 % 42,05\nSalaire de base 1 900,00\nNet à payer 1 702,44 €", "Remboursement abonnement transport 50 % █\nSalaire de base █\nNet à payer █ €"),
+    ("Karim, chargé des factures, gagne 1 450 DT", "Karim, chargé des factures, gagne █ DT"),
+    ("Il gagne 1 450 DT. La facture STEG est à 312 DT.", "Il gagne █ DT. La facture STEG est à 312 DT."),
+    ("Le salaire de Karim (1 450 DT) dépasse le SMIG de 528 DT ; celui de Mona 1 700 DT", "Le salaire de Karim (█ DT) dépasse le SMIG de 528 DT ; celui de Mona █ DT"),
+    ("employeeId;grossSalary;netSalary\n17;2150;1704", "employeeId;grossSalary;netSalary\n17;█;█"),
+    ("Salaires :\n- Ali : 1450\n2. كريم 1320\nRim 1190 26 jours", "Salaires :\n- Ali : █\n2. كريم █\nRim █ 26 jours"),
+    ("Samir : 1200, Olfa : 1350 ce sont les nets", "Samir : █, Olfa : █ ce sont les nets"),
+    ("م;الاسم;الأساسي;السكن;النقل;الإجمالي\n1;سالم الحربي;4500;1125;400;6025", "م;الاسم;الأساسي;السكن;النقل;الإجمالي\n1;سالم الحربي;█;█;█;█"),
+    ("DAS CNAS\nNom | Prénom | T1 | T2 | Total annuel\nBOUALEM | Riad | 135000,00 | 142500 | 277500", "DAS CNAS\nNom | Prénom | T1 | T2 | Total annuel\nBOUALEM | Riad | █ | █ | █"),
+    ("Il est payé 1450 DT, elle est payée 1 320 DT", "Il est payé █ DT, elle est payée █ DT"),
+    ("EDR,00012345678901,033,AE12 0330 0000,30,7500.00,850.00", "EDR,00012345678901,033,AE12 0330 0000,30,█,█"),
+    ("<Brut>2654.30</Brut><NetAPayer>2071.88</NetAPayer>", "<Brut>█</Brut><NetAPayer>█</NetAPayer>"),
+    ("الراتب بين 10000 و12000", "الراتب بين █ و█"),
+    ("Net payé en euros1 384,95", "Net payé en euros█"),
     # a payslip: the word stands on the first line only
     ("BULLETIN DE PAIE\nBase\t1200,000\nPrime de rendement\t150,000\nRetenue CNSS\t123,930\nNet à payer\t1 105,420",
      "BULLETIN DE PAIE\nBase\t█\nPrime de rendement\t█\nRetenue CNSS\t█\nNet à payer\t█"),
@@ -90,9 +106,21 @@ def test_amounts_of_pay_are_found(text, shown):
     "Le salaire médian était de 2 183 € net par mois en 2023.",
     "احتج 300 عامل للمطالبة بزيادة الأجور بنسبة 7%",
     "421 Personnel, rémunérations dues",
+    "Le net à payer de la facture 552 est de 1 870,000 DT.",
+    "Notre cabinet facture 12 € par bulletin de paie, minimum 20 bulletins.",
+    "Mon voisin paie 650 DT de loyer",
+    "Le PSG gagne 3-1 devant 48 000 spectateurs",
+    "أجرة الشحن 120 دينار",
+    "Tranche IRPP : de 5 000 à 10 000 DT",
+    "Net du poisson 850 g, brut 1 000 g, prix 14,90 €",
 ])
 def test_other_numbers_stay(text):
     assert left(text) == text
+
+
+def test_the_wages_of_a_company_are_one_line_of_its_accounts():
+    text = "Achats 640 000,000\nSalaires et traitements 312 450,000\nDotations aux amortissements 41 000,000\nRésultat net 98 350,000"
+    assert left(text) == text.replace("312 450,000", "█")
 
 
 def test_rows_without_an_amount_do_not_end_a_table():
@@ -134,7 +162,7 @@ def test_the_switch_uncovers_nothing(monkeypatch):
 
 def test_long_texts_take_no_time():
     for text in ("salaire 1 200,000 " * 6000, "net " * 25000, "paie\n" + "1 " * 50000, "salaire;" * 12000, 'net,"' * 20000, "Net\t" * 20000 + "\n" + "1200\t" * 20000,
-                 "salaire 1" + " 123" * 25000, "salaire compte" + " " * 50000 + " 1200 a" * 7000, '{"salary":1200,' * 7000):
+                 "Salaire\t" + "_" * 100000, "salaire 1" + " 123" * 25000, "salaire compte" + " " * 50000 + " 1200 a" * 7000, '{"salary":1200,' * 7000):
         start = time.perf_counter()
         salaries(text)
         assert time.perf_counter() - start < 2, text[:20]

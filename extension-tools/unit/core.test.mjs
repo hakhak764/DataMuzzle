@@ -121,6 +121,9 @@ test("amounts of pay stay, so that the AI can check them, unless the user hides 
   assert.equal(hide(slip, undefined, undefined, on), "Salaire net de Mme [NAME_KQT1] : [AMOUNT_KQT1] DT");
   assert.equal(hide("Nom\tBase\tNet\nFerjani Salah\t1045.250\t2100", undefined, undefined, on).split("\n")[1].split("\t").slice(1).join(" "), "[AMOUNT_KQT1] [AMOUNT_KQT2]");
   assert.equal(hide("Facture : 1 450,750 DT", undefined, undefined, on), "Facture : 1 450,750 DT");
+  // a line added under a list that is hidden already
+  const list = hide("Salaires nov :\nHajer 850\nNoura 920\nSkander 1100\nMouna 990\nAnis 1210", undefined, undefined, on);
+  assert.equal(hide(`${list}\nRidha 1450`, undefined, undefined, on).endsWith("1450"), false);
   // an amount hidden once is no secret elsewhere: "1 450,750" can be a price in the next line
   assert.equal(hide("Salaire : 1 450,750 DT.\n\nBonjour,\nVoici le devis.\nMerci de le lire.\nCarrelage : 1 450,750 DT", undefined, undefined, on).endsWith("Carrelage : 1 450,750 DT"), true);
 });

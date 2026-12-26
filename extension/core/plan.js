@@ -76,7 +76,7 @@ function join(list, text) {
 function pieces(text, { settings = {}, tags = [], allowed = new Set(), known = null, tables = true, ready = null } = {}) {
   const shown = [...allowed], again = new DM.reading.Again(), plain = without(text, tags, "\u25a1");
   const own = (list) => (tags.length ? list.map((e) => ({ ...e, value: text.slice(e.start, e.end) })) : list);
-  const keep = (list) => list.filter((e) => wanted(plain, e, settings)).map(untitled).flatMap((e) => around(tags, e)).filter((e) => !shown.some((v) => v.includes(e.value)));
+  const keep = (list) => list.filter((e) => wanted(plain, e, settings)).map(untitled).flatMap((e) => around(tags, e)).filter((e) => !shown.some((v) => (e.type === "AMOUNT" ? v === e.value : v.includes(e.value))));
   const found = ready ?? own(DM.reading.findings(plain, settings.terms));
   const out = ready ? [...ready] : keep(found);
   const add = (list) => { for (const e of keep(list)) out.push(e); };   // not push(...list): a big file has more findings than a call takes arguments
