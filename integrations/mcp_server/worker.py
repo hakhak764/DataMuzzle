@@ -184,7 +184,7 @@ def merge(spans: list[Span]) -> list[Span]:
     out: list[list] = []
     for kind, s, e in sorted(spans, key=lambda x: (x[1], -x[2], x[0] == "AMOUNT")):
         if out and s < out[-1][2]:
-            if e - s > out[-1][3]:
+            if kind != "AMOUNT" and (out[-1][0] == "AMOUNT" or e - s > out[-1][3]):
                 out[-1][0], out[-1][3] = kind, e - s
             out[-1][2] = max(out[-1][2], e)
         else:

@@ -1072,6 +1072,17 @@ def test_a_cin_below_a_heading_about_pay_stays_a_cin(monkeypatch):
         assert "NATID" in {kind for kind, _, _ in found.spans}, found.spans
 
 
+def test_a_number_beside_a_wage_keeps_its_kind(monkeypatch):
+    """"123 456 780<tab>1655.37": the amount found there is longer than the number of the person, and does not name it."""
+    text = "Salaires novembre 2026\nLynda Hamdi\t123 456 780\t1655.37"
+    kinds = []
+    for value in ("0", "1"):
+        monkeypatch.setenv("HIDE_SALARIES", value)
+        spans = anyio.run(detector.find, [text], "full")[0].spans
+        kinds.append({kind for kind, _, _ in spans} - {"AMOUNT"})
+    assert kinds[0] <= kinds[1]
+
+
 def test_the_title_of_a_long_table_reaches_its_last_row(monkeypatch):
     monkeypatch.setenv("HIDE_SALARIES", "1")
     rows = [f"{1001 + i};Nom{i} Prenom;{1450 + i % 7}.5;{1287 + i % 7}" for i in range(1600)]

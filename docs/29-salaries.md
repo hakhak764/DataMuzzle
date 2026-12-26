@@ -51,6 +51,7 @@ payslips, exports, e-mails and chats before they read the code. What they found 
 | 6, in Excel files as well | 474 of 536 (88%); 434 in Excel files | 15 of 149 |
 | 7, 68 tables and 88 texts | 657 of 707 (93%) | 5 of 126 |
 | 8, 20 tables and 145 texts | 350 of 373 (94%) | 5 of 121 |
+| 9, 62 tables and 82 texts | 501 of 542 (92%) | 2 of 120 |
 
 Tables, payslips, contracts and declarations are nearly complete (517 of 545 in the tables of round 7); chat and loose sentences are where it misses (107 of 155 in round 6).
 All of it is invented text, so expect less on real files.

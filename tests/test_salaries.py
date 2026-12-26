@@ -168,6 +168,19 @@ def left(text):
     ("دخلي 7000 ريال شهريا", "دخلي █ ريال شهريا"),
     ("The employee is at $64k and asked for $75k", "The employee is at $█ and asked for $█"),
     ("zid Mehdi 100 dt prime", "zid Mehdi █ dt prime"),
+    # the ninth one
+    ("Nets à payer 11/2026\n- Slim Karoui : 1 249,355", "Nets à payer 11/2026\n- Slim Karoui : █"),
+    ("Nom;Nets à payer\nRim;1287", "Nom;Nets à payer\nRim;█"),
+    ("Salaire moyen des 12 derniers mois : 2 640,00 €", "Salaire moyen des 12 derniers mois : █ €"),   # one person's, when they leave
+    ("Nom\tHeures\tTaux\tBrut\nLeroy Damien\t151,67\t14,20\t2 153,71", "Nom\tHeures\tTaux\tBrut\nLeroy Damien\t151,67\t█\t█"),
+    ("00001| Nom;Salaire brut;Net\n00002| Trigui;1300;1145", "00001| Nom;Salaire brut;Net\n00002| Trigui;█;█"),   # as coding agents print a file
+    ("     1\tNom;Salaire brut;Net\n     2\tTrigui;1300;1145", "     1\tNom;Salaire brut;Net\n     2\tTrigui;█;█"),
+    ("Gross 3,700, deductions 150, net 3,550", "Gross █, deductions █, net █"),
+    ("EDR\tAE12\t2026-11-01\t30\t9500\t750\t0", "EDR\tAE12\t2026-11-01\t30\t█\t█\t0"),
+    ("Cotisation CNSS de Slim Karoui : 1 600,000 x 9,68 %", "Cotisation CNSS de Slim Karoui : █ x 9,68 %"),
+    ("Salarié|Janvier|Février\nAli|1210|1268", "Salarié|Janvier|Février\nAli|█|█"),
+    ("Tableau des augmentations : Hicham 4 800 → 5 040", "Tableau des augmentations : Hicham █ → █"),
+    ("Le virement de Karim Chebbi pour novembre, c'est 1 875,000", "Le virement de Karim Chebbi pour novembre, c'est █"),
     # a payslip: the word stands on the first line only
     ("BULLETIN DE PAIE\nBase\t1200,000\nPrime de rendement\t150,000\nRetenue CNSS\t123,930\nNet à payer\t1 105,420",
      "BULLETIN DE PAIE\nBase\t█\nPrime de rendement\t█\nRetenue CNSS\t█\nNet à payer\t█"),
@@ -218,6 +231,7 @@ def test_amounts_of_pay_are_found(text, shown):
     "We gained 1200 followers and earned 350 stars on GitHub",
     "Assurance auto : prime annuelle 642 €, franchise 300 €",
     "Avances clients : 12 500 DT",
+    "Le salaire moyen est de 1 430 DT",
     "Loyer : 1 800 DT par mois, augmentation de 5 %",
     "Actif;Brut;Amortissements;Net N\nMatériel;45000;12000;33000",
     "Ouvrier;Pièces;Rebuts;Rendement\nHassen;1 240;12;99,0",

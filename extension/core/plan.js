@@ -62,8 +62,8 @@ function join(list, text) {
     const last = out.at(-1);
     if (!last || e.start >= last.end) { out.push({ ...e, size: e.end - e.start }); continue; }
     if (e.value !== last.value) (last.parts ??= [{ type: last.type, value: last.value }]).push({ type: e.type, value: e.value });
-    if (e.type === "AMOUNT" && e.value === last.value) last.paid = true;
-    if (e.end - e.start > last.size) { last.type = e.type; last.size = e.end - e.start; }
+    if (e.type === "AMOUNT" || last.type === "AMOUNT") last.paid = true;
+    if (e.type !== "AMOUNT" && (last.type === "AMOUNT" || e.end - e.start > last.size)) { last.type = e.type; last.size = e.end - e.start; }
     if (e.end > last.end) { last.end = e.end; last.value = text.slice(last.start, last.end); }
   }
   return out;
