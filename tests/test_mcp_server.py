@@ -1050,6 +1050,20 @@ def test_salaries_are_hidden_when_asked(monkeypatch):
         assert not [v for v in ("1450", "140.408", "1190") if v in out], out
 
 
+def test_an_amount_beside_a_known_number_uncovers_nothing(monkeypatch):
+    text = "Facture\nTuiles : 1 200,000\nReste 11 450,750\n\nBonjour,\nVoici le devis.\nMerci.\n\nRIB : 08 006 0123456789012 34\n\nVirements de salaire novembre :\nRim Bouzid 08 006 0123456789012 34 535,000 DT\nSalaire : 1 200,000, prime 450,750"
+    hidden = []
+    for value in ("0", "1"):
+        monkeypatch.setenv("HIDE_SALARIES", value)
+        spans = anyio.run(detector.find, [text], "dev")[0].spans
+        assert all(a[2] <= b[1] for a, b in zip(spans, spans[1:]))
+        hidden.append({i for _, s, e in spans for i in range(s, e)})
+    assert hidden[0] < hidden[1]
+    left = "".join(c for i, c in enumerate(text) if i not in hidden[1])
+    assert "0123456789012" not in left and "535,000" not in left
+    assert "Tuiles : 1 200,000" in left and "Reste 11 450,750" in left   # a round amount can be a price, and 450,750 is no part of 11 450,750
+
+
 def test_the_title_of_a_long_table_reaches_its_last_row(monkeypatch):
     monkeypatch.setenv("HIDE_SALARIES", "1")
     rows = [f"{1001 + i};Nom{i} Prenom;{1450 + i % 7}.5;{1287 + i % 7}" for i in range(1600)]

@@ -198,7 +198,7 @@ class Again {
     if (this.words.size) for (const m of text.matchAll(/(?<![\p{L}\p{N}_@.\/\-])\p{Lu}[\p{L}\p{M}'’\-]{3,30}(?![\p{L}\p{N}_@]|\.\p{L}|['’]\p{L})/gu)) if (this.words.has(folded(m[0].replace(/['’]s$/, "")))) yield { type: "PER", start: m.index, end: m.index + m[0].length, value: m[0] };
     for (const { index: i } of text.matchAll(WORD_START)) for (const n of this.sizes.get(text.slice(i, i + 6)) ?? []) {
       const value = text.slice(i, i + n), type = value.length === n ? this.values.get(value) : null;
-      if (type && !(ALNUM.test(value.at(-1)) && ALNUM.test(text[i + n] ?? " "))) yield { type, start: i, end: i + n, value };
+      if (type && !(ALNUM.test(value.at(-1)) && ALNUM.test(text[i + n] ?? " ")) && !(type === "AMOUNT" && /\p{Nd}[ .,'\u00a0\u202f]$/u.test(text.slice(Math.max(0, i - 2), i)))) yield { type, start: i, end: i + n, value };
     }
   }
 }

@@ -146,7 +146,7 @@ def _keep_older(numtext: str, spans: list[tuple[str, int, int]], older: list[tup
 
 
 def hide_salaries() -> bool:
-    return os.environ.get("HIDE_SALARIES", "").strip().lower() in {"1", "true", "yes", "on"}
+    return os.environ.get("HIDE_SALARIES", "").strip().lower() not in {"", "0", "false", "no", "off", "non"}   # "oui" is a yes too
 
 
 def salaries(text: str) -> list[Entity]:

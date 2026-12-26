@@ -195,6 +195,8 @@ def _distinctive(kind: str, value: str) -> bool:
     """Is a value worth hiding wherever it appears? "Mehdi Trabelsi" and "98452117" are; "admin" and "sha256" are not."""
     if kind == "PER":
         return 6 <= len(value) <= 200 and " " in value.strip()
+    if kind == "AMOUNT":   # a round one can be a price elsewhere
+        return sum(c.isdigit() for c in value) > 5 and re.search(r"[.,\u066b](?![0٠]+$)\d{2,3}$", value) is not None
     if kind == "SECRET":
         return 8 <= len(value) <= 200 and re.search(r"\d|[^\w\s.,:;/()\-]", value) is not None
     return 6 <= len(value) <= 200 and any(c.isdigit() for c in value)
@@ -211,7 +213,7 @@ def _occurrences(text: str, values: dict[str, str]) -> list[Span]:
         for length in lengths.get(text[i:i + 6], ()):
             j = i + length
             v = text[i:j]
-            if j <= n and v in values and not (j < n and v[-1].isalnum() and text[j].isalnum()):
+            if j <= n and v in values and not (j < n and v[-1].isalnum() and text[j].isalnum()) and not (values[v] == "AMOUNT" and re.search(r"\d[ .,'\u00a0\u202f]$", text[max(0, i - 2):i])):
                 out.append((values[v], i, j))
     return out
 
@@ -235,12 +237,14 @@ def spread(text: str, spans: list[Span], known: list[tuple[str, str]]) -> list[S
         more += [(k, starts[s], ends[e - 1]) for k, s, e in _occurrences(plain, on_one_line)]
     # A repeat may contain what was found here, but not cut into it: a hostile file could plant "last digits; next column"
     # as a value, and the way it then changed this file's masking would tell whether the guess was right.
-    begins = [s for _, s, _ in own]
+    # An amount is no such edge: "08 006 0123456789012 34<tab>535,000" is an account number and a wage, and both go.
+    hard = merge([x for x in spans if x[0] != "AMOUNT"])
+    begins = [s for _, s, _ in hard]
 
     def fits(s: int, e: int) -> bool:
         i = max(0, bisect.bisect_right(begins, s) - 1)
-        while i < len(own) and own[i][1] < e:
-            if own[i][2] > s and not (s <= own[i][1] and own[i][2] <= e):
+        while i < len(hard) and hard[i][1] < e:
+            if hard[i][2] > s and not (s <= hard[i][1] and hard[i][2] <= e):
                 return False
             i += 1
         return True

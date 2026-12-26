@@ -139,6 +139,23 @@ def left(text):
     ("nched 1100 dinar", "nched █ dinar"),
     ("Ouvriers du chantier semaine 23 :\nTaoufik 6 jours x 45 = 270", "Ouvriers du chantier semaine 23 :\nTaoufik 6 jours x █ = █"),
     ("300 dinars par mois à la stagiaire Eya", "█ dinars par mois à la stagiaire Eya"),
+    # the seventh one
+    ("Employee\tBasic\tNet\nBilal\tAED 1,800\tAED 2,400", "Employee\tBasic\tNet\nBilal\tAED █\tAED █"),   # more than a number in the cell
+    ("Nom\tNet\nRim\t1450 د.ت\nAli\tKD 650\nSami\t38 K€\nMona\t2 100 € brut\nLina\t**1 160,300**", "Nom\tNet\nRim\t█ د.ت\nAli\tKD █\nSami\t█€\nMona\t█ € brut\nLina\t**█**"),
+    ("Salaires novembre\nRim\t650\nNader\t1450\nOlfa\t520", "Salaires novembre\nRim\t█\nNader\t█\nOlfa\t█"),   # no codes of accounts
+    ("Basic Salary\t4500\tLoan\t250", "Basic Salary\t█\tLoan\t█"),
+    ("Salaires\nSalaires mars\t640000\t12500", "Salaires\nSalaires mars\t640000\t█"),
+    ("Salaire net : 1450\nAcompte : 300", "Salaire net : █\nAcompte : █"),   # "compte" is no word in it
+    ("Net salary paid: 1450\nUniform: 300", "Net salary paid: █\nUniform: █"),
+    ("راتب أساسي : 4800\nبدل طعام : 300", "راتب أساسي : █\nبدل طعام : █"),
+    ("Solde de tout compte : 4020", "Solde de tout compte : █"),
+    ("Nom\tMois 1\tMois 2\tMois 3\tTotal trimestre\nRim\t1230\t1230\t1310\t3770", "Nom\tMois 1\tMois 2\tMois 3\tTotal trimestre\nRim\t█\t█\t█\t█"),
+    ("Nom;Sal. Poste;Mobile allowance;Total mois;Taux hor.\nRim;1230;50;1280;7", "Nom;Sal. Poste;Mobile allowance;Total mois;Taux hor.\nRim;█;█;█;7"),
+    ("Employee;Overtime hours;Rate/hour;Total due\nKate;12;28.50;2280.00", "Employee;Overtime hours;Rate/hour;Total due\nKate;12;█;█"),
+    ("Ouvrier;Nb jours;Prix/jour;Avance;Reste à payer\nHassen;22;35,000;200,000;570,000", "Ouvrier;Nb jours;Prix/jour;Avance;Reste à payer\nHassen;22;█;█;█"),
+    ("Salaires novembre\nSonia\t850\tM", "Salaires novembre\nSonia\t█\tM"),   # one cell, not "850 M"
+    ("Il a un net de 1 000 DT, brut 1800, CNSS 165,24, imposable 1634,76, net 1398,2", "Il a un net de █ DT, brut █, CNSS █, imposable █, net █"),
+    ("J'ai payé Mongi 575 dt", "J'ai payé Mongi █ dt"),
     # a payslip: the word stands on the first line only
     ("BULLETIN DE PAIE\nBase\t1200,000\nPrime de rendement\t150,000\nRetenue CNSS\t123,930\nNet à payer\t1 105,420",
      "BULLETIN DE PAIE\nBase\t█\nPrime de rendement\t█\nRetenue CNSS\t█\nNet à payer\t█"),
@@ -189,6 +206,8 @@ def test_amounts_of_pay_are_found(text, shown):
     "We gained 1200 followers and earned 350 stars on GitHub",
     "Assurance auto : prime annuelle 642 €, franchise 300 €",
     "Avances clients : 12 500 DT",
+    "Actif;Brut;Amortissements;Net N\nMatériel;45000;12000;33000",
+    "Ouvrier;Pièces;Rebuts;Rendement\nHassen;1 240;12;99,0",
     "Prix net : 129,90 €. Prix brut : 155,88 €. Livraison offerte dès 50 €.",
     "La prime annuelle du contrat multirisque n° 445812 est de 1 890 €, échéance au 1er janvier.",
     "Honoraires : établissement de 12 bulletins de paie à 15 € l'unité = 180 € HT",
@@ -231,7 +250,7 @@ def test_off_unless_asked(monkeypatch):
     assert {"PER", "PHONE"} <= {e.type for e in found}
 
 
-@pytest.mark.parametrize("value,hidden", [("1", True), ("true", True), ("YES", True), (" on ", True), ("0", False), ("false", False), ("", False)])
+@pytest.mark.parametrize("value,hidden", [("1", True), ("true", True), ("YES", True), (" on ", True), ("oui", True), ("0", False), ("false", False), ("non", False), ("", False)])
 def test_the_switch_reads_true_as_well_as_1(monkeypatch, value, hidden):
     monkeypatch.setenv("HIDE_SALARIES", value)
     assert any(e.type == "AMOUNT" for e in detect("Salaire net : 1 450,750 DT")) == hidden

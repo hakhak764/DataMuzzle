@@ -34,7 +34,7 @@ their totals were looked at several times and guided one or two choices.
 | payroll texts, test part ([docs/28](28-office-numbers.md)) | 868 | 44 (by accident) | 809 |
 | 22 Arab countries, test part ([docs/27](27-arab-coverage.md)) | 69 | 0 | 64 |
 
-Of everything private in the payroll texts, names and numbers included, 83.6% is hidden with the option and 50.6% without it (90.0% and 59.4% when the tool
+Of everything private in the payroll texts, names and numbers included, 83.6% is hidden with the option and 50.6% without it (89.9% and 59.4% when the tool
 reads column titles).
 
 **The fairer number comes from texts that somebody else wrote after the rules.** Separate sessions (AI, like the author of the rules) each wrote new
@@ -48,8 +48,9 @@ payslips, exports, e-mails and chats before they read the code. What they found 
 | 4 | 456 of 507 (90%) | 2 of 123 |
 | 5 | 611 of 669 (91%) | 3 of 131 |
 | 6, in Excel files as well | 474 of 536 (88%); 434 in Excel files | 15 of 149 |
+| 7, 68 tables and 88 texts | 657 of 707 (93%) | 5 of 126 |
 
-Tables, payslips, contracts and declarations are nearly complete (367 of 381 in round 6); chat and loose sentences are where it misses (107 of 155).
+Tables, payslips, contracts and declarations are nearly complete (517 of 545 in the tables of round 7); chat and loose sentences are where it misses (107 of 155 in round 6).
 All of it is invented text, so expect less on real files.
 
 **False alarms.** On harmless payroll lines, 29 of 136 have something hidden with the option, 12 without. On 25,519 public sentences of news and web pages in
