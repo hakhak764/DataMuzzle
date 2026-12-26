@@ -23,8 +23,8 @@ plugins keep the real amounts in the session's file with the other values ([docs
   stands beside a word of pay.
 - In a table the titles decide: "Nom; Matricule; Net" hides the third column and leaves the second to the other rules.
 - An invoice, a quote or a new heading ("Stock :") ends it. A sentence that only tells the minimum wage, a tax scale or the average of a country stays
-  readable, because that is nobody's secret: every word in it has to be one of a short list. With any other word in it ("plus que le SMIC : 1 910 €",
-  "SMIG 528 DT, Karim 780 DT"), or on a payslip, all its figures are hidden.
+  readable, because that is nobody's secret: it has to consist of plain words only, with one figure for each time it names the law. With any other word
+  ("plus que le SMIC : 1 910 €"), a second figure, or on a payslip, all its figures are hidden.
 - It runs last and takes only what nothing else hid, so turning it on uncovers nothing in the same text. In a later text of an MCP session,
   a random jumble of numbers can lose a value that would be recognised again without the option; in ordinary lists we found none.
 
@@ -59,6 +59,7 @@ payslips, exports, e-mails and chats before they read the code. What they found 
 | 11, pay beside the minimum wage and tax scales, 47 texts | 78 of 84 (93%) | 1 of 32 |
 | 12, comma files, exports, mail and chat, 59 texts | 173 of 178 (97%) | 0 of 40 |
 | 13, the same kinds, 62 texts | 192 of 201 (96%) | 1 of 40 |
+| 14, the same kinds, 62 texts | 168 of 178 (94%) | 2 of 50 |
 
 Tables, payslips, contracts and declarations are nearly complete (517 of 545 in the tables of round 7); chat and loose sentences are where it misses (107 of 155 in round 6).
 All of it is invented text, so expect less on real files.
@@ -69,6 +70,7 @@ French, English, Arabic and Turkish it hides 24 amounts, about a third of them r
 ## What still gets through
 
 - Amounts written in words ("mille quatre cents dinars").
+- A list of names and amounts with no word of pay anywhere ("Nom;Montant", then the rows): it could be customers.
 - Pay with no word that says so ("Lotfi 45/j", "il me reste 2 496 € après l'URSSAF"), or with a word of dialect or a turn of phrase we don't know: people
   have many ways to say what they earn, and each review found a few more.
 - One-digit amounts, percentages of pay, and "0".
