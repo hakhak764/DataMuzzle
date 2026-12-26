@@ -1,0 +1,66 @@
+# Salaries and the other amounts of a payslip
+
+For a payroll office the salary is what must not leak, and an amount has no shape of its own: 1 450,750 can be a wage or a pallet of tiles.
+`gateway/rules/salaries.py` (MIT) decides from what stands around it, in French, Arabic (standard and dialects), English, and the main words of Spanish,
+German, Italian, Turkish and Portuguese.
+
+**Off by default, on purpose.** An AI can't check, compare or add up amounts it doesn't see, and that is often the very question. Turn it on when the
+text only has to be reworded, translated or explained.
+
+| where | how |
+|---|---|
+| browser extension | Settings, "Salary amount" |
+| gateway, MCP server, coding plugins | `HIDE_SALARIES=1` (`true`, `yes` and `on` work too) |
+
+`Salaire net de Mme [PER_1] : 1 450,750 DT` becomes `Salaire net de Mme [PER_1] : [AMOUNT_1] DT`. The currency stays, and the real amounts are put back in
+the answer.
+
+## How it decides
+
+- A line or sentence that speaks of pay ("salaire", "touche", "راتب", "net pay") is *hot*, and so are the rows near it: the rest of a payslip, the names under
+  "Salaires de novembre :". In a hot row every number that can be an amount is hidden; in a hot sentence, what is written as an amount or
+  stands beside a word of pay.
+- In a table the titles decide: "Nom; Matricule; Net" hides the third column and leaves the second to the other rules.
+- An invoice, a quote or a new heading ("Stock :") ends it. The minimum wage, tax scales and averages stay readable, because they are nobody's secret.
+- It runs last and takes only what nothing else hid, so turning it on uncovers nothing.
+
+## Before and after
+
+Amounts of pay hidden completely, option on. The two frozen sets are older than the rules; their texts were never read while the rules were written, but
+their totals were looked at several times and guided one or two choices.
+
+| set | amounts | before | with the option |
+|---|---|---|---|
+| payroll texts, test part ([docs/28](28-office-numbers.md)) | 868 | 44 (by accident) | 797 |
+| 22 Arab countries, test part ([docs/27](27-arab-coverage.md)) | 69 | 0 | 63 |
+
+Of everything private in the payroll texts, names and numbers included, 83.1% is hidden with the option and 50.6% without it (89.5% and 59.4% when the tool
+reads column titles).
+
+**The fairer number comes from texts that somebody else wrote after the rules.** Five separate sessions (AI, like the author of the rules) each wrote new
+payslips, exports, e-mails and chats before they read the code. What they found was fixed, and the next one started from new texts again:
+
+| round | hidden completely | harmless texts with something hidden |
+|---|---|---|
+| 1 | 314 of 398 (79%) | 10 of 75 |
+| 2, harder texts, before a rewrite | 253 of 364 (70%) | 5 of 113 |
+| 3 | 370 of 445 (83%) | 11 of 122 |
+| 4 | 456 of 507 (90%) | 2 of 123 |
+
+Tables, payslips, contracts and declarations are nearly complete (277 of 279 in round 4); chat and loose sentences are where it misses (179 of 228).
+All of it is invented text, so expect less on real files.
+
+**False alarms.** On harmless payroll lines, 29 of 136 have something hidden with the option, 12 without. On 25,519 public sentences of news and web pages in
+French, English, Arabic and Turkish it hides 24 amounts, about a third of them real salaries in job offers and mail.
+
+## What still gets through
+
+- Amounts written in words ("mille quatre cents dinars").
+- Pay with no word that says so: "Lotfi 45/j", "il me reste 2 496 € après l'URSSAF".
+- One-digit amounts, percentages of pay, and "0".
+- An amount below 100 with no currency in a sentence.
+- A round amount ("1 200,000") repeated in a later message that doesn't speak of pay. One with odd decimals ("1 450,750") is recognised again by the extension.
+- A digit typed onto a placeholder.
+- What the amount gives away without a figure: a garnishment, sick leave, a family allowance.
+
+And hidden though it is no salary: the total of a payroll tax return, fees with withholding tax, "to be paid: ..." in a line right below a payslip.

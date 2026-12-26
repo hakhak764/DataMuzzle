@@ -18,6 +18,7 @@ Values hidden completely in the frozen test part, with the false alarms on harml
 | phones of the 22 countries, birth dates in words, dates no longer taken for phones | 40.8% | 55.4% | 40.1% | 53.9% | 79/488 and 12/136 |
 | names in Latin letters: capitals, "Nom : …", given name and family name (`gateway/latin_names.py`) | 49.6% | 62.2% | 49.8% | 58.6% | 79/488 and 12/136 |
 | names in Arabic letters for the 22 countries: given names, "بن", family names, cells and labels (`gateway/arabic_names.py`) | 61.3% | 70.3% | 50.6% | 59.4% | 84/488 and 12/136 |
+| salaries, only with the option `HIDE_SALARIES` ([docs/29](29-salaries.md)); nothing changes without it | 62.8% | 71.6% | 83.1% | 89.5% | 84/488 and 29/136 |
 
 ## The detector alone (gateway)
 

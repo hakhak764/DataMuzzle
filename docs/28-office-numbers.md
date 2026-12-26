@@ -43,7 +43,7 @@ Arabic, English and Turkish, 2.5 million characters) the new rules fire 0 times.
   next step for the gateway.
 - **A comma table with unquoted decimal commas** ("4512,Sami,1450,500"): the columns no longer line up, so an amount can be hidden or an employee number shown.
 - **Columns made of spaces**, as in some payslips copied from a PDF.
-- **Amounts.** Salaries, bonuses and deductions stay visible (41 of 868 are hidden by accident, 94 with table reading). They are the next change for these offices.
+- **Amounts.** Salaries, bonuses and deductions stay visible unless you turn on `HIDE_SALARIES` ([docs/29](29-salaries.md)).
 - Labels we don't know, or a label more than 24 characters away from its number.
 - A list after a label in the singular, unless it has "et", "and" or "و": "matricule 4512, 1850" is an employee and a salary.
 - "salarié 4512" without "n°", and "Patente 350000" without "n°" or ":", because these are usually amounts.
