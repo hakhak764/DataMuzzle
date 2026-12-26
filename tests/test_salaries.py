@@ -30,6 +30,29 @@ def left(text):
     ('{"name":"Ines","salary":1450,"bonus":200}', '{"name":"Ines","salary":█,"bonus":█}'),
     ("Son salaire est de 1450 DT, loin du SMIG à 528 DT.", "Son salaire est de █ DT, loin du SMIG à 528 DT."),
     ("Net à payer\n1650\nLe 28/02/2026", "Net à payer\n█\nLe 28/02/2026"),
+    # what a reviewer who had not seen the rules wrote
+    ("Bonjour, voici la paie de novembre.\nSonia Mekki 1 450,750\nAnis Trabelsi : 980,25 €", "Bonjour, voici la paie de novembre.\nSonia Mekki █\nAnis Trabelsi : █ €"),
+    ("Salaires nov :\nHajer 850\nSkander 1100 + 100 prime", "Salaires nov :\nHajer █\nSkander █ + █ prime"),
+    ("Salaire de base 173,33 5,480 949,848", "Salaire de base █ █ █"),
+    ("Son salaire est de 1450 ; sa prime de 200", "Son salaire est de █ ; sa prime de █"),
+    ("UPDATE employes SET salaire = 1450 WHERE matricule = 204;", "UPDATE employes SET salaire = █ WHERE matricule = 204;"),
+    ('{"baseSalary": 4200.5, "net_pay": 3150.40, "year": 2026}', '{"baseSalary": █, "net_pay": █, "year": 2026}'),
+    ("<salaireBase>1540.750</salaireBase><netAPayer>1298.330</netAPayer>", "<salaireBase>█</salaireBase><netAPayer>█</netAPayer>"),
+    ("Salaire net : -85,300 DT", "Salaire net : -█ DT"),
+    ("Rémunération : 38-42k€ selon profil", "Rémunération : █€ selon profil"),
+    ("ils m'ont mis à 2k5 net", "ils m'ont mis à █ net"),
+    ("12,45 € de l'heure + prime panier 6,20 €/jour", "█ € de l'heure + prime panier █ €/jour"),
+    ("Votre pension de retraite s'élève à 1 312,77 € par mois", "Votre pension de retraite s'élève à █ € par mois"),
+    ("Mme Karoui : prime 80 DT, absence 1 jour", "Mme Karoui : prime █ DT, absence 1 jour"),
+    ("WPS SALARY FILE\nEDR,00012345678901,033,30,4500.00,350.00", "WPS SALARY FILE\nEDR,00012345678901,033,30,█,█"),
+    ("Please raise Joanna's pay from £2,150 to £2,400", "Please raise Joanna's pay from £█"),
+    ("Net pay for October 2026: 3,150.40", "Net pay for October 2026: █"),
+    ("Salary: ₹12,00,000 per annum", "Salary: ₹█ per annum"),
+    ("كنتخلص 4200 درهم فالشهر", "كنتخلص █ درهم فالشهر"),
+    ("مكافأة نهاية الخدمة: 42,350.00 ريال", "مكافأة نهاية الخدمة: █ ريال"),
+    ("الراتب: ١،٢٥٠ دينار، الرقم الوظيفي: 2041", "الراتب: █ دينار، الرقم الوظيفي: 2041"),
+    ("Nom;Salaire 2025;Salaire 2026\nDupont;38000;41000", "Nom;Salaire 2025;Salaire 2026\nDupont;█;█"),
+    ("Nom\tSal. base\tRet. CNSS\tNet\nGharbi Moh.\t1450\t133\t1137", "Nom\tSal. base\tRet. CNSS\tNet\nGharbi Moh.\t█\t█\t█"),
     # a payslip: the word stands on the first line only
     ("BULLETIN DE PAIE\nBase\t1200,000\nPrime de rendement\t150,000\nRetenue CNSS\t123,930\nNet à payer\t1 105,420",
      "BULLETIN DE PAIE\nBase\t█\nPrime de rendement\t█\nRetenue CNSS\t█\nNet à payer\t█"),
@@ -60,9 +83,21 @@ def test_amounts_of_pay_are_found(text, shown):
     "Prix : 1 200 € net de TVA",
     "Marge brute 45 000 €, résultat net 12 500 €",
     "net 30 days, invoice 1200",
+    "Facture n° 884\nTotal HT 1 200,000 DT\nNet à payer 1 428,000 DT",
+    "La fiche de paie est prête.\n\nFacture fournisseur n° 884 : 1 240,000 DT",
+    "Logiciel de paie : à partir de 9 € par bulletin, 35 € par mois",
+    "Le barème IRPP prévoit 0 % jusqu'à 5 000 DT, 15 % de 5 000 à 10 000 DT.",
+    "Le salaire médian était de 2 183 € net par mois en 2023.",
+    "احتج 300 عامل للمطالبة بزيادة الأجور بنسبة 7%",
+    "421 Personnel, rémunérations dues",
 ])
 def test_other_numbers_stay(text):
     assert left(text) == text
+
+
+def test_rows_without_an_amount_do_not_end_a_table():
+    rows = "".join(f"\n{i};Nom{i};{'' if i % 3 else 1000 + i}" for i in range(1, 13))
+    assert left("Matricule;Nom;Net" + rows).count("█") == 4
 
 
 def test_a_new_subject_ends_it():
@@ -82,6 +117,11 @@ def test_off_unless_asked(monkeypatch):
 
 def test_the_switch_uncovers_nothing(monkeypatch):
     """Where a number rule and an amount want the same figures, all of them are hidden."""
+    for text in ("Paie de Mme Rekik, 22 avenue Habib Bourguiba 1001 Tunis : 1 450 DT", "salaire: %6D%6F%75%6E%61%40mail.tn 1450.500"):
+        monkeypatch.setenv("HIDE_SALARIES", "0")
+        before = {i for e in detect(text) for i in range(e.start, e.end)}
+        monkeypatch.setenv("HIDE_SALARIES", "1")
+        assert before < {i for e in detect(text) for i in range(e.start, e.end)}
     text = "Nom\tBase\tCNSS\tNet\nFerjani Salah\t1045.250\t150.000\t1286.608\nMabrouk Ines\t98452117\t120,5\t2 100"
     hidden = {}
     for value in ("0", "1"):
@@ -93,7 +133,8 @@ def test_the_switch_uncovers_nothing(monkeypatch):
 
 
 def test_long_texts_take_no_time():
-    for text in ("salaire 1 200,000 " * 6000, "net " * 25000, "paie\n" + "1 " * 50000, "salaire;" * 12000, 'net,"' * 20000, "Net\t" * 20000 + "\n" + "1200\t" * 20000):
+    for text in ("salaire 1 200,000 " * 6000, "net " * 25000, "paie\n" + "1 " * 50000, "salaire;" * 12000, 'net,"' * 20000, "Net\t" * 20000 + "\n" + "1200\t" * 20000,
+                 "salaire 1" + " 123" * 25000, "salaire compte" + " " * 50000 + " 1200 a" * 7000, '{"salary":1200,' * 7000):
         start = time.perf_counter()
         salaries(text)
         assert time.perf_counter() - start < 2, text[:20]

@@ -182,12 +182,6 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
         numbers = _keep_older(numtext, numbers, _number_spans(numtext, before, older=True), taken)
     for etype, s, e in numbers:
         found.append(ent(etype, s, e))
-    if os.environ.get("HIDE_SALARIES") == "1":   # what the numbers above left of them
-        for s, e in find_salaries(norm):
-            for m in re.finditer(r"\d[^\ue000]*", "".join("\ue000" if taken[i] else norm[i] for i in range(s, e))):
-                for i in range(s + m.start(), s + m.end()):
-                    taken[i] = True
-                found.append(ent("AMOUNT", s + m.start(), s + m.end()))
     # encoded blobs (base64 / hex / %-escapes): decode once and rescan; a hit hides the whole blob
     if _depth == 0:
         for s_, e_, dec in _decoded_candidates(norm):
@@ -235,6 +229,10 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
         for i in range(s, e):
             taken[i] = True
         found.append(ent(etype, s, e))
+    if os.environ.get("HIDE_SALARIES") == "1":   # last: only what nothing else took, so that the switch uncovers nothing
+        for s, e in find_salaries(norm):
+            for m in re.finditer(r"\d[^\ue000]*", "".join("\ue000" if taken[i] else norm[i] for i in range(s, e))):
+                found.append(ent("AMOUNT", s + m.start(), s + m.end()))
     return sorted(found, key=lambda x: x.start)
 
 
