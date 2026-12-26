@@ -22,9 +22,8 @@ plugins keep the real amounts in the session's file with the other values ([docs
   "Salaires de novembre :". In a hot row every number that can be an amount is hidden; in a hot sentence, what is written as an amount or
   stands beside a word of pay.
 - In a table the titles decide: "Nom; Matricule; Net" hides the third column and leaves the second to the other rules.
-- An invoice, a quote or a new heading ("Stock :") ends it. The minimum wage, the ceiling of social security, tax scales and the average of a country stay
-  readable when they stand right beside their name ("SMIG : 528,320 DT"), because they are nobody's secret. In doubt an amount counts as a person's:
-  "plus que le SMIC : 1 910 €" is hidden, and so is a public figure further on in the sentence.
+- An invoice, a quote or a new heading ("Stock :") ends it. A line that only tells the minimum wage, a tax scale or the average of a country stays
+  readable, because that is nobody's secret. On a payslip, or in a line that speaks of somebody's pay as well, those figures are hidden with the rest.
 - It runs last and takes only what nothing else hid, so turning it on uncovers nothing in the same text. In a later text of an MCP session,
   a random jumble of numbers can lose a value that would be recognised again without the option; in ordinary lists we found none.
 
@@ -57,6 +56,7 @@ payslips, exports, e-mails and chats before they read the code. What they found 
 | 9, 62 tables and 82 texts | 501 of 542 (92%) | 2 of 120 |
 | 10, mostly about safety, 50 texts | 146 of 154 (95%) | 0 of 40 |
 | 11, pay beside the minimum wage and tax scales, 47 texts | 78 of 84 (93%) | 1 of 32 |
+| 12, comma files, exports, mail and chat, 59 texts | 173 of 178 (97%) | 0 of 40 |
 
 Tables, payslips, contracts and declarations are nearly complete (517 of 545 in the tables of round 7); chat and loose sentences are where it misses (107 of 155 in round 6).
 All of it is invented text, so expect less on real files.
@@ -78,6 +78,8 @@ French, English, Arabic and Turkish it hides 24 amounts, about a third of them r
 - An amount inside an encoded piece of text (base64, `%20`).
 - What the amount gives away without a figure: a garnishment, sick leave, a family allowance.
 
-A sheet of one megabyte (some 15,000 rows) holds the page up for about five seconds with the option on, one and a half without; an ordinary payroll takes no time you notice.
+A sheet of one megabyte (some 15,000 rows) holds the page up for about six seconds with the option on, one and a half without; an ordinary payroll takes no time you notice.
 
-And hidden though it is no salary: the total of a payroll tax return, fees with withholding tax, "to be paid: ..." in a line right below a payslip.
+In rows of numbers without titles ("1450;Rim Zouari", "1042;1850;1497") a number before the first name stays, because it may be the number of the person.
+
+And hidden though it is no salary: a list with commas right below a line about pay ("Vis,M8,3400"), the total of a payroll tax return, fees with withholding tax, "to be paid: ..." in a line right below a payslip.
