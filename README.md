@@ -198,8 +198,8 @@ checked against an anchor kept off the server.
   prompt-injection and output checks, and benchmarks you can rerun.
 - **It is not** a compliance certificate, a hosted service, or a guarantee that nothing leaks. The numbers above say how often it
   fails.
-- **Not done yet:** no production deployment, no paying client, no independent evaluation on real client messages, and only partial address
-  detection (street cue words such as "rue" or "street").
+- **Not done yet:** no production deployment, no paying client, no independent evaluation on real client messages, and addresses are found
+  by rules: a town named in passing stays readable, and about half of the places inside a sentence do too ([`docs/32`](docs/32-addresses.md)).
 
 ## Coverage
 
@@ -208,6 +208,7 @@ checked against an anchor kept off the server.
 | Phones | Gulf, Egypt, Levant, Maghreb (Libya included), EU, UK, US, Brazil; digits in any script, spaced out or spelled in words |
 | Bank and card | IBAN for 88 registry countries (mod-97), Tunisian RIB, card numbers (Luhn) |
 | National IDs | Emirates ID, Saudi ID, Egyptian ID, Tunisian CIN, French NIR, US SSN, UK NINO, Spanish DNI and NIE, Italian codice fiscale, Aadhaar, Brazilian CPF and CNPJ, Moroccan CIN/CNIE after its label; Qatari QID, Kuwaiti civil ID, Bahraini CPR, Libyan and Jordanian national numbers after their label |
+| Addresses | streets with a number, blocks, flats, PO boxes and quarters as people write them in the 22 Arab countries, the town after "I live in", links to a map; about seven in ten in our test, five in ten inside a sentence ([`docs/32`](docs/32-addresses.md)) |
 | Papers and cars | identity cards, residence permits, passports, driving licences and number plates of the 22 Arab countries, next to a word that names them; about seven plates in ten in our test, four in ten inside a sentence ([`docs/31`](docs/31-identity-papers.md)) |
 | Other identifiers | dates of birth (after a label), Tunisian tax ID, emails, encoded blobs (base64, hex) |
 | Company and payroll | tax, VAT, company register, social security, employee and bank account numbers, after a French, Arabic or English label ([`docs/28`](docs/28-office-numbers.md)); salaries and the other amounts of a payslip when you ask for it ([`docs/29`](docs/29-salaries.md)) |

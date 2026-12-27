@@ -83,9 +83,16 @@ _TITLES = {   # the first match wins; titles go through _plain() first
     "PER": r"(?:full|first|last|family|middle|customer|client|patient|employee|student|contact|user) ?name|surname|pr[ée]noms?|"
            r"nom (?:complet|de famille|de naissance|de jeune fille|d usage|marital|et pr[ée]nom|(?:du |de la |de l )?(?:client|patient|employ|contact)\w*)|"
            r"الاسم(?: الكامل| و ?اللقب)?|اللقب|اسم (?:العميل|الحريف|المريض|الموظف|الزبون|الطالب|التلميذ|المستفيد)",
-    "LOC": r"(?<!ip )(?<!mac )(?<!web )address|adresse(?! ip| mac| web)|(?:ال)?عنوان",
+    "LOC": r"(?<!ip )(?<!mac )(?<!web )address|adresse(?! ip| mac| web)|(?:ال)?عنوان|^(?:القرية|الحي|المسكن)(?: \S+){0,3}$|(?:محل|مكان|مقر|منطقة|مدينة|بلدة?|جهة|حي|قرية) (?:ال)?(?:سكن|[إا]قامة|ميلاد|ولادة|ازدياد)|مسقط (?:ال)?ر[أا]س|"
+           r"home ?town|(?:town|city|place|country) of (?:birth|residence)|birth ?place|(?:lieu|ville|commune) de (?:naissance|r[ée]sidence|domicile)",
 }
 _TITLES = {kind: re.compile(rf"(?<!\w)(?:{rx.translate(_FOLD)})(?!\w)") for kind, rx in _TITLES.items()}
+# A home, beside another personal column. "السكن" over an amount is what the employer pays for it, and "Domicile" beside "Extérieur" is a team.
+_HOME = re.compile("domicile|(?:ال)?سكن")
+_PAID = re.compile(r"[\d.,' \u00a0\u202f]*\d(?: ?[^\W\d_]{1,6}\.?)?")
+_AWAY = re.compile("ext[ée]rieur|visiteurs?")
+# The rest of an address, only in a table that has a column of addresses: a table of cities is no table of homes.
+_TOWNS = re.compile("cp|code postal|postal code|post ?code|zip(?: code)?|ville|commune|city|town|(?:ال)?مدينة|(?:ال)?رمز (?:ال)?بريدي|quartier|district|gouvernorat|governorate|wilaya|(?:ال)?(?:ولاية|محافظة|منطقة)".translate(_FOLD))
 # Persons in one table, products in another: these count only next to another personal column, or when the detector
 # recognises names in the column.
 _MAYBE_NAME = re.compile((r"(?<!\w)(?:names?|noms?|clients?|customers?|patients?|employees?|employ[ée]e?s?|contacts?|agents?|holders?|"
@@ -922,6 +929,11 @@ def _titles(text: str, rows: list[Row], n: int, delimiter: str, under_titles: bo
         (delimiter == "|" and _SEPARATOR.fullmatch(text, other.start, other.end)) or (message and _RULE.fullmatch(text, other.start, other.end)))]
     if not below:
         return None, 0
+    if not any(map(_AWAY.fullmatch, plain)):
+        paid = [any(_PAID.fullmatch(text, *other.cells[i]) for other in below if i < len(other.cells)) for i in range(len(kinds))]
+        kinds = ["LOC" if k is None and not amount and _HOME.fullmatch(p) else k for k, amount, p in zip(kinds, paid, plain)]
+    if "LOC" in kinds:
+        kinds = ["LOC" if k is None and _TOWNS.fullmatch(p) else k for k, p in zip(kinds, plain)]
     if "pass" in plain and any(re.fullmatch("(?:fail|skip)(?:ed|s)?", p) for p in plain):   # test results
         i = plain.index("pass")
         if not any(c.isalpha() for other in below for a, b in other.cells[i:i + 1] for c in text[a:min(b, a + 200)]):

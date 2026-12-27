@@ -14,6 +14,7 @@ from .names import find_names_locations
 from .normalize import normalize, to_original
 from .rules.country_patterns import PATTERNS, _cnpj_ok, _cpf_ok, _fold_lookalikes, _luhn_ok  # noqa: F401  (MIT rule pack)
 from .rules.intl_ids import find_intl_ids  # MIT rule pack
+from .rules.addresses import find_addresses
 from .rules.documents import BESIDE_A_NAME  # MIT rule pack
 from .rules.labelled_numbers import LABELLED_TYPES, amount_or_date  # MIT rule pack
 from .rules.salaries import find_salaries  # MIT rule pack
@@ -215,9 +216,60 @@ def _rest(text: str, etype: str, s: int, e: int) -> list[Entity]:
     return [Entity(etype, s, e, text[s:e])] if s < e else []
 
 
+_BETWEEN = tuple(",،-–:;")
+
+
+def _with_addresses(text: str, spans: list[tuple[str, int, int, bool]], addresses: list[tuple[int, int]], taken: list[bool]) -> list[tuple[str, int, int, bool]]:
+    """An address is one value: it takes the names of streets and towns that names.py saw in it, and leaves the persons beside it and the numbers
+    found before."""
+    spans = sorted(spans, key=lambda x: x[1])
+    out, near, n = [], [], 0
+    for s, e in addresses:
+        while n < len(spans) and spans[n][1] < e:   # near: what can touch this address; the rest is behind it or still to come
+            near.append(spans[n])
+            n += 1
+        out += [x for x in near if x[2] <= s]
+        near = [x for x in near if x[2] > s]
+        for x in near:
+            if x[0] == "LOC" and x[1] < e and s < x[2]:
+                s = x[1] if x[1] < s else s
+                e = x[2] if x[2] > e else e
+        for etype, a, b, strong in near:   # "محمد العياري، حي النصر، شارع 5": the person beside it is no part of the address, "الرياض" can be a town
+            if etype == "PER" and a == s and (e == b or e < b and text[e] == "\n" and " " not in text[s:e]):   # "délivrée à Nadia": a name first; where places stay readable it would show
+                s = b
+            elif etype == "PER" and (strong or " " in text[a:b]):
+                if (a < s < b and text[s - 1].isalnum()) or (a <= s and e <= b and e - s < b - a and text[e:e + 1] != "\n"):   # "يسكن بلال" is a name, not a town "لال"
+                    s = b
+                elif a <= s < b < e and (text[b:b + 2].strip()[:1] in _BETWEEN or (strong and " " in text[a:b] and text[a] >= "ء")):
+                    s = b
+                elif s < a < e <= b and text[max(0, a - 2):a].strip()[-1:] in _BETWEEN:
+                    e = a
+        while s < e and not text[s].isalnum():
+            s += 1
+        while s < e and not text[e - 1].isalnum():
+            e -= 1
+        kept = []
+        for etype, a, b, strong in near:
+            if b <= s or e <= a:
+                kept.append((etype, a, b, strong))
+            elif etype == "PER":
+                for x in _rest(text, etype, a, s) + _rest(text, etype, e, b):
+                    kept.append((etype, x.start, x.end, strong))
+        while s < e:
+            i = s
+            while i < e and not taken[i]:
+                i += 1
+            for x in _rest(text, "LOC", s, i):
+                kept.append(("LOC", x.start, x.end, True))
+            s = i + 1
+        near = kept
+    return out + near + spans[n:]
+
+
 def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: list[str] | None = None, tables: bool = True,
-           _depth: int = 0, amounts: bool = True) -> list[Entity]:
-    """tables: also read the cells under a title such as "password" (rules/tables.py). Off for a caller that reads its tables itself."""
+           _depth: int = 0, amounts: bool = True, addresses: bool = True) -> list[Entity]:
+    """tables: also read the cells under a title such as "password" (rules/tables.py). Off for a caller that reads its tables itself.
+    addresses: off for a caller that leaves places readable: an address can hold the name of a person, who then gets no tag of their own."""
     norm, idx = normalize(text)
     norm = _fold_digits(norm)
     taken = [False] * len(norm)
@@ -260,6 +312,8 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
                 found.append(ent("ENCODED", s_, e_))
     # names / places come last: numbers and structured IDs keep priority on overlaps
     rule_spans = find_names_locations(norm)
+    if addresses:
+        rule_spans = _with_addresses(norm, rule_spans, find_addresses("".join("\ue000" if taken[i] else c for i, c in enumerate(norm))), taken)
     if os.environ.get("TAGGER_MODEL"):
         try:
             from .tagger import get_tagger
@@ -288,8 +342,8 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
         except Exception:
             found.append(Entity("UNVERIFIED", 0, 0, ""))   # fail closed: enabled but not running
     for etype, s, e, _strong in sorted(rule_spans, key=lambda x: (x[1], -(x[2] - x[1]))):
-        if etype == "PER" and taken[s]:   # an account number took "MZOUGHI" of "MZOUGHI NADIA"
-            while s < e and (taken[s] or norm[s] in " \u00a0\t\n"):
+        if taken[s]:   # an account number took "MZOUGHI" of "MZOUGHI NADIA", a name the number of "12 rue X"
+            while s < e and (taken[s] or not norm[s].isalnum()):
                 s += 1
         if s >= e or any(taken[s:e]):
             continue

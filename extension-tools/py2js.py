@@ -919,7 +919,7 @@ class FunctionCompiler:
 # is ported by hand in extension/detector/tables.js. Its patterns are not: they are written here, from the Python ones.
 # TABLES_PORTED is the hash of the file the port was made from; when that file changes, the build stops until the port follows.
 TABLES = "gateway/rules/tables.py"
-TABLES_PORTED = "464cc1d3f58f"
+TABLES_PORTED = "a9f10f47ddf9"
 TABLES_OUT = ROOT / "extension" / "detector" / "table-rules.js"
 # The patterns written inside its functions: name -> pattern. Every constant one must be listed.
 TABLES_INLINE = {
@@ -942,7 +942,7 @@ TABLES_INLINE = {
     "FOLLOWING_END": r"\w{4}[.!?]\Z",
     "TWO_SENTENCES": r"[.!?:] \w",
 }
-TABLES_FULL = {"_ORDINARY", "YEAR", "TEST_RESULT", "_FIGURES", "_TYPES", "_NOT_BESIDE", "_CERTAIN", "_SEPARATOR"}   # used with fullmatch
+TABLES_FULL = {"_ORDINARY", "YEAR", "TEST_RESULT", "_FIGURES", "_TYPES", "_NOT_BESIDE", "_CERTAIN", "_SEPARATOR", "_TOWNS", "_HOME", "_PAID", "_AWAY"}   # used with fullmatch
 
 
 def build_tables() -> str:

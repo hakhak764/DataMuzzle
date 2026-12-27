@@ -103,10 +103,18 @@ For Algeria, Saudi Arabia and Tunisia we found no official text that gives the c
 
 ## Addresses
 
-From the Universal Postal Union's addressing sheet of each country (A, on upu.int): a street word with a number before or after it, then a postcode beside or under the town. Postcodes: 5 digits in Algeria,
-Djibouti, Iraq, Jordan, Kuwait, Morocco, Saudi Arabia and Sudan; 4 in Tunisia; 3 in Oman; 3 or 4 in Bahrain; 7 in Egypt. The Gulf states also write addresses without a street name:
-Kuwait قطعة 4 شارع 3 منزل 11, Bahrain House 916, Road 2035, Block 926, Qatar Zone 38, Street 904, and the Saudi short address `RAGI2929`
-(4 letters and the 4-digit building number). P.O. boxes (ص.ب, B.P.) are used everywhere.
+From the Universal Postal Union's addressing sheet of each country (A): a street word with a number before or after it, then a postcode beside or under the town. We read the sheets of
+[Algeria][upu-dz], [Bahrain][upu-bh], [Egypt][upu-eg], [Iraq][upu-iq], [Jordan][upu-jo], [Kuwait][upu-kw], [Lebanon][upu-lb], [Morocco][upu-ma], [Oman][upu-om], [Qatar][upu-qa],
+[Saudi Arabia][upu-sa], [Tunisia][upu-tn] and the [Emirates][upu-ae].
+
+- **Postcodes:** 5 digits in Algeria, Djibouti, Iraq, Jordan, Kuwait, Morocco, Saudi Arabia and Sudan; 4 in Tunisia; 3 in Oman; 3 or 4 in Bahrain; 7 in Egypt.
+- **Without a street name:** Kuwait قطعة 4 شارع 3 منزل 11, Bahrain House 916, Road 2035, Riffa 926, Qatar Zone 38, Street 904, and the Saudi short address `RAGI2929`
+  (4 letters and the 4-digit building number).
+- **A building and what stands near it** in Lebanon: "Haffar Bldg, 4th floor, Near Istiklal School".
+- **P.O. boxes** (ص.ب, B.P.) everywhere.
+
+For Comoros, Djibouti, Libya, Mauritania, Palestine, Somalia, Sudan, Syria and Yemen we read no sheet: the rules know their usual words (`مربع`, `سكة`, `Ilot`) but
+not from an official source.
 
 [dz]: https://www.id4africa.com/2019_event/presentations/InF3/4-Abderrazak-Henni-MOI-Algeria.pdf
 [nin]: https://en.wikipedia.org/wiki/National_identification_number
@@ -124,6 +132,19 @@ Kuwait قطعة 4 شارع 3 منزل 11, Bahrain House 916, Road 2035, Block 92
 [maroc]: https://maroctl.com/routier/code-de-la-route/arrete-n-2711-10-immatriculation-des-vehicules-a-moteur-et-des-remorques/
 [matin]: https://lematin.ma/nation/immatriculation-des-voitures-et-motos-ce-qui-va-changer-des-janvier-2027/360172
 [jorplate]: https://jordanianlaw.com/الأنظمة/نظام-لوحات-المركبات/
+[upu-dz]: https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/dzaEn.pdf
+[upu-bh]: https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/bhrEn.pdf
+[upu-eg]: https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/egyEn.pdf
+[upu-iq]: https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/irqEn.pdf
+[upu-jo]: https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/jorEn.pdf
+[upu-kw]: https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/kwtEn.pdf
+[upu-lb]: https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/lbnEn.pdf
+[upu-ma]: https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/marEn.pdf
+[upu-om]: https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/omnEn.pdf
+[upu-qa]: https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/qatEn.pdf
+[upu-sa]: https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/sauEn.pdf
+[upu-tn]: https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/tunEn.pdf
+[upu-ae]: https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/areEn.pdf
 [siv]: https://questions.assemblee-nationale.fr/dyn/13/questions/QANR5L13QE105385.pdf
 [ps]: https://www.ecoi.net/en/file/local/2144528/Palestina-temanotat-Folkeregistrering-identitetsdokumenter-og-pass-04052026.pdf
 [qa]: https://learn.microsoft.com/en-us/purview/sit-defn-qatari-id-card-number

@@ -112,8 +112,18 @@ test("ordinary questions are left alone", () => {
     "const token = getToken(user.id);", "How do I reset my password: is there a link?"]) assert.equal(hide(t), t);
 });
 test("addresses are hidden, bare cities only when asked", () => {
-  assert.equal(hide("Livrer au 22 avenue Habib Bourguiba, Sousse"), "Livrer au [ADDRESS_KQT1], Sousse");
+  assert.equal(hide("Livrer au 22 avenue Habib Bourguiba, Sousse"), "Livrer au [ADDRESS_KQT1]");
   assert.ok(!hide("Je vais à Sousse", undefined, undefined, { categories: { place: true } }).includes("Sousse"));
+  for (const [text, address] of [["Adresse : Imm. Yasmine, Ennasr, Ariana", "Imm. Yasmine, Ennasr, Ariana"], ["RDV ///maison.jardin.soleil", "maison.jardin.soleil"], ["العنوان: تجزئة النخيل، بلوك ب، أكادير", "تجزئة النخيل، بلوك ب، أكادير"]])
+    assert.equal(hide(text), text.replace(address, "[ADDRESS_KQT1]"));   // no number and no word for a street in it
+});
+test("a first name after 'lives in' or 'délivrée à' is hidden as a name, not left readable as a town", () => {
+  for (const [text, name] of [["توصيل إلى سامي", "سامي"], ["Attestation délivrée à Nadia", "Nadia"], ["she lives at Nadia's", "Nadia"], ["I'm in Karim's team", "Karim"], ["lives at KARIM Nom : ", "KARIM"], ["Délivrée à Omar\nle guichet est fermé", "Omar"], ["lives at Omar يسكن هنا", "Omar"]]) assert.equal(hide(text), text.replace(name, "[NAME_KQT1]"));
+});
+test("where addresses are left readable, the person beside one is not", () => {
+  const text = "Salma, Hay Riad, Imm. Atlas, Rabat";
+  assert.equal(hide(text), "[ADDRESS_KQT1]");
+  assert.match(hide(text, undefined, undefined, { categories: { address: false } }), /^\[NAME_KQT1\], .*Imm\. Atlas, Rabat$/);
 });
 test("amounts of pay stay, so that the AI can check them, unless the user hides them", () => {
   const on = { categories: { salary: true } }, slip = "Salaire net de Mme Ines Mabrouk : 1 450,750 DT";

@@ -115,7 +115,7 @@ def find(text: str, profile: str, terms: list[str]) -> list[Span]:
         escapes = list(ESCAPE.finditer(part))
         begins = [m.start() for m in escapes]
         for reading, starts, ends in [(part, None, None)] + ([unescape(part)] if escapes else []):
-            for found in detect(reading, terms=terms, tables=False, amounts=False):
+            for found in detect(reading, terms=terms, tables=False, amounts=False, addresses=profile == "full"):
                 if found.type == "UNVERIFIED":
                     raise Incomplete
                 for e in _by_line(found):

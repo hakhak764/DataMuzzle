@@ -215,10 +215,10 @@ function undated(text, e) {
   const from = e.start + own[0].length;
   return DM.detect(text.slice(from, from + 24).split(/[\r\n]/)[0]).filter((x) => x.type === "PHONE" && x.start === 0).map((x) => ({ type: "PHONE", start: from, end: from + x.end, value: x.value }));
 }
-function seen(text, terms) {
+function seen(text, terms, addresses) {
   const { found, code } = DM.named.named(text);
   found.push(...DM.people.people(text));
-  for (const e of DM.detect(text, terms)) {
+  for (const e of DM.detect(text, terms, 0, true, addresses)) {
     if (e.end <= e.start || (e.type === "SECRET" && code.has(e.start) && !DM.detect(e.value).some((x) => x.type === "SECRET"))) continue;   // sk_live_... is a key whatever stands before it
     for (const part of apart(unlabelled({ type: e.type, start: e.start, end: e.end, value: e.value })).flatMap((x) => undated(text, x))) if (!isName(text, part)) found.push(part);
   }
@@ -237,12 +237,15 @@ function isName(text, e) {
   return !!rest && !/[\p{L}\p{N}][^\n]*$/u.test(text.slice(text.lastIndexOf("\n", e.start - 1) + 1, e.start)) && label(e.value + rest[1]);
 }
 
-/** Everything found in `text`: [{ type, start, end, value }], in no order; spans may overlap. terms: the user's own words. */
-function findings(text, terms = []) {
-  const out = seen(text, terms), other = unfold(text);
+/**
+ * Everything found in `text`: [{ type, start, end, value }], in no order; spans may overlap. terms: the user's own words. addresses: false
+ * where the user leaves them readable: an address can hold the name of a person, who then gets no tag of their own.
+ */
+function findings(text, terms = [], addresses = true) {
+  const out = seen(text, terms, addresses), other = unfold(text);
   if (other) {
     const had = new Set(out.map((e) => `${e.start}-${e.end}`));
-    for (const e of back(text, other, seen(other.text, terms))) if (!had.has(`${e.start}-${e.end}`)) out.push(e);
+    for (const e of back(text, other, seen(other.text, terms, addresses))) if (!had.has(`${e.start}-${e.end}`)) out.push(e);
   }
   for (const e of inLinks(text)) out.push(e);
   for (const m of text.matchAll(PIN)) out.push({ type: "SECRET", start: m.indices[1][0], end: m.indices[1][1], value: m[1], sure: true });

@@ -182,7 +182,7 @@ def test_every_country_however_it_is_written(country):
     ("Née à Paris 12ème, le 28/11/1990", "Née à Paris 12ème, le [DOB_1]"),
     ("Né à Lyon (69), le 28/11/1990", "Né à Lyon (69), le [DOB_1]"),
     ("Né à Lyon 3e (69003) le 28/11/1990", "Né à Lyon 3e (69003) le [DOB_1]"),
-    ("Date et lieu de naissance : Paris 1er arrondissement, 23/04/1988", "Date et lieu de naissance : Paris 1er arrondissement, [DOB_1]"),
+    ("Date et lieu de naissance : Paris 1er arrondissement, 23/04/1988", "Date et lieu de naissance : [LOC_1] 1er arrondissement, [DOB_1]"),
     ("Naissances : Adam 23/04/2018", "Naissances : Adam [DOB_1]"),
     # the fourth independent review
     ("Contact : 98412377/20345678", "Contact : [PHONE_1]/[PHONE_2]"),
