@@ -101,5 +101,5 @@ def test_long_inputs_stay_fast():
 
 def test_a_building_after_a_street_named_after_a_person_is_no_family_name():
     text = "جدة حي الروضة شارع الأمير ماجد عمارة 70 شقة 4"
-    assert [text[e.start:e.end] for e in detect(text) if e.type == "LOC"][-1] == "عمارة 70 شقة 4"
+    assert [text[e.start:e.end] for e in detect(text) if e.type == "LOC"] == ["جدة حي الروضة شارع الأمير ماجد عمارة 70 شقة 4"]
     assert "عمارة" not in left("اتصل محمد عمارة أمس")

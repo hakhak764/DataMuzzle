@@ -8,7 +8,7 @@ const { KIND, findTags } = DM.placeholder;
 const DEFAULTS = Object.freeze({   // left alone: a bare city or country name, "restaurants in Tunis" must stay a useful question, and salaries, which an AI can't add up when it doesn't see them
   name: true, phone: true, email: true, id: true, bank: true, secret: true, birth: true, address: true, place: false, salary: false, number: true, word: true,
 });
-const STREET = /\d|(?:rue|avenue|av\.|boulevard|bd|street|st\.|road|villa|apt|apartment|building|tower|r[ée]sidence|cit[ée]|bloc|quartier|lotissement|immeuble|impasse|nahj)(?![a-z])|حي |شارع|نهج|عمارة|برج|طريق|فيلا|ڤيلا/i;
+const STREET = /[\d،,/]|^[^\s.]{3,}\.[^\s.]{3,}\.[^\s.]{3,}$|(?:rue|avenue|av\.|boulevard|bd|street|st\.|road|villa|apt|apartment|building|tower|r[ée]sidence|cit[ée]|bloc|quartier|lotissement|immeuble|impasse|nahj|floor|near|opposite)(?![a-z])|حي |شارع|نهج|عمارة|بناية|[إا]قامة |زنقة|زقاق|درب|بجوار|قرب|مقابل|برج|طريق|فيلا|ڤيلا/i;
 // "Mr" stays: it says nothing about who the person is, the answer reads better with it, and "Mr Karim Haddad" and "Karim Haddad"
 // become the same tag.
 const TITLE = /^(?:(?:Mrs|Ms|Mr|Miss|Mme|Mlle|Dr|MRS|MS|MR|MISS|MME|MLLE|DR|Prof|Eng|Monsieur|Madame|Mademoiselle|Sheikh)\.?|M\.|السيدة|السيد|الآنسة|الأستاذة|الأستاذ|الدكتورة|الدكتور|المهندسة|المهندس|الشيخة|الشيخ|الحاجة|الحاج)\s+(?=\S{2})/;
@@ -78,7 +78,7 @@ function pieces(text, { settings = {}, tags = [], allowed = new Set(), known = n
   const shown = [...allowed], again = new DM.reading.Again(), plain = without(text, tags, "\u25a1");
   const own = (list) => (tags.length ? list.map((e) => ({ ...e, value: text.slice(e.start, e.end) })) : list);
   const keep = (list) => list.filter((e) => wanted(plain, e, settings)).map(untitled).flatMap((e) => around(tags, e)).filter((e) => !shown.some((v) => (e.type === "AMOUNT" ? v === e.value : v.includes(e.value))));
-  const found = ready ?? own(DM.reading.findings(plain, settings.terms));
+  const found = ready ?? own(DM.reading.findings(plain, settings.terms, settings.categories?.address ?? DEFAULTS.address));
   const out = ready ? [...ready] : keep(found);
   const add = (list) => { for (const e of keep(list)) out.push(e); };   // not push(...list): a big file has more findings than a call takes arguments
   if ((settings.categories?.salary ?? DEFAULTS.salary) && typeof tables !== "function") add(own(DM.reading.earned(plain)));   // the cells of a document are read by core/document.js

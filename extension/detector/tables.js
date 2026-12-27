@@ -319,6 +319,8 @@ function _titles(text, rows, n, delimiter, underTitles, ruled, first, message) {
   if (!kinds.some(Boolean) || (message && (_isCode(text, rows, n, delimiter) || raw.some((c) => LABELLED.test(c))))) return NOTHING;
   const below = rows.slice(n + 1, n + 21).filter((r) => r.cells.some(([a, b]) => a < b) && !(delimiter === "|" && isSeparator(text, r)));
   if (!below.length) return NOTHING;
+  if (!plain.some((p) => full(R._AWAY, p))) kinds = kinds.map((k, i) => k ?? (full(R._HOME, plain[i]) && !below.some((r) => r.cells[i] && full(R._PAID, text.slice(...r.cells[i]))) ? "LOC" : null));
+  if (kinds.includes("LOC")) kinds = kinds.map((k, i) => k ?? (full(R._TOWNS, plain[i]) ? "LOC" : null));
   const people = (i) => { const cells = below.map((r) => r.cells[i]).filter((c) => c && c[0] < c[1]).map(([a, b]) => text.slice(a, b)); return 2 * cells.filter((c) => c.length < 60 && /^(?:\p{Lu}[\p{L}\p{M}'’.\- ,]+|\p{Lo}[\p{L}\p{M} ]+)$/u.test(c)).length >= Math.max(1, cells.length); };
   if (message) kinds = kinds.map((k, i) => (k === "?" && (added(plain[i]) === "PER" || plain.some((p, j) => j !== i && ABOUT_THEM.test(p))) && people(i) ? "PER" : k));
   if (plain.includes("pass") && plain.some((p) => full(R.TEST_RESULT, p))) {   // test results

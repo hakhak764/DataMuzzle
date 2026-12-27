@@ -21,8 +21,9 @@ Values hidden completely in the frozen test part, with the false alarms on harml
 | the gateway itself reads pasted tables, with more titles ([docs/30](30-pasted-tables.md)) | 70.3% | 71.0% | 57.5% | 59.4% | 84/488 and 12/136 |
 | salaries, only with the option `HIDE_SALARIES` ([docs/29](29-salaries.md)); nothing changes without it | 71.7% | 72.4% | 89.8% | 89.9% | 84/488 and 34/136 |
 | identity papers and number plates of the 22 countries ([docs/31](31-identity-papers.md)), without that option (75.4% in the first count) | 77.4% | 77.5% | 58.3% | 60.0% | 84/488 and 12/136 |
+| addresses and the places where people live ([docs/32](32-addresses.md)), without that option (80.5% in the first count) | 81.0% | 81.1% | 60.6% | 62.4% | 84/488 and 12/136 |
 
-"With table reading" is the MCP server, which reads whole files. In the last three rows the detector column holds the gateway as it runs, tables included.
+"With table reading" is the MCP server, which reads whole files. In the last four rows the detector column holds the gateway as it runs, tables included.
 
 ## The detector alone (gateway)
 

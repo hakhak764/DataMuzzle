@@ -93,9 +93,9 @@ All of these are also buttons on the [playground page](../README.md#try-it-in-60
 
 **What the external LLM receives**
 
-<p>Dossier n° 2024/1187: notre client [PER_1] conteste le licenciement prononcé par la société [PER_2]. Adresse du client: [LOC_1], [LOC_2]. Tél: [PHONE_1].</p>
+<p>Dossier n° 2024/1187: notre client [PER_1] conteste le licenciement prononcé par la société [PER_2]. Adresse du client: [LOC_1]. Tél: [PHONE_1].</p>
 
-**Masked:** `[PER_1]` person · `[PER_2]` person · `[LOC_1]` place · `[LOC_2]` place · `[PHONE_1]` phone
+**Masked:** `[PER_1]` person · `[PER_2]` person · `[LOC_1]` place · `[PHONE_1]` phone
 
 **Left visible:** The case number stays. The company name is masked too, labelled as a person: over-masking, not a leak.
 
@@ -271,9 +271,9 @@ All of these are also buttons on the [playground page](../README.md#try-it-in-60
 
 **What the external LLM receives**
 
-<p>Bonjour, je m'appelle [PER_1], mon adresse est [LOC_1], [LOC_2], et mon numéro est le [PHONE_1].</p>
+<p>Bonjour, je m'appelle [PER_1], mon adresse est [LOC_1], et mon numéro est le [PHONE_1].</p>
 
-**Masked:** `[PER_1]` person · `[LOC_1]` place · `[LOC_2]` place · `[PHONE_1]` phone
+**Masked:** `[PER_1]` person · `[LOC_1]` place · `[PHONE_1]` phone
 
 **Left visible:** Nothing personal.
 

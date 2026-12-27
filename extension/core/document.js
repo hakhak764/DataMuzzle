@@ -375,7 +375,7 @@ function overLines(doc, at, lines, settings, tick) {
   for (const i of lines) { starts.push(text.length); const cell = doc.cells[i]; text += /\S[-@_]$/u.test(cell) ? cell : `${cell} `; }
   const place = (n) => { let k = starts.length - 1; while (starts[k] > n) k--; return at[lines[k]] + Math.min(n - starts[k], doc.cells[lines[k]].length); };
   const said = [...spoken(text, tick)].map(([type, start, value]) => ({ type, start, end: start + value.length, value, sure: true, titled: true }));
-  for (const e of [...DM.reading.findings(text, settings.terms), ...said]) out.push({ ...e, start: place(e.start), end: place(e.end - 1) + 1 });
+  for (const e of [...DM.reading.findings(text, settings.terms, settings.categories?.address ?? DM.plan.DEFAULTS.address), ...said]) out.push({ ...e, start: place(e.start), end: place(e.end - 1) + 1 });
   return out;
 }
 

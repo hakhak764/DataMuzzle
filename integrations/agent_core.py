@@ -124,7 +124,7 @@ def find(text: str, prof: str | None = None) -> list[Entity]:
     prof = prof or profile()
     if not text or not text.strip():
         return []
-    found = detect(text, tables=False, amounts=False)
+    found = detect(text, tables=False, amounts=False, addresses=prof == "full")
     cells = message_spans(text, prof, [(e.type, e.start, e.end) for e in found])   # the title of a column is label enough, in any profile
     cells = around_placeholders(text, cells, PLACEHOLDER)   # the masked copy of a table, sent again
     found = add_cells(text, [e for e in found if keep(text, e, prof)], cells)
