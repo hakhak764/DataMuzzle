@@ -318,6 +318,9 @@ test("tables as people paste them: commas and spaces, columns lined up with spac
   check("Hi,\nHope\nyou\nare\nfine.\nHere\nare them:\nSite, Password\nGmail, tournesol\nFB, chocolat\n", ["tournesol", "chocolat"], ["Gmail"]);
   check("Site      Login     Password\nGmail     nadia     tournesol\nFB        karim     chocolat\n", ["tournesol", "chocolat"], ["Gmail"]);
   check("type;login;password\nmail;ada;tournesol\nftp;bob;chocolat\n", ["tournesol", "chocolat"], ["mail;", "ftp;"]);   // titles that are also words of a program
+  check("Driver;License;Plate\nx;5452917;4704 CF 11\ny;676556841;12-45678\n", ["5452917", "676556841", "4704 CF 11", "12-45678"], ["License", "Plate"]);
+  check("Package\tLicense\tVersion\nnumpy\tBSD-3\t2.1\nrequests\tApache-2.0\t2.32\n", [], ["BSD-3", "Apache-2.0"]);
+  check("Annee;Licence\nx;2025\ny;2026\n", [], ["2025", "2026"]);
   check("case id;password\n12;tournesol\n13;chocolat\n", ["tournesol", "chocolat"], ["case id;"]);
   check("class\tstudent\tpassword\n3B\tada\ttournesol\n3B\tbob\tchocolat\n", ["tournesol", "chocolat"], ["3B\t"]);
 });

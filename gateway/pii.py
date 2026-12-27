@@ -14,6 +14,7 @@ from .names import find_names_locations
 from .normalize import normalize, to_original
 from .rules.country_patterns import PATTERNS, _cnpj_ok, _cpf_ok, _fold_lookalikes, _luhn_ok  # noqa: F401  (MIT rule pack)
 from .rules.intl_ids import find_intl_ids  # MIT rule pack
+from .rules.documents import BESIDE_A_NAME  # MIT rule pack
 from .rules.labelled_numbers import LABELLED_TYPES, amount_or_date  # MIT rule pack
 from .rules.salaries import find_salaries  # MIT rule pack
 from .rules.tables import message_spans  # MIT rule pack
@@ -188,6 +189,9 @@ def add_cells(text: str, found: list[Entity], cells: list[tuple[str, int, int]])
     return sorted(out, key=lambda x: x.start)
 
 
+_CODE_LETTERS = re.compile(r"(?<![^\W_])(?!(?:TEL|GSM|FAX|MOB|CIN|CNI|NIN|ID|NO|USD|EUR|TND|SAR|AED|MAD|DZD)\Z)[A-Z]{1,3}\Z")
+
+
 def add_amounts(text: str, found: list[Entity], amounts: list[Entity]) -> list[Entity]:
     """Amounts come last and take only what nothing else hid, the cells of a table included, so that the switch uncovers nothing."""
     out, covered = list(found), [False] * len(text)
@@ -238,6 +242,12 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
     if any(x[0] in LABELLED_TYPES for x in numbers):
         numbers = _keep_older(numtext, numbers, _number_spans(numtext, before, older=True), taken)
     for etype, s, e in numbers:
+        if etype in ("PHONE", "NATID"):   # "N04214411" is a passport and no phone after an N: its letters go too
+            code = _CODE_LETTERS.search(norm[max(0, s - 4):s])
+            if code is not None and not any(taken[s - len(code.group()):s]):
+                for i in range(s - len(code.group()), s):
+                    taken[i] = True
+                s -= len(code.group())
         found.append(ent(etype, s, e))
     # encoded blobs (base64 / hex / %-escapes): decode once and rescan; a hit hides the whole blob
     if _depth == 0:
@@ -286,6 +296,11 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
         for i in range(s, e):
             taken[i] = True
         found.append(ent(etype, s, e))
+        beside = BESIDE_A_NAME.match(norm[e:e + 24]) if etype == "PER" else None
+        if beside is not None and not any(taken[e + beside.start("v"):e + beside.end("v")]):
+            for i in range(e + beside.start("v"), e + beside.end("v")):
+                taken[i] = True
+            found.append(ent("PASSPORT" if beside.group("v")[0].isalpha() else "NATID", e + beside.start("v"), e + beside.end("v")))
     if tables:
         try:
             found = add_cells(text, found, message_spans(text, "full", [(x.type, x.start, x.end) for x in found]))

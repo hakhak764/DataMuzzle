@@ -47,6 +47,7 @@ with its own number elsewhere.
 and 6 digits; Djibouti `99XX99999`; Egypt letter and 8 digits; Iraq 9 digits, or a letter and 7 or 8 digits; Jordan letter and 6 digits; Lebanon 2 letters and 7
 digits; Libya letter and 6 digits, or 8 characters; Morocco 2 letters and 7 digits; Palestine 6 or 7 digits, or a letter and 7; Qatar 8 digits; Saudi
 Arabia letter and 6 to 8 digits; Somalia letter and 7 or 8 digits; Sudan letter and 8 digits; Syria up to 9 characters; Tunisia letter and 6 digits; Yemen 8 digits.
+For every country, the number in the machine-readable zone has at most 9 letters and digits, `A` to `Z` and `0` to `9` ([ICAO Doc 9303, part 4][icao], A).
 
 ## Tax, company and social security numbers
 
@@ -90,6 +91,16 @@ Lebanon `B 123456`; Libya `5-123456`; Mauritania `1234 AB 00`; Morocco `12345 | 
 Qatar 3 to 6 digits; Saudi Arabia 3 letters written apart and up to 4 digits (`ح ن ط 4821`); Syria 6 or 7 digits; Tunisia `215 تونس 1234`;
 UAE emirate, code and up to 5 digits (`دبي K 48213`); Yemen `3 | 12345`. Sudan, Bahrain, Somalia, Djibouti and Comoros: not confirmed.
 
+Three countries where we read the rule itself, or a quotation of it (A):
+
+- **Morocco:** a number of 1 to 5 digits, one or two Arabic letters, the number of the prefecture ([order 2711-10, article 21][maroc]; other series in articles 31, 37 and
+  41). From 1 January 2027 new plates also carry the Latin letter and "MA" ([Le Matin][matin], B); we don't read that shape yet.
+- **Jordan:** a code of up to two digits and a number of up to five ([vehicle plates regulation of 2006, article 4][jorplate]).
+- **France,** for the clients of accountants: "2 lettres, suivies de 3 chiffres, suivis de 2 lettres" since 2009 (order of 9 February 2009, quoted in [an answer of the
+  National Assembly][siv]). That I, O and U are never used comes from a secondary source.
+
+For Algeria, Saudi Arabia and Tunisia we found no official text that gives the composition.
+
 ## Addresses
 
 From the Universal Postal Union's addressing sheet of each country (A, on upu.int): a street word with a number before or after it, then a postcode beside or under the town. Postcodes: 5 digits in Algeria,
@@ -109,6 +120,11 @@ Kuwait قطعة 4 شارع 3 منزل 11, Bahrain House 916, Road 2035, Block 92
 [lb]: https://en.wikipedia.org/wiki/Lebanese_identity_card
 [ly]: https://security-legislation.ly/latest-laws/law-no-8-of-2014-on-the-national-id-number/
 [db]: https://danskebank.fi/-/media/pdf/danske-bank/fi/en/national-identifier-list-final.pdf
+[icao]: https://www.icao.int/publications/documents/9303_p4_cons_en.pdf
+[maroc]: https://maroctl.com/routier/code-de-la-route/arrete-n-2711-10-immatriculation-des-vehicules-a-moteur-et-des-remorques/
+[matin]: https://lematin.ma/nation/immatriculation-des-voitures-et-motos-ce-qui-va-changer-des-janvier-2027/360172
+[jorplate]: https://jordanianlaw.com/الأنظمة/نظام-لوحات-المركبات/
+[siv]: https://questions.assemblee-nationale.fr/dyn/13/questions/QANR5L13QE105385.pdf
 [ps]: https://www.ecoi.net/en/file/local/2144528/Palestina-temanotat-Folkeregistrering-identitetsdokumenter-og-pass-04052026.pdf
 [qa]: https://learn.microsoft.com/en-us/purview/sit-defn-qatari-id-card-number
 [sd]: https://www.ecoi.net/en/file/local/2091073/Report-Sudan-Civil-Registration-ID-documents-and-passports-03032023.pdf

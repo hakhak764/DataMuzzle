@@ -43,7 +43,7 @@ const _kind = cached((title) => {
   for (const [kind, rx] of R._TITLES) if (search(rx, title)) return kind;
   return search(R._MAYBE_NAME, title) && !search(R._NOT_A_PERSON, title) ? "?" : null;
 });
-const named = (kind) => (kind === "LONGID" ? "COMPANYID" : kind);
+const named = (kind) => ({ LONGID: "COMPANYID", LICENCE: "NATID" })[kind] ?? kind;
 const _score = (kinds) => kinds.reduce((t, k) => t + (k ? 2 - (k === "?") : 0), 0);
 
 // ---------------------------------------------------------------- lines and cells
@@ -392,14 +392,16 @@ function _columns(text, table, names, message) {
 }
 
 function _isValue(kind, cell, message) {
-  if (message && kind !== "SECRET" && (R._SURE_KINDS.has(kind) ? !DIGIT.test(cell) || AMOUNT.test(cell) || ((kind === "NATID" || R._OFFICE.has(kind)) && !/^(?:ACCOUNT|RIB)$/.test(kind) && /(?<![\p{L}\p{N}])\p{L}{4,}(?![\p{L}\p{N}])/u.test(cell)) : kind === "PER" ? !LETTER.test(cell) : kind === "DOB" && !DIGIT.test(cell))) return false;
+  if (message && kind !== "SECRET" && (R._SURE_KINDS.has(kind) ? !DIGIT.test(cell) || AMOUNT.test(cell) || ((/^(?:NATID|LICENCE)$/.test(kind) || R._OFFICE.has(kind)) && !/^(?:ACCOUNT|RIB)$/.test(kind) && /(?<![\p{L}\p{N}])\p{L}{4,}(?![\p{L}\p{N}])/u.test(cell)) : kind === "PER" ? !LETTER.test(cell) : kind === "DOB" && !DIGIT.test(cell))) return false;
+  if (message && /^(?:NATID|LICENCE|PASSPORT|PLATE)$/.test(kind) && times2(cell) < (kind === "PLATE" ? 3 : 4)) return false;   // "License: BSD-3"
+  if (message && /^(?:LICENCE|PLATE)$/.test(kind) && full(R._ORDINARY, cell)) return false;   // "Licence;2025", "Plaque;12"
   if (cell.length <= 9 && R._NO_VALUE.has(trim(sub(R.NOT_WORD, " ", cell)).toLowerCase())) return false;
   if (times2(cell) < (R._LEAST_DIGITS.get(kind) ?? 0)) return false;
   return ALNUM.test(cell) || (kind === "SECRET" && [...cell].some((c) => !" -–—_.".includes(c)));   // "!!??" is a password
 }
 
 DM.tableSpans = tableSpans;
-const OFFICE = { SOCIALID: "NATID", STAFFID: "NATID", COMPANYID: "TAXID", LONGID: "TAXID" };   // named.js, titles.js and document.js know two kinds of these numbers
+const OFFICE = { SOCIALID: "NATID", STAFFID: "NATID", COMPANYID: "TAXID", LONGID: "TAXID", LICENCE: "NATID" };   // named.js, titles.js and document.js know two kinds of these numbers
 DM.titleKind = (title) => { const kind = _kind(_plain(_bare(title))); return OFFICE[kind] ?? kind; };   // what a title, or the name of a field, says the value is
 DM.isTitle = (cell) => {   // a title, and nothing else in the cell
   const plain = _plain(_bare(cell));

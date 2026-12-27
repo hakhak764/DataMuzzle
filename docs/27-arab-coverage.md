@@ -20,8 +20,9 @@ Values hidden completely in the frozen test part, with the false alarms on harml
 | names in Arabic letters for the 22 countries: given names, "بن", family names, cells and labels (`gateway/arabic_names.py`) | 61.3% | 70.3% | 50.6% | 59.4% | 84/488 and 12/136 |
 | the gateway itself reads pasted tables, with more titles ([docs/30](30-pasted-tables.md)) | 70.3% | 71.0% | 57.5% | 59.4% | 84/488 and 12/136 |
 | salaries, only with the option `HIDE_SALARIES` ([docs/29](29-salaries.md)); nothing changes without it | 71.7% | 72.4% | 89.8% | 89.9% | 84/488 and 34/136 |
+| identity papers and number plates of the 22 countries ([docs/31](31-identity-papers.md)), without that option (75.4% in the first count) | 77.4% | 77.5% | 58.3% | 60.0% | 84/488 and 12/136 |
 
-"With table reading" is the MCP server, which reads whole files. In the last two rows the detector column holds the gateway as it runs, tables included.
+"With table reading" is the MCP server, which reads whole files. In the last three rows the detector column holds the gateway as it runs, tables included.
 
 ## The detector alone (gateway)
 
@@ -107,10 +108,10 @@ hidden beside the values.** Tables go from 28% to 59%. Links stay at 24%.
 ## An outside check
 
 The evaluation set of Bayanat Labs ([arabic-pii-pack](https://github.com/Bayanat-Labs/arabic-pii-pack), CC BY 4.0) was written by other people. On its 1,000
-test lines (commit `78fb027`) the same detector hides **1,222 of 1,345 values (90.9%)**. We left out the 38 URLs tagged there, since a URL alone is no
-personal value here; counted as missed, they bring it to 88.4%. False alarms: 41 of its 200 harmless lines. It is much easier than ours: e-mails, IBANs,
-phones, names and the IDs of five countries, in short sentences, with no table, address, tax, salary or social security number. It also has 50 Saudi and UAE
-plates, and we hide none of them. Your own text may do better or worse than either set, so measure on your own documents.
+test lines (commit `78fb027`) the same detector hides **1,325 of 1,345 values**; it was 1,222 (90.9%) when we first ran it, on 23 December 2026. We left out the 38 URLs tagged there, since a URL alone is no
+personal value here; counted as missed, they bring it to 95.8%. False alarms: 40 of its 200 harmless lines. It is much easier than ours: e-mails, IBANs,
+phones, names and the IDs of five countries, in short sentences, with no table, address, tax, salary or social security number. Of its 50 Saudi and UAE
+plates we hide 40. Your own text may do better or worse than either set, so measure on your own documents.
 
 ## Limits of these numbers
 
