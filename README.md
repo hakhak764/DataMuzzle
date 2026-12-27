@@ -213,7 +213,8 @@ checked against an anchor kept off the server.
 | Other identifiers | dates of birth (after a label), Tunisian tax ID, emails, encoded blobs (base64, hex) |
 | Company and payroll | tax, VAT, company register, social security, employee and bank account numbers, after a French, Arabic or English label ([`docs/28`](docs/28-office-numbers.md)); salaries and the other amounts of a payslip when you ask for it ([`docs/29`](docs/29-salaries.md)) |
 | Names and places | Arabic, dialect, Arabizi, French, English: rules and lists, plus an optional learned tagger ([`docs/18`](docs/18-learned-tagger.md)) and an optional local-model layer |
-| Secrets | API keys, tokens, passwords, private keys, and each client's own confidential terms |
+| Secrets | API keys, tokens, passwords, private keys, and each client's own confidential terms; PINs, the three digits of a card, codes of doors and codes sent by text message, next to a word that names them; more than half of the passwords and codes in our test ([`docs/33`](docs/33-codes-and-medical-files.md)) |
+| Medical files | numbers of patient files and of health insurance policies, next to a word that names them; about two in three in our test ([`docs/33`](docs/33-codes-and-medical-files.md)) |
 
 ## Configuration
 

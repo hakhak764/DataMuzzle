@@ -348,6 +348,11 @@ test("text around a tag from another day is hidden once, and nothing is doubled"
   check("Password: [SECRET_ZZZ1]hunter2X9 and\nhunter2X9", ["hunter2X9"], ["[SECRET_ZZZ1]"]);
   check("Name\tPhone\nMme Nadia [NAME_BCD1] Trabelsi\t98452117\n", ["Trabelsi", "98452117"], ["[NAME_BCD1]"]);
 });
+test("a PIN, a code sent by text message and the number of a medical file are hidden; other numbers after the word code are not", () => {
+  for (const x of ["le code de la carte c'est 4471", "digicode 4471B", "cvv 312", "552817 is your WhatsApp code", "رمز الدخول إلى المبنى ٤٤٧١", "رقم الملف الطبي ٣٨٦٧٠٤", "dossier médical n° 386704"])
+    check(x, [x.match(/[\p{Nd}B]{3,}/u)[0]]);
+  for (const x of ["code postal 8000", "Error code 50012: connection refused", "pin 13 is connected to the LED", "الرمز البريدي 8000"]) check(x, [], [x]);
+});
 test("a value hidden once is hidden again without its label, in this message and the next", () => {
   const v = check("CIN : BK445566. Later BK445566", ["BK445566"]);
   assert.ok(!hide("Is BK445566 valid?", v).includes("BK445566"));
@@ -399,7 +404,7 @@ test("forty pastes written by a reviewer: what is private in them is hidden", ()
   }
   assert.equal(all, 261);
   // what still gets through, so that a change for better or worse is seen
-  assert.deepEqual(missed, ["bitwarden csv: 1234-5678", "bitwarden csv: 4821", "whatsapp ar: tournesol"]);
+  assert.deepEqual(missed, ["bitwarden csv: 1234-5678", "whatsapp ar: tournesol"]);
 });
 test("a password is hidden in every way people and programs write one down", () => {
   const P = "Xk29!fqLm", ways = ["<password>X</password>", '<add key="DbPassword" value="X" />', '<property name="db.password">X</property>', "define('DB_PASSWORD', 'X');", "os.environ['DB_PASSWORD'] = 'X'", "$config['db_password'] = 'X';", "IDENTIFIED BY 'X'", "tool --password X", "redis://:X@host",
