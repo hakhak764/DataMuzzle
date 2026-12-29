@@ -194,11 +194,12 @@ configuration : [version anglaise](README.md#how-it-works).
 
 | type | exemples |
 |---|---|
-| Téléphones | Golfe, Égypte, Levant, Maghreb (Libye comprise), UE, Royaume-Uni, États-Unis, Brésil ; chiffres de toute écriture, espacés ou écrits en lettres |
+| Téléphones | Golfe, Égypte, Levant, Maghreb (Libye comprise), Sénégal, UE, Royaume-Uni, États-Unis, Brésil ; chiffres de toute écriture, espacés ou écrits en lettres |
 | Banque et carte | IBAN de 88 pays (mod-97), RIB tunisien, numéros de carte (Luhn) |
 | Identifiants nationaux | Emirates ID, identité saoudienne, égyptienne, CIN tunisienne, CIN/CNIE marocaine (après son libellé), NIR français, SSN, NINO, DNI et NIE, codice fiscale, Aadhaar, CPF et CNPJ ; QID qatari, ID civil koweïtien, CPR bahreïni, numéros nationaux libyen et jordanien après leur libellé |
 | Entreprise et paie | numéros fiscaux, TVA, registre du commerce, sécurité sociale, matricules et comptes bancaires, après un libellé en français, arabe ou anglais ([`docs/28`](docs/28-office-numbers.md)) ; les salaires et autres montants de paie si vous le demandez ([`docs/29`](docs/29-salaries.md)) |
 | Adresses | rues avec numéro, blocs, appartements, boîtes postales et quartiers comme on les écrit dans les 22 pays arabes, la ville après « j'habite à », les liens vers une carte ; dans notre test, environ sept sur dix, cinq sur dix dans une phrase ([`docs/32`](docs/32-addresses.md)) |
+| Clients d'une banque | numéros de client et soldes de compte, numéro de la feuille ou du livret de famille libyen, à côté d'un mot qui les nomme ou sous le titre d'une colonne ; 40 sur 50 dans des textes nouveaux écrits par un relecteur ([`docs/34`](docs/34-bank-data.md)) |
 | Papiers et véhicules | cartes d'identité, titres de séjour, passeports, permis de conduire et plaques des 22 pays arabes, à côté d'un mot qui les nomme ; dans notre test, environ sept plaques sur dix, quatre sur dix dans une phrase ([`docs/31`](docs/31-identity-papers.md)) |
 | Autres identifiants | dates de naissance (après un libellé), matricule fiscal tunisien, e-mails, blocs encodés (base64, hex) |
 | Noms et lieux | arabe, dialecte, arabizi, français, anglais : règles et listes, plus un tagger appris optionnel ([`docs/18`](docs/18-learned-tagger.md)) et une couche de modèle local optionnelle |

@@ -173,7 +173,7 @@ function distinctive(type, v) {
   if (type === "EMAIL") return v.includes("@");
   if (type === "SECRET" || type === "ENCODED") return !/\s/.test(v) && (/\p{L}/u.test(v) && /\p{Nd}/u.test(v) || v.length >= 8 && /\p{Nd}|[^\p{L}\p{N}_.,:;/()\-]/u.test(v));
   if (type === "LOC") return false;
-  if (type === "AMOUNT") return digits(v) > 5 && /[.,\u066b](?![0٠]+$)\p{Nd}{2,3}$/u.test(v);
+  if (type === "AMOUNT" || type === "BALANCE") return digits(v) > 5 && /[.,\u066b](?![0٠]+$)\p{Nd}{2,3}$/u.test(v);
   return digits(v) >= (/^(?:NATID|STAFFID|PASSPORT|PLATE)$/.test(type) ? 5 : 6) && !/\p{L}{3}/u.test(v);
 }
 const WORD_START = /(?<![\p{L}\p{N}])(?=\S)|(?<=[\p{L}\p{N}])(?=[^\p{L}\p{N}\s])/gu, ALNUM = /[\p{L}\p{N}]/u;

@@ -353,6 +353,12 @@ test("a PIN, a code sent by text message and the number of a medical file are hi
     check(x, [x.match(/[\p{Nd}B]{3,}/u)[0]]);
   for (const x of ["code postal 8000", "Error code 50012: connection refused", "pin 13 is connected to the LED", "الرمز البريدي 8000"]) check(x, [], [x]);
 });
+test("a customer number, a balance and a phone of Senegal are hidden; the currency and what only looks like a balance stay", () => {
+  check("رقم العميل ٤٥٨٢١٣، رصيد الحساب 12,450.750 د.ل، ورقة العائلة رقم 20417", ["٤٥٨٢١٣", "12,450.750", "20417"], ["د.ل"]);
+  check("Solde du compte : 1 250 000 FCFA, tél +221 77 123 45 67", ["1 250 000", "77 123 45 67"], ["FCFA"]);
+  check("customer_ssn = 536228714", ["536228714"]);
+  for (const x of ["رفع الفريق رصيده إلى 45 نقطة", "Solde du compte 512 à justifier", "Order number 458213", "customer_id = 12345", "Solde du compte au 31/12/2025"]) check(x, [], [x]);
+});
 test("a value hidden once is hidden again without its label, in this message and the next", () => {
   const v = check("CIN : BK445566. Later BK445566", ["BK445566"]);
   assert.ok(!hide("Is BK445566 valid?", v).includes("BK445566"));

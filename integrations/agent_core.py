@@ -44,11 +44,16 @@ _DEV_SKIP = {"LOC", "NUMSEQ", "PLATE", "UNVERIFIED"}
 _BARE = re.compile(r"[\d\s.,|\-/()]+")
 # Shapes that are a phone or a US SSN even without a label: 415-555-0132, (415) 555-0132, 536-22-8714.
 _SHAPED = re.compile(r"\(?\d{3}\)?[\s.\-]\d{3}[\-.]\d{4}|\d{3}-\d{2}-\d{4}|784-?\d{4}-?\d{7}-?\d")
+# Of a phone only, and right before it: "Portable : 0661-234567", "joignable au 98 123 456", not "portable build 20261229". Or a name: "Karim Bennani 06 61 23 45 67".
+_CALL = re.compile(r"(?i)(?<![^\W_])(?:portable|gsm|(?:contact|standard)(?= ?:)|joindre|joignable|appel(?:er|ez|le)?)(?:[^\w\n(]|(?:au|le|la|sur|moi|nous|fixe|pro|perso|direct|est)(?![^\W_])){1,8}$")
+_OF_SOMEONE = re.compile(r"(?<![^\W_])[A-ZÀ-Ý][^\W\d_]+[ \-][A-ZÀ-Ý][^\W\d_]+\s?[:,;|\t–\-]?\s*$")
+_PAIRS = re.compile(r"0[5-7]([ .\-]?)\d\d(?:\1\d\d){3}")
+_EIGHT_OF_A_DAY = re.compile(r"(?:19|20)\d\d(?:0[1-9]|1[0-2])[0-3]\d")
 _LABEL = re.compile(
     r"(?i)(?:(?<![a-z])(?:national\s*id|id\s*(?:no|number|card|#)|iqama|qid|cin|cnie|nir|ssn|social\s*security|passport|"
-    r"emirates\s*id|civil\s*id|qatar\s*id|tel|t[ée]l[ée]?phone|phone|mobile|cell|whats\s?app|fax|num[ée]ro|iban|rib|bic|account|compte|"
-    r"card|carte|cpf|cnpj|matricule|cnss|cnam)(?![a-z])|"
-    r"هوية|الهوية|هويته|هويتي|رقم|هاتف|جوال|موبايل|محمول|واتساب|حساب|الحساب|بطاقة|جواز|القومي|الوطني|الإقامة|الاقامة|"
+    r"emirates\s*id|civil\s*id|qatar\s*id|t[ée]l|t[ée]l[ée]?phone|phone|mobile|cell|whats\s?app|fax|num[ée]ro|iban|rib|bic|account|compte|"
+    r"card|carte|cpf|cnpj|matricule|cnss|cnam|livret|family\s+(?:paper|sheet|booklet|book))(?![a-z])|"
+    r"عائل[ةهي]|هوية|الهوية|هويته|هويتي|رقم|هاتف|جوال|موبايل|محمول|واتساب|حساب|الحساب|بطاقة|جواز|القومي|الوطني|الإقامة|الاقامة|"
     r"الآيبان|الايبان|آيبان|ايبان)")
 _LABEL_WINDOW = 40
 # Office numbers have no shape of their own, so in code only what is written like a value of the label counts: "matricule = 4512", not
@@ -57,6 +62,9 @@ _OFFICE = {"TAXID", "SOCIALID", "COMPANYID", "STAFFID", "ACCOUNT"}
 _OFFICE_LABEL = re.compile(
     r"(?i)(?<![a-z])(?:matricules?|cnss|cnam|cnrps|cnas|urssaf|siren|siret|nif|fiscale?|tva|vat|tax|commerce|num[ée]ro|account|compte|rib|"
     r"(?:employee|staff|payroll|badge)[\s_]*(?:id|number|no))(?![a-z])|رقم|حساب|الحساب")
+# As people write them, not as a program does: "customer_id = 458213", "accountBalance: 1000".
+_BANK_LABEL = {"CLIENTID": re.compile(r"(?i)(?:cust(?:omer(?:['’]s)?|\.)?|cif) +(?:id|(?:reference +)?number|no|#)|client +(?:id|number|n[°ºo])|(?:n[°ºo]\.?|num[ée]ro|id|code|identifiant|r[ée]f(?:[ée]rence|\.)?) +(?:de +|du +)?client|(?-i:CIF(?= *:))|عمي?ل|عملاء|زبون|زبائن|حريف|حرفاء"),
+               "BALANCE": re.compile(r"(?i)(?<![\w.])(?:balance|solde|compte|reste)(?![a-z_])|رصيد|حساب")}
 _WORDS_BETWEEN = re.compile(r"(?i)(?!(?:in|is|est|n|no|fiscale?|commerce|client)(?![^\W_]))(?<![^\W_])[^\W\d_](?![^:=]*:\s*[\"'(\[]*$)|(?<=[_.])[a-z]|(?<![=\-])>|<")
 _UNIT = re.compile(r"(?i)\s?(?:[mµn]?s|rows?|bytes?|[km]i?b|px|chars?|items?|records?|times)\b")
 # Integrity hashes and plain hex digests are high-entropy but public: lockfiles and git output are full of them.
@@ -113,6 +121,10 @@ def keep(text: str, e: Entity, prof: str = "dev") -> bool:
         if _SHAPED.fullmatch(e.value.strip()):
             return True
         before = text[max(0, e.start - _LABEL_WINDOW):e.start].rsplit("\n", 1)[-1]   # same line only
+        if e.type == "PHONE" and ((_CALL.search(before) and not _EIGHT_OF_A_DAY.fullmatch(e.value)) or (_PAIRS.fullmatch(e.value) and _OF_SOMEONE.search(before))):
+            return True
+        if e.type in _BANK_LABEL:
+            return _BANK_LABEL[e.type].search(before) is not None
         if e.type in _OFFICE and not (sum(c.isdigit() for c in e.value) > 7 and _LABEL.search(before)):
             label = max((m.end() for m in _OFFICE_LABEL.finditer(before)), default=-1)
             return label >= 0 and not _WORDS_BETWEEN.search(before[label:]) and not _UNIT.match(text[e.end:])
@@ -154,7 +166,7 @@ def distinctive(kind: str, value: str) -> bool:
     """Is a value worth hiding wherever it appears? "Mehdi Trabelsi" and "98452117" are; "admin" and "sha256" are not."""
     if kind == "PER":
         return 6 <= len(value) <= 200 and " " in value.strip()
-    if kind == "AMOUNT":   # a round one can be a price elsewhere
+    if kind in ("AMOUNT", "BALANCE"):   # a round one can be a price elsewhere
         return sum(c.isdigit() for c in value) > 5 and re.search(r"[.,\u066b](?![0٠]+$)\d{2,3}$", value) is not None
     if kind == "SECRET":
         return 8 <= len(value) <= 200 and re.search(r"\d|[^\w\s.,:;/()\-]", value) is not None

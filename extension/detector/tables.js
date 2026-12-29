@@ -304,6 +304,12 @@ function _isCode(text, rows, n, delimiter) {
   const near = rows.slice(n, n + 6).filter((r) => r.end > r.start).map((r) => rstrip(text.slice(r.start, Math.min(r.end, r.start + 400)), delimiter + " ")), top = _isTop(text, rows, n), odd = near.slice(top ? 1 : 0).filter(_isCodeLine);
   return search(CODE_LINE, near[0]) || (!top && KEYWORD.test(near[0])) || /^\s*(?:[([]|\{(?!["'])|(?:#|\/\/|--|\*|>)\s)/.test(near[0]) || odd.length >= 2 || rows[n].cells.some(([a, b]) => { const c = text.slice(a, Math.min(b, a + 100)); return (search(CODE_TITLE, c) && _kind(_plain(_bare(c)))) || (delimiter === "\t" && (TYPED.test(c) || full(R._TYPES, c))); });
 }
+function _ofACustomer(kinds, titles) {
+  if (kinds.includes("CLIENTID") && titles.some((t) => full(R._TRADE, t))) kinds = kinds.map((k, i) => (titles[i] === "cif" ? null : k));
+  if (!kinds.includes("BALANCE") && !kinds.includes("CLIENTID")) return kinds;
+  const books = titles.some((t) => full(R._BOOKS, t)) || (titles.includes("compte") && (titles.includes("libellé") || titles.includes("libelle")));
+  return kinds.map((k, i) => (k === "BALANCE" ? (books ? null : k) : !k && !books && kinds.includes("CLIENTID") && full(R._BARE_BALANCE, titles[i]) ? "BALANCE" : k));
+}
 function _titles(text, rows, n, delimiter, underTitles, ruled, first, message) {
   const row = rows[n], line = text.slice(row.start, Math.min(row.end, row.start + 2000));
   if (n + 1 === rows.length || matchAt(R._LOG_LINE, line) || (R._CODE_LINE.has(delimiter) && matchAt(R._CODE_LINE.get(delimiter), line))) return NOTHING;
@@ -311,7 +317,7 @@ function _titles(text, rows, n, delimiter, underTitles, ruled, first, message) {
   if ((spaced && search(R._CALL, line)) || (delimiter === "\t" && "\t ".includes(line[0]) && search(R.TAB_CODE, line))) return NOTHING;
   const raw = row.cells.map(([a, b]) => text.slice(a, Math.min(b, a + 300))), titles = raw.map((t) => trim(_bare(t)));
   let plain = titles.map(_plain);
-  let kinds = plain.map((p, i) => { const own = _kind(p) || _kind(_plain(raw[i])), more = message && (!own || own === "?") ? added(p) : null; return more && more !== "PER" ? more : own ?? (more && "?"); });   // "Employee ID" is no name
+  let kinds = _ofACustomer(plain.map((p, i) => { const own = _kind(p) || _kind(_plain(raw[i])), more = message && (!own || own === "?") ? added(p) : null; return more && more !== "PER" ? more : own ?? (more && "?"); }), plain);   // "Employee ID" is no name
   if (delimiter === ",") {   // "Mr Ellis, employee no 4471" has its number: the "1,987.63" of the next line is not a column of numbers
     plain = plain.map((p, i) => (R._OFFICE.has(kinds[i]) && times2(titles[i]) > 2 ? "" : p));
     kinds = kinds.map((k, i) => (plain[i] ? k : null));
@@ -394,6 +400,7 @@ function _columns(text, table, names, message) {
 }
 
 function _isValue(kind, cell, message) {
+  if (kind === "BALANCE") return full(R._PAID, strip(cell, " -+()€$£"));
   if (message && kind !== "SECRET" && (R._SURE_KINDS.has(kind) ? !DIGIT.test(cell) || AMOUNT.test(cell) || ((/^(?:NATID|LICENCE)$/.test(kind) || R._OFFICE.has(kind)) && !/^(?:ACCOUNT|RIB)$/.test(kind) && /(?<![\p{L}\p{N}])\p{L}{4,}(?![\p{L}\p{N}])/u.test(cell)) : kind === "PER" ? !LETTER.test(cell) : kind === "DOB" && !DIGIT.test(cell))) return false;
   if (message && /^(?:NATID|LICENCE|PASSPORT|PLATE)$/.test(kind) && times2(cell) < (kind === "PLATE" ? 3 : 4)) return false;   // "License: BSD-3"
   if (message && /^(?:LICENCE|PLATE)$/.test(kind) && full(R._ORDINARY, cell)) return false;   // "Licence;2025", "Plaque;12"
@@ -403,7 +410,7 @@ function _isValue(kind, cell, message) {
 }
 
 DM.tableSpans = tableSpans;
-const OFFICE = { SOCIALID: "NATID", STAFFID: "NATID", COMPANYID: "TAXID", LONGID: "TAXID", LICENCE: "NATID" };   // named.js, titles.js and document.js know two kinds of these numbers
+const OFFICE = { SOCIALID: "NATID", STAFFID: "NATID", COMPANYID: "TAXID", LONGID: "TAXID", LICENCE: "NATID", CLIENTID: "NATID" };   // named.js, titles.js and document.js know two kinds of these numbers
 DM.titleKind = (title) => { const kind = _kind(_plain(_bare(title))); return OFFICE[kind] ?? kind; };   // what a title, or the name of a field, says the value is
 DM.isTitle = (cell) => {   // a title, and nothing else in the cell
   const plain = _plain(_bare(cell));
