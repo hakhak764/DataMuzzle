@@ -188,7 +188,8 @@ def find_names_locations(text: str):
 
     # --- Arabic locations: cue word + up to 3 words (+ optional ", city")
     for m in re.finditer(AR_LOC_CUES + r"(?:\s+(?:" + AR_WORD + r"|\d+)){1,3}(?:\s*،\s*" + AR_WORD + r")?", text):
-        spans.append(("LOC", m.start(), m.end(), True))
+        if re.search(r"(?:^|[^ء-ي])[وفبلك]{0,2}(?:ال|ل)?$", text[max(0, m.start() - 5):m.start()]):   # "الحي 12", not "الصحي 12"
+            spans.append(("LOC", m.start(), m.end(), True))
     for s, e, w in toks:
         base, off = _strip_prefix(w)
         if base in CITIES_AR:

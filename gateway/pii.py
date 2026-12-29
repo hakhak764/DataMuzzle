@@ -20,7 +20,7 @@ from .rules.labelled_numbers import LABELLED_TYPES, amount_or_date  # MIT rule p
 from .rules.salaries import find_salaries  # MIT rule pack
 from .rules.tables import message_spans  # MIT rule pack
 from .llm_ner import llm_entities
-from .secrets import find_secrets, find_terms
+from .secrets import find_codes, find_secrets, find_terms
 
 def _fold_digits(s: str) -> str:
     """Every Unicode decimal digit (Arabic-Indic, Devanagari, Bengali, Thai, Khmer, ...) -> ASCII. 1 char -> 1 char, so offsets stay valid."""
@@ -163,6 +163,16 @@ def salaries(text: str) -> list[Entity]:
     for s, e in find_salaries(_fold_digits(norm)):
         start, end = to_original(idx, s, e)
         out.append(Entity("AMOUNT", start, end, text[start:end]))
+    return out
+
+
+def codes(text: str) -> list[Entity]:
+    """The PINs and the codes that detect() finds too. The browser extension asks for them alone: elsewhere a secret of four digits is only code."""
+    norm, idx = normalize(text)
+    out = []
+    for s, e in find_codes(_fold_digits(norm)):
+        start, end = to_original(idx, s, e)
+        out.append(Entity("SECRET", start, end, text[start:end]))
     return out
 
 

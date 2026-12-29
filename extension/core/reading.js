@@ -204,8 +204,7 @@ class Again {
   }
 }
 
-// Two kinds of value the detector leaves out: a PIN of a few digits right after its name, and a mail address after a link in the same JSON.
-const PIN = /(?<![\p{L}\p{N}])(?:pin|code pin|pin code|passcode|otp|code (?:secret|confidentiel|(?:de )?(?:confirmation|v[ée]rification))|(?:verification|confirmation) code|الرقم السري|رمز (?:الدخول|التحقق|المرور|التأكيد)|الرمز السري) (?:is |est |هو |هي )?(\p{Nd}{4,10})(?!\p{Nd}|[.,]\p{Nd})/dgiu;
+// A kind of value the detector leaves out: a mail address after a link in the same JSON.
 const MAIL = /(?<![\p{L}\p{N}._%+\-:/@])[\p{L}\p{N}._%+\-]{1,64}@(?:[\p{L}\p{N}\-]{1,63}\.){1,8}\p{L}{2,24}(?![\p{L}\p{N}]|:\S)/gu;   // not git@host:path
 /** "30/11/26 641100" in an account book, "05/12/26 98 45 21 17" in a list of calls: the year of a short date is no part of a phone number. */
 function undated(text, e) {
@@ -248,7 +247,7 @@ function findings(text, terms = [], addresses = true) {
     for (const e of back(text, other, seen(other.text, terms, addresses))) if (!had.has(`${e.start}-${e.end}`)) out.push(e);
   }
   for (const e of inLinks(text)) out.push(e);
-  for (const m of text.matchAll(PIN)) out.push({ type: "SECRET", start: m.indices[1][0], end: m.indices[1][1], value: m[1], sure: true });
+  for (const e of DM.codes(text)) out.push({ ...e, sure: true });   // four digits right after their name are no source code
   if (text.includes("@")) for (const m of text.matchAll(MAIL)) out.push({ type: "EMAIL", start: m.index, end: m.index + m[0].length, value: m[0] });
   return out;
 }

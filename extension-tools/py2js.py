@@ -44,8 +44,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 OUT = ROOT / "extension" / "detector" / "detector.js"
 
-# What the extension calls: the detector, the amounts of a payslip, and the coding-agent plugin's test for "this secret is only source code".
-ENTRIES = {"detect": ("gateway.pii", "detect"), "salaries": ("gateway.pii", "salaries"), "codeLikeSecret": ("integrations.agent_core", "_code_like_secret")}
+# What the extension calls: the detector, the amounts of a payslip, the PINs and other short codes, and the coding-agent plugin's test for "this secret is only source code".
+ENTRIES = {"detect": ("gateway.pii", "detect"), "salaries": ("gateway.pii", "salaries"), "codes": ("gateway.pii", "codes"), "codeLikeSecret": ("integrations.agent_core", "_code_like_secret")}
 # Values known at build time: branches that depend on them are dropped.
 ASSUME = {"use_llm": False, "use_presidio": False, "os.environ.get('TAGGER_MODEL')": False, "hide_salaries()": False,
           "tables": False}   # the extension reads tables with its own port, see TABLES
@@ -919,7 +919,7 @@ class FunctionCompiler:
 # is ported by hand in extension/detector/tables.js. Its patterns are not: they are written here, from the Python ones.
 # TABLES_PORTED is the hash of the file the port was made from; when that file changes, the build stops until the port follows.
 TABLES = "gateway/rules/tables.py"
-TABLES_PORTED = "a9f10f47ddf9"
+TABLES_PORTED = "c1032413e017"
 TABLES_OUT = ROOT / "extension" / "detector" / "table-rules.js"
 # The patterns written inside its functions: name -> pattern. Every constant one must be listed.
 TABLES_INLINE = {
