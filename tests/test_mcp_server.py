@@ -1050,6 +1050,16 @@ def test_salaries_are_hidden_when_asked(monkeypatch):
         assert not [v for v in ("1450", "140.408", "1190") if v in out], out
 
 
+def test_illnesses_are_hidden_when_asked(monkeypatch):
+    text = "Mme Ines Mabrouk souffre d'une hépatite C."
+    monkeypatch.delenv("HIDE_ILLNESS", raising=False)
+    assert "hépatite C" in one("mask_text", text=text)[1]
+    monkeypatch.setenv("HIDE_ILLNESS", "1")
+    for profile in ("full", "dev"):
+        out = one("mask_text", config={"profile": profile}, text=text + '\nNom\tDiagnostic\nSana\tvertiges\n{"note": "elle a un diab\\u00e8te"}')[1]
+        assert "_ILLNESS_" in out and not [v for v in ("patite", "vertiges", "diab") if v in out], out
+
+
 def test_an_amount_beside_a_known_number_uncovers_nothing(monkeypatch):
     text = "Facture\nTuiles : 1 200,000\nReste 11 450,750\n\nBonjour,\nVoici le devis.\nMerci.\n\nRIB : 08 006 0123456789012 34\n\nVirements de salaire novembre :\nRim Bouzid 08 006 0123456789012 34 535,000 DT\nSalaire : 1 200,000, prime 450,750"
     hidden = []

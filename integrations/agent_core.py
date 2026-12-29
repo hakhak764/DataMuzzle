@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from gateway.pii import Entity, add_amounts, add_cells, detect, hide_salaries, salaries  # noqa: E402  (AGPL core, run locally)
+from gateway.pii import Entity, add_amounts, add_cells, detect, hide_illness, hide_salaries, illnesses, salaries  # noqa: E402  (AGPL core, run locally)
 from gateway.rules.country_patterns import _fold_lookalikes  # noqa: E402  (MIT rule pack)
 from gateway.rules.tables import message_spans  # noqa: E402  (MIT rule pack)
 
@@ -140,6 +140,8 @@ def find(text: str, prof: str | None = None) -> list[Entity]:
     cells = message_spans(text, prof, [(e.type, e.start, e.end) for e in found])   # the title of a column is label enough, in any profile
     cells = around_placeholders(text, cells, PLACEHOLDER)   # the masked copy of a table, sent again
     found = add_cells(text, [e for e in found if keep(text, e, prof)], cells)
+    if hide_illness():
+        found = add_cells(text, found, around_placeholders(text, [(e.type, e.start, e.end) for e in illnesses(text)], PLACEHOLDER))
     # After keep(): detect() takes "1450.500<tab>140.408" for a phone or a card, keep() lets that go, and it can still be what somebody earns.
     return add_amounts(text, found, salaries(text)) if hide_salaries() else found
 

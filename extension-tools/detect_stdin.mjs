@@ -1,5 +1,5 @@
 // Reads a JSON array of texts on stdin, writes [[type, start, end], ...] per text, offsets counted in code points (as Python does).
-// With "salaries" after its name: what the switch for amounts of pay hides.
+// With "salaries" or "illnesses" after its name: what that switch hides.
 import { readFileSync } from "node:fs";
 await import("../extension/detector/runtime.js");
 await import("../extension/detector/detector.js");

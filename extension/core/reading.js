@@ -253,11 +253,12 @@ function findings(text, terms = [], addresses = true) {
 }
 /** Places in the unfolded text, as places in the text itself. */
 const back = (text, other, list) => list.map((e) => { const start = other.starts[e.start], end = other.ends[e.end - 1]; return { ...e, start, end, value: text.slice(start, end), read: other.text.slice(e.start, e.end) }; });
-/** What people earn, for those who hide it too. */
-function earned(text) {
-  const other = unfold(text), list = DM.salaries(other?.text ?? text);
+/** What people earn, and what they suffer from, for those who hide it too: the category of the setting, and what finds it. */
+const whole = (find) => (text) => {
+  const other = unfold(text), list = find(other?.text ?? text);
   return (other ? back(text, other, list) : list).map((e) => ({ ...e, sure: true }));
-}
+};
+const OPTIONS = [["salary", whole((text) => DM.salaries(text))], ["illness", whole((text) => DM.illnesses(text))]];
 /** The cells of a table under a title such as "password". found: what findings() saw in the same text. delimiters: what stands between two cells, when that is known. */
 function inTables(text, found, delimiters = undefined) {
   const cells = (text, found) => DM.tableSpans(text, found.map((e) => [e.type, e.start, e.end]), true, delimiters).map(([type, start, end]) => ({ type, start, end, value: text.slice(start, end), sure: true }));
@@ -265,5 +266,5 @@ function inTables(text, found, delimiters = undefined) {
   return other ? out.concat(back(text, other, cells(other.text, []))) : out;
 }
 
-DM.reading = { findings, earned, unlabelled, inTables, inLinks, Again, unfold, linksIn };
+DM.reading = { findings, OPTIONS, unlabelled, inTables, inLinks, Again, unfold, linksIn };
 })();

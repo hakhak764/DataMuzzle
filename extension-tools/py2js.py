@@ -44,10 +44,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 OUT = ROOT / "extension" / "detector" / "detector.js"
 
-# What the extension calls: the detector, the amounts of a payslip, the PINs and other short codes, and the coding-agent plugin's test for "this secret is only source code".
-ENTRIES = {"detect": ("gateway.pii", "detect"), "salaries": ("gateway.pii", "salaries"), "codes": ("gateway.pii", "codes"), "codeLikeSecret": ("integrations.agent_core", "_code_like_secret")}
+# What the extension calls: the detector, the amounts of a payslip, the illnesses, the PINs and other short codes, and the coding-agent plugin's test for "this secret is only source code".
+ENTRIES = {"detect": ("gateway.pii", "detect"), "salaries": ("gateway.pii", "salaries"), "illnesses": ("gateway.pii", "illnesses"), "codes": ("gateway.pii", "codes"), "codeLikeSecret": ("integrations.agent_core", "_code_like_secret")}
 # Values known at build time: branches that depend on them are dropped.
-ASSUME = {"use_llm": False, "use_presidio": False, "os.environ.get('TAGGER_MODEL')": False, "hide_salaries()": False,
+ASSUME = {"use_llm": False, "use_presidio": False, "os.environ.get('TAGGER_MODEL')": False, "hide_salaries()": False, "hide_illness()": False,
           "tables": False}   # the extension reads tables with its own port, see TABLES
 # Python functions replaced by a hand-written one in runtime.js.
 HAND_PORTED = {
@@ -746,7 +746,7 @@ class FunctionCompiler:
     def compare(self, e) -> str:
         parts, left = [], e.left
         for op, right in zip(e.ops, e.comparators):
-            a, b = self.expr(left), self.expr(right)
+            a, b = (f"({self.expr(x)})" if isinstance(x, ast.Compare) else self.expr(x) for x in (left, right))   # "p == (q == r)"
             if isinstance(op, (ast.In, ast.NotIn)):
                 parts.append(f"{'!' if isinstance(op, ast.NotIn) else ''}py.has({b}, {a})")
             elif isinstance(op, (ast.Is, ast.Eq)):
@@ -908,6 +908,8 @@ class FunctionCompiler:
             if not isinstance(p, re.Pattern):
                 self.fail(e, "fullmatch on a runtime regex")
             return f"py.match({self.c.rx(p.pattern, p.flags, True)}, {args[0]})"
+        if f.attr == "split" and args:   # py.split knows only the one without arguments
+            self.fail(e, "method")
         if f.attr in self._RUNTIME:
             return f"py.{f.attr}({', '.join([self.expr(f.value)] + args)})"
         self.fail(e, "method")

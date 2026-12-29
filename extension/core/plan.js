@@ -5,8 +5,8 @@
 const DM = globalThis.DataMuzzle ??= {};
 const { KIND, findTags } = DM.placeholder;
 
-const DEFAULTS = Object.freeze({   // left alone: a bare city or country name, "restaurants in Tunis" must stay a useful question, and salaries, which an AI can't add up when it doesn't see them
-  name: true, phone: true, email: true, id: true, bank: true, secret: true, birth: true, address: true, place: false, salary: false, number: true, word: true,
+const DEFAULTS = Object.freeze({   // left alone: a bare city or country name, "restaurants in Tunis" must stay a useful question, and salaries and illnesses, which an AI can't add up or explain when it doesn't see them
+  name: true, phone: true, email: true, id: true, bank: true, secret: true, birth: true, address: true, place: false, salary: false, illness: false, number: true, word: true,
 });
 const STREET = /[\d،,/]|^[^\s.]{3,}\.[^\s.]{3,}\.[^\s.]{3,}$|(?:rue|avenue|av\.|boulevard|bd|street|st\.|road|villa|apt|apartment|building|tower|r[ée]sidence|cit[ée]|bloc|quartier|lotissement|immeuble|impasse|nahj|floor|near|opposite)(?![a-z])|حي |شارع|نهج|عمارة|بناية|[إا]قامة |زنقة|زقاق|درب|بجوار|قرب|مقابل|برج|طريق|فيلا|ڤيلا/i;
 // "Mr" stays: it says nothing about who the person is, the answer reads better with it, and "Mr Karim Haddad" and "Karim Haddad"
@@ -81,7 +81,7 @@ function pieces(text, { settings = {}, tags = [], allowed = new Set(), known = n
   const found = ready ?? own(DM.reading.findings(plain, settings.terms, settings.categories?.address ?? DEFAULTS.address));
   const out = ready ? [...ready] : keep(found);
   const add = (list) => { for (const e of keep(list)) out.push(e); };   // not push(...list): a big file has more findings than a call takes arguments
-  if ((settings.categories?.salary ?? DEFAULTS.salary) && typeof tables !== "function") add(own(DM.reading.earned(plain)));   // the cells of a document are read by core/document.js
+  if (typeof tables !== "function") for (const [category, read] of DM.reading.OPTIONS) if (settings.categories?.[category] ?? DEFAULTS[category]) add(own(read(plain)));   // the cells of a document are read by core/document.js
   if (tables) add(typeof tables === "function" ? tables(text, found) : own(DM.reading.inTables(without(text, tags, "7"), found)));   // the title says what it is: no second thoughts about code
   for (const e of out) again.add(e.type, e.value);
   for (const index of [again, known]) if (index) add([...index.in(text)].map((e) => ({ ...e, sure: true })));
@@ -215,12 +215,12 @@ function apply(box, edits) {
  * What needs the whole text comes last: the titles of a table's columns, and values that come back further on.
  */
 async function scanLong(text, vault, allowed, settings, pause = async () => {}, slice = 12000, margin = 600, meter = null, tables = true) {
-  const compared = !meter || meter.words(text);   // the slices find no salaries: like a table, they need the whole text
+  const compared = !meter || meter.words(text);   // the slices find no salaries and no illnesses: like a table, they need the whole text
   let items = [];
   const tags = findTags(text);   // those of another page load too
   for (let at = 0; at < text.length; ) {
     const from = Math.max(0, at - margin), to = Math.min(text.length, at + slice + margin);
-    const found = plan(text.slice(from, to), vault, allowed, { ...settings, categories: { ...settings.categories, salary: false }, tables: false, repeats: compared && settings.repeats !== false }, false).items.map((i) => ({ ...i, start: i.start + from, end: i.end + from }));
+    const found = plan(text.slice(from, to), vault, allowed, { ...settings, categories: { ...settings.categories, salary: false, illness: false }, tables: false, repeats: compared && settings.repeats !== false }, false).items.map((i) => ({ ...i, start: i.start + from, end: i.end + from }));
     let cut = Math.min(text.length, at + slice);
     for (let across; cut < text.length && (across = found.find((i) => i.start < cut && cut < i.end) ?? tags[firstAfter(tags, cut)]) && across.start < cut; ) {
       if (across.start <= at) { cut = across.end; break; }

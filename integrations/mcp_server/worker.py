@@ -21,7 +21,7 @@ sys.path[:0] = [str(HERE / "_core" if (HERE / "_core").is_dir() else HERE.parent
 
 from gateway.injection import injection_suspected  # noqa: E402
 from gateway.names import AR_TITLES, LAT_TITLES  # noqa: E402
-from gateway.pii import Entity, add_amounts, detect, hide_salaries, salaries  # noqa: E402
+from gateway.pii import Entity, add_amounts, detect, hide_illness, hide_salaries, illnesses, salaries  # noqa: E402
 from gateway.rules.escapes import ESCAPE, unescape  # noqa: E402
 from gateway.rules.tables import table_spans  # noqa: E402
 from gateway.secrets import load_terms  # noqa: E402
@@ -130,18 +130,18 @@ def find(text: str, profile: str, terms: list[str]) -> list[Span]:
                         if t - s < OVERLAP and ((s == 0 and splits_a_word(a)) or (t == len(part) and splits_a_word(b))):
                             continue
                         spans.append((e.type, a + s, a + t))
-    return spans + (_amounts(text) if hide_salaries() else [])
+    return spans + (_whole(text, salaries) if hide_salaries() else []) + (_whole(text, illnesses) if hide_illness() else [])
 
 
-def _amounts(text: str) -> list[Span]:
-    """What people earn, read in the whole text: the title of the column can stand a thousand rows above."""
+def _whole(text: str, read) -> list[Span]:
+    """What people earn or suffer from, read in the whole text: the title of the column can stand a thousand rows above."""
     spans, escapes = [], list(ESCAPE.finditer(text))
     begins = [m.start() for m in escapes]
     for reading, starts, ends in [(text, None, None)] + ([unescape(text)] if escapes else []):
-        for e in salaries(reading):
+        for e in read(reading):
             whole = (starts[e.start], ends[e.end - 1]) if starts else _whole_escapes(escapes, begins, e.start, e.end)
             if whole is not None:
-                spans.append(("AMOUNT", *whole))
+                spans.append((e.type, *whole))
     return spans
 
 

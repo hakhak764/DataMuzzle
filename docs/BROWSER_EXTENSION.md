@@ -94,6 +94,7 @@ Known limits:
   endings while you type.
 - **Salaries stay visible** unless you turn that on in the settings, because the AI can't check or add up amounts it doesn't see. With it on,
   about nine amounts in ten were hidden on three reviewers' new texts ([docs/29](29-salaries.md)).
+- **Illnesses and treatments stay visible** unless you turn that on too, because the AI can't answer a medical question without them ([docs/35](35-illness.md)).
 - **Cities and countries stay visible** unless you turn that on: "restaurants in Tunis" has to stay a useful question. A small
   town can still be taken for a name. Street addresses are hidden when they have a number and a usual kind of street.
 - **Files** have limits of their own, [below](#files). Upload buttons that use the newer file-picker API can't be watched.

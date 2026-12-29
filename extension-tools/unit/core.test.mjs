@@ -125,6 +125,27 @@ test("where addresses are left readable, the person beside one is not", () => {
   assert.equal(hide(text), "[ADDRESS_KQT1]");
   assert.match(hide(text, undefined, undefined, { categories: { address: false } }), /^\[NAME_KQT1\], .*Imm\. Atlas, Rabat$/);
 });
+test("illnesses stay, so that the AI can answer, unless the user hides them", () => {
+  const on = { categories: { illness: true } }, note = "Mme Ines Mabrouk souffre d'une hépatite C.";
+  assert.equal(hide(note), "Mme [NAME_KQT1] souffre d'une hépatite C.");
+  assert.equal(hide(note, undefined, undefined, on), "Mme [NAME_KQT1] souffre d'une [ILLNESS_KQT1].");
+  assert.equal(hide("Il a la maladie de Crohn", undefined, undefined, on), "Il a la [ILLNESS_KQT1]");
+  assert.equal(hide("عندها السكر والضغط", undefined, undefined, on), "عندها [ILLNESS_KQT1] و[ILLNESS_KQT2]");
+  assert.equal(hide("Nom\tDiagnostic\nFerjani Salah\tvertiges", undefined, undefined, on), "Nom\tDiagnostic\n[NAME_KQT1]\t[ILLNESS_KQT1]");
+  assert.equal(hide('{"note":"il a un diab\\u00e8te"}', undefined, undefined, on), '{"note":"il a un [ILLNESS_KQT1]"}');
+  assert.equal(hide("Au cœur du projet, stroke: 2px", undefined, undefined, on), "Au cœur du projet, stroke: 2px");
+  // hidden already, and typed again
+  const v = new Vault("KQT"), once = hide(note, v, undefined, on);
+  assert.equal(hide(`${once} Et l'hépatite C ?`, v, undefined, on), `${once} Et l'[ILLNESS_KQT1] ?`);
+  assert.equal(hide("Patient :\nDiagnostic : [ILLNESS_KQT1]", v, undefined, on), "Patient :\nDiagnostic : [ILLNESS_KQT1]");
+});
+test("looking for illnesses in a long text freezes no page", () => {
+  for (const text of ["diagnostic : ".repeat(8000), ',"a'.repeat(30000), " ".repeat(100000), "maladie de ".repeat(9000), "allergies: [".repeat(8000)]) {
+    const began = performance.now();
+    DataMuzzle.illnesses(text);
+    assert.ok(performance.now() - began < 3000, text.slice(0, 20));
+  }
+});
 test("amounts of pay stay, so that the AI can check them, unless the user hides them", () => {
   const on = { categories: { salary: true } }, slip = "Salaire net de Mme Ines Mabrouk : 1 450,750 DT";
   assert.equal(hide(slip), "Salaire net de Mme [NAME_KQT1] : 1 450,750 DT");

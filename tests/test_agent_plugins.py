@@ -86,6 +86,22 @@ def test_salaries_are_masked_when_asked(monkeypatch):
         assert not [c for c in shown if c.isdigit()], "".join(shown)
 
 
+def test_illnesses_are_masked_when_asked(monkeypatch, state):
+    text = "Mme Ines Mabrouk souffre d'une hépatite C.\nstroke: 2px\nNom;Diagnostic\nKarim Haddad;vertiges"
+    monkeypatch.delenv("HIDE_ILLNESS", raising=False)
+    before = core.find(text, "dev")
+    assert "ILLNESS" not in {e.type for e in before}
+    monkeypatch.setenv("HIDE_ILLNESS", "1")
+    for prof in ("dev", "full"):
+        assert [e.value for e in core.find(text, prof) if e.type == "ILLNESS"] == ["hépatite C", "vertiges"]
+    with core.open_vault("ill") as v:
+        shown, _ = v.mask("Il a un diabète. Le diabète se soigne.", "dev")
+        assert shown == "Il a un [DM_ILLNESS_1]. Le [DM_ILLNESS_1] se soigne." and v.restore(shown)[0] == "Il a un diabète. Le diabète se soigne."
+        assert v.mask(shown, "dev") == (shown, 0)
+        assert v.mask("Patient : Ali\nDiagnostic : [DM_ILLNESS_1]", "dev")[0].endswith("Diagnostic : [DM_ILLNESS_1]")
+        assert v.mask("<path stroke='red'/> le sucre", "dev")[1] == 0   # nothing of it is looked for in the rest of the session
+
+
 def test_salaries_of_a_table_that_is_json(monkeypatch, state):
     """A database tool answers with rows, and the pay stands in a number and not in a text."""
     people = [{"nom": "Karim Haddad", "cin": "08452196", "salaire": 1450.5}, {"nom": "Ines Mabrouk", "cin": "07451236", "salaire": 2100}]

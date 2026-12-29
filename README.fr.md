@@ -204,7 +204,7 @@ configuration : [version anglaise](README.md#how-it-works).
 | Autres identifiants | dates de naissance (après un libellé), matricule fiscal tunisien, e-mails, blocs encodés (base64, hex) |
 | Noms et lieux | arabe, dialecte, arabizi, français, anglais : règles et listes, plus un tagger appris optionnel ([`docs/18`](docs/18-learned-tagger.md)) et une couche de modèle local optionnelle |
 | Secrets | clés d'API, jetons, mots de passe, clés privées, et les termes confidentiels propres à chaque client ; codes PIN, les trois chiffres d'une carte, codes de porte et codes reçus par SMS, à côté d'un mot qui les nomme ; plus de la moitié des mots de passe et codes de notre test ([`docs/33`](docs/33-codes-and-medical-files.md)) |
-| Dossiers médicaux | numéros de dossier patient et de police d'assurance santé, à côté d'un mot qui les nomme ; environ deux sur trois dans notre test ([`docs/33`](docs/33-codes-and-medical-files.md)) |
+| Dossiers médicaux | numéros de dossier patient et de police d'assurance santé, à côté d'un mot qui les nomme ; environ deux sur trois dans notre test ([`docs/33`](docs/33-codes-and-medical-files.md)) ; les maladies, opérations et traitements si vous le demandez ([`docs/35`](docs/35-illness.md)) |
 
 ## Contribuer
 

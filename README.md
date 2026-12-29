@@ -215,7 +215,7 @@ checked against an anchor kept off the server.
 | Company and payroll | tax, VAT, company register, social security, employee and bank account numbers, after a French, Arabic or English label ([`docs/28`](docs/28-office-numbers.md)); salaries and the other amounts of a payslip when you ask for it ([`docs/29`](docs/29-salaries.md)) |
 | Names and places | Arabic, dialect, Arabizi, French, English: rules and lists, plus an optional learned tagger ([`docs/18`](docs/18-learned-tagger.md)) and an optional local-model layer |
 | Secrets | API keys, tokens, passwords, private keys, and each client's own confidential terms; PINs, the three digits of a card, codes of doors and codes sent by text message, next to a word that names them; more than half of the passwords and codes in our test ([`docs/33`](docs/33-codes-and-medical-files.md)) |
-| Medical files | numbers of patient files and of health insurance policies, next to a word that names them; about two in three in our test ([`docs/33`](docs/33-codes-and-medical-files.md)) |
+| Medical files | numbers of patient files and of health insurance policies, next to a word that names them; about two in three in our test ([`docs/33`](docs/33-codes-and-medical-files.md)); illnesses, operations and treatments when you ask for it ([`docs/35`](docs/35-illness.md)) |
 
 ## Configuration
 
@@ -229,6 +229,7 @@ Environment variables, all optional. The common ones:
 | `PII_LLM`, `REQUIRE_PII_LLM` | use the local model as a second detection layer, and fail closed if it is down |
 | `TERMS_DIR` | each client's own confidential terms to mask |
 | `HIDE_SALARIES` | `1` hides the amounts people earn too; off by default, because an AI can't add up what it doesn't see ([`docs/29`](docs/29-salaries.md)) |
+| `HIDE_ILLNESS` | `1` hides illnesses, operations and treatments too; off by default, because an AI can't answer a medical question without them ([`docs/35`](docs/35-illness.md)) |
 | `FRONTIER_DAILY_TOKENS`, `RATE_LIMIT_PER_MIN` | per-client quota and rate limit |
 | `KEYS_FILE`, `AUDIT_FILE`, `AUDIT_HMAC_KEY` | where client key hashes and the audit log live |
 

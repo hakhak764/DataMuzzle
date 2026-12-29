@@ -341,8 +341,8 @@ function flatten(doc) {
   return { text, at };
 }
 
-/** What people earn, read cell by cell: a tab for each column, also for the empty ones, so that the titles stay above their numbers. */
-function earned(doc, at) {
+/** What people earn or suffer from, read cell by cell: a tab for each column, also for the empty ones, so that the titles stay above their values. */
+function byCell(doc, at, read) {
   let text = "";
   const from = [], cell = [];   // where each cell starts in this text, and which one it is
   for (const rows of doc.groups) {
@@ -357,7 +357,7 @@ function earned(doc, at) {
     text += "\n";
   }
   let n = 0;
-  return DM.reading.earned(text).sort((a, b) => a.start - b.start).map((e) => {
+  return read(text).sort((a, b) => a.start - b.start).map((e) => {
     while (from[n + 1] <= e.start) n++;
     const start = at[cell[n]] + e.start - from[n];
     return { ...e, start, end: start + e.end - e.start };
@@ -573,8 +573,8 @@ async function scan(doc, vault, allowed, settings, pause, meter = null) {
   const breathe = async () => { await pause(); tick(); };
   const broken = [];
   if (doc.kind === "pdf") for (const lines of paragraphs(doc)) { broken.push(...overLines(doc, at, lines, settings, tick)); await breathe(); }
-  const pay = settings.categories?.salary ?? DM.plan.DEFAULTS.salary;
-  const tables = (_, seen) => { const list = [...broken, ...inGroups(doc, at, seen, tick)]; for (const e of again(doc, at, [...seen, ...list])) list.push(e); if (pay) list.push(...earned(doc, at)); return list; };
+  const on = DM.reading.OPTIONS.filter(([category]) => settings.categories?.[category] ?? DM.plan.DEFAULTS[category]), pay = on.some(([category]) => category === "salary");
+  const tables = (_, seen) => { const list = [...broken, ...inGroups(doc, at, seen, tick)]; for (const e of again(doc, at, [...seen, ...list])) list.push(e); for (const [, read] of on) list.push(...byCell(doc, at, read)); return list; };
   const found = await DM.plan.scanLong(text, vault, allowed, settings, breathe, undefined, undefined, meter, tables);
   const order = inOrder(at), numbers = new Set(doc.numbers), amounts = new Set(doc.amounts);
   let n = 0, c = 0;
