@@ -919,7 +919,7 @@ class FunctionCompiler:
 # is ported by hand in extension/detector/tables.js. Its patterns are not: they are written here, from the Python ones.
 # TABLES_PORTED is the hash of the file the port was made from; when that file changes, the build stops until the port follows.
 TABLES = "gateway/rules/tables.py"
-TABLES_PORTED = "c1032413e017"
+TABLES_PORTED = "0bdbec1d5441"
 TABLES_OUT = ROOT / "extension" / "detector" / "table-rules.js"
 # The patterns written inside its functions: name -> pattern. Every constant one must be listed.
 TABLES_INLINE = {

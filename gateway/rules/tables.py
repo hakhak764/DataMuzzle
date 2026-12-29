@@ -65,7 +65,7 @@ _TITLES = {   # the first match wins; titles go through _plain() first
              r"id ?(?:card )?(?:number|no)|dni|curp|cpf|identity (?:number|no|card)|^id card$|"
              r"carte (?:nationale|d identit[ée]|de s[ée]jour)|(?:pi[èe]ces?|num[ée]ro|n) d identit[ée]|(?:num[ée]ro|n) nationale?|(?:num[ée]ro|n) (?:de )?pi[èe]ce|"
              r"(?:رقم )?(?:ال)?هوية(?: الوطنية)?|الرقم (?:الوطني|القومي|المدني|الشخصي)|(?:رقم )?بطاقة (?:ال)?تعريف(?: الوطنية)?|"
-             r"رقم البطاقة|(?:ال)?بطاقة (?:ال)?(?:وطنية|مدنية|شخصية|قومية)|(?:رقم )?(?:ال)?سجل (?:ال)?مدني|رقم (?:ال)?تعريف(?: الوطني)?|(?:رقم )?(?:بطاقة )?(?:ال)?[إا]قامة|"
+             r"رقم البطاقة|(?:ال)?بطاقة (?:ال)?(?:وطنية|مدنية|شخصية|قومية)|(?:رقم )?(?:ال)?سجل (?:ال)?مدني|رقم (?:ال)?تعريف(?: الوطني)?|رقم (?:ال)?(?:ورقة|كتيب|دفتر) (?:ال)?(?:عائلة|عايلة)|(?:رقم )?(?:بطاقة )?(?:ال)?[إا]قامة|"
              r"titre de s[ée]jour|residen(?:ce|cy|t) (?:permit|card|id|visa|number|no)|(?:رقم )?رخصة (?:ال)?(?:سياقة|قيادة|سواقة|سوق)|"
              r"permis (?:de )?conduire|(?:n(?:um)?|num[ée]ro) (?:de |du )?permis|(?:driving|drivers?(?: s)?) (?:licen[sc]e|permit)|licen[sc]e (?:number|no)",
     "LICENCE": r"رقم (?:ال)?ت[أا]شيرة|(?:n|num[ée]ro) (?:de )?s[ée]jour|(?:permit|visa) (?:number|no)|(?:work|stay) permit|(?:رقم )?(?:ال)?(?:رخصة|ليسن|برمي)|(?:رقم )?[إا]جازة (?:ال)?(?:سوق|سياقة|قيادة)|"
@@ -73,6 +73,8 @@ _TITLES = {   # the first match wins; titles go through _plain() first
     "PLATE": r"(?:licen[sc]e |number |registration )?plates?(?: (?:number|no))?|(?:n |num[ée]ro )?(?:de |d )?(?:plaque|immatriculation)|(?:رقم )?(?:ال)?لوحة(?: (?:ال)?(?:سيارة|مركبة|عربة|معدنية))?|(?:رقم|نمرة|ترقيم) (?:ال)?(?:سيارة|عربة|عربية|مركبة)|(?:vehicle|car) (?:registration|number|no)|^reg(?:istration)? (?:number|no)$",
     "TAXID": r"matricule fiscale?|identifiant fiscal|tax (?:id|number|no|card)|(?:n|num[ée]ro) (?:de )?tva|tva intra\w*|vat (?:number|no|id)|"
              r"^(?:n )?(?:mf|i ?f)$|n ?i ?f|trn|^tin$|رقم (?:ال)?تسجيل (?:ال)?ضريبي|(?:ال)?(?:معرف|رقم|تعريف) (?:ال)?(?:جبائي|ضريبي)|(?:رقم )?(?:ال)?بطاقة (?:ال)?ضريبية|رقم (?:الضريبة|(?:حساب )?القيمة المضافة)",
+    "CLIENTID": r"(?:cust(?:omer)?|client) (?:id|(?:reference )?number|no|n|code)|(?:n|num[ée]ro|code|identifiant|r[ée]f(?:[ée]rence)?) (?:de |du )?client|^cif(?: (?:number|no))?$|(?:رقم|كود|معرف|رمز) (?:ال)?(?:عميل|زبون|حريف)",
+    "BALANCE": r"(?:account|bank|savings|available|current|opening|closing) balance|solde (?:du |de )?compte|solde (?:bancaire|disponible|actuel)|رصيد (?:ال)?حساب|(?:ال)?رصيد (?:ال)?(?:متاح|متوفر|حالي|بنكي|مصرفي)",
     "STAFFID": r"matricules?(?: interne)?|mat(?:r(?:icule)?)? ?agent|^mle$|^matr?$|(?:employee|staff|personnel|payroll|badge|student|worker|member(?:ship)?|patient) ?(?:id|number|no|n|code)|^mrn$|medical (?:file|record) ?(?:id|number|no|n)?|(?:insurance )?policy (?:number|no|n)|(?:n|num[ée]ro) (?:de )?(?:police|dossier (?:m[ée]dical|patient))|"
                r"(?:n|num[ée]ro|code) (?:de |du |d )?(?:salari[ée]|employ[ée]|agent|badge|[ée]tudiant|inscription|adh[ée]rent|patient|allocataire)|identifiant (?:interne|salari[ée]|agent)|"
                r"الرقم (?:الوظيفي|الجامعي|الدراسي|الامتحاني|الإداري|الذاتي|الآلي|المالي)|رقم (?:ال)?(?:موظف|أجير|عامل|عون|طالب|طالبة|تلميذ|قيد|تسجيل|جلوس)|المعرف (?:الداخلي|الوحيد)|رقم (?:ال)?(?:ملف (?:ال)?(?:طبي|صحي|مريض)|وثيقة (?:ال)?(?:صحية|طبية|تأمين)|بوليصة)(?: (?:ال)?تأمين)?",
@@ -126,9 +128,9 @@ _STATEMENT = re.compile(r";[ \t]*+(?://.*|/\*.*)?\Z|\w\([^)]*+\Z|\w{2,}\(\)|\w{2
 _CALL_ANYWHERE = re.compile(r"\w\([^)]*+(?:,|\Z)|[={}]|[;:]\Z")
 _CALL = re.compile(r"\w\([^)]*+(?:,|\Z)|[={}]|;\Z|^[ \t]*+(?:def|return|if|for|while|class)\b")
 # Titles that leave no doubt: these kinds, with or without words such as "number" or "client" beside them.
-_SURE_KINDS = ("SECRET", "PASSPORT", "NATID", "LICENCE", "PLATE", "CARD", "ACCOUNT", "SOCIALID", "LONGID", "COMPANYID", "TAXID", "STAFFID")
-_OFFICE = {"TAXID", "SOCIALID", "COMPANYID", "STAFFID", "ACCOUNT", "RIB", "LONGID"}
-_LEAST_DIGITS = {"LONGID": 14, "COMPANYID": 4, "STAFFID": 1}   # their titles have other meanings: "ICE", "RC", "badge"
+_SURE_KINDS = ("SECRET", "PASSPORT", "NATID", "LICENCE", "PLATE", "CARD", "ACCOUNT", "SOCIALID", "LONGID", "COMPANYID", "TAXID", "STAFFID", "CLIENTID", "BALANCE")
+_OFFICE = {"CLIENTID", "BALANCE", "TAXID", "SOCIALID", "COMPANYID", "STAFFID", "ACCOUNT", "RIB", "LONGID"}
+_LEAST_DIGITS = {"LONGID": 14, "COMPANYID": 4, "STAFFID": 1, "CLIENTID": 5}   # their titles have other meanings: "ICE", "RC", "badge"
 _SURE = "|".join(_TITLES[kind].pattern for kind in _SURE_KINDS)
 _SMALL = (r"(?:lists?|listes?|my|mes|mon|n|no|nr|nums?|num[ée]ros?|numbers?|رقم|user|login|client|customer|the|le|la|les|l|de|du|des|d|of|your|votre|ou|or|et|and|/|hash|value|"
           r"new|old|nouveau|ancien|\d+)")
@@ -189,6 +191,10 @@ _BESIDE_PASS = re.compile(r"(?<!\w)(?:id|ip|port|phone|t[ée]l(?:[ée]phone)?|mo
 _MANY = re.compile(r"(?:.* )?(?:keys|tokens|passwords|secrets|credentials|cl[ée]s|jetons|mots de passe)")
 _TOKENS, _FIGURE = re.compile(r"(?<!\w)(?:tokens|jetons)(?!\w)"), re.compile(r"\d[\d .,\u00a0\u202f]*[kKmM]?")
 _NAME_OF_STYLE = re.compile(r"[`'\"]*(?:--)?[A-Za-z][a-z]*(?:[.-][A-Za-z][A-Za-z]*)+[`'\"]*")
+# The balances of an accountant's books, of a stock and of days off stay: an AI adds them up. "CIF" beside "FOB" is a price.
+_BOOKS = re.compile(r"(?:d[ée]bits?|cr[ée]dits?(?! (?:limit|score|rating|line|card))|journal|n [ée]critures?|intitul[ée]s?|(?:ال)?(?:مدين|داين|دائن)|stocks?|articles?|produits?|products?|items?|sku|quantity|qty|quantit[ée]|qt[ée]|cong[ée]s?|leaves?|(?:jours|days)(?! (?:de retard|overdue|late|past))|(?:ال)?(?:مخزون|صنف|منتج|كمية|[إا]جاز(?:ة|ات)))(?: .*)?")
+_BARE_BALANCE = re.compile(r"soldes?|balances?|(?:ال)?رصيد")
+_TRADE = re.compile(r"(?:fob|cfr|exw|incoterms?|ports?|prix|price|valeur|value|produit|product|marchandise|goods|quantity|qty|quantit[ée]|qt[ée])(?: .*)?")
 _LEDGER = re.compile(r"(?:d[ée]bit|cr[ée]dit|solde|balance|intitul[ée]|libell[ée]|مدين|داين|الرصيد)s?(?: .*)?")
 # message: what a manual writes in the place of a password: <your-token>, ${DB_PASSWORD}, {{ secret }}, ****
 _NOT_YET = re.compile(r"[`'\"*_]*(?:<(?i:[a-z_ -]*(?:your|votre|pass|mdp|mot|token|key|cl[ée]|secret|value|valeur|insert|change|here|ici)[\w -]*)>|\$\{\w+\}|\$[A-Z]+(?:_[A-Z\d]+)+|\{\{[^{}]*\}\}|\((?i:none|empty|unset|not set|aucun|vide)\)|"
@@ -881,6 +887,17 @@ def _drop_empty(text: str, kinds: list[str | None], titles: list[str], rows: lis
     return out
 
 
+def _of_a_customer(kinds: list[str | None], titles: list[str]) -> list[str | None]:
+    """A bare "Solde" beside the number of a customer is what that customer has; see _BOOKS and _TRADE for what is none."""
+    if "CLIENTID" in kinds and any(map(_TRADE.fullmatch, titles)):
+        kinds = [None if title == "cif" else k for k, title in zip(kinds, titles)]
+    if "BALANCE" not in kinds and "CLIENTID" not in kinds:
+        return kinds
+    books = any(map(_BOOKS.fullmatch, titles)) or ("compte" in titles and ("libellé" in titles or "libelle" in titles))
+    return [(None if books else k) if k == "BALANCE" else "BALANCE" if k is None and not books and "CLIENTID" in kinds and _BARE_BALANCE.fullmatch(title) else k
+            for k, title in zip(kinds, titles)]
+
+
 def _titles_of(text: str, row: Row) -> list[str]:
     return [_plain(_bare(_short(text[a:min(b, a + 300)])).strip()) for a, b in row.cells]
 
@@ -911,7 +928,7 @@ def _titles(text: str, rows: list[Row], n: int, delimiter: str, under_titles: bo
         raw = [_short(title) for title in raw]
     titles = [_bare(title).strip() for title in raw]
     plain = [_plain(title) for title in titles]
-    kinds = [_kind(p) or _kind(_plain(title)) for p, title in zip(plain, raw)]
+    kinds = _of_a_customer([_kind(p) or _kind(_plain(title)) for p, title in zip(plain, raw)], plain)
     if delimiter == ",":   # "Mr Ellis, employee no 4471" has its number: the "1,987.63" of the next line is not a column of numbers
         plain = ["" if k in _OFFICE and sum(map(str.isdigit, title)) > 2 else p for k, p, title in zip(kinds, plain, titles)]
         kinds = [k if p else None for k, p in zip(kinds, plain)]
@@ -1031,6 +1048,8 @@ _ORDINARY = re.compile(r"(?:19|20|١٩|٢٠|۱۹|۲۰)\d\d|\d{1,3}|\d{1,3}[ .,]?
 
 
 def _is_value(kind: str, cell: str, message: bool = False) -> bool:
+    if kind == "BALANCE":
+        return _PAID.fullmatch(cell.strip(" -+()€$£")) is not None
     if message and kind != "SECRET":   # "Sécurité sociale  3 400,00" is what was paid, and "CIN: oui" a remark
         digits = sum(map(str.isdigit, cell))
         if kind in _SURE_KINDS and (digits < (1 if kind in ("STAFFID", "CARD") else 3 if kind == "PLATE" else 4) or _AMOUNT.fullmatch(cell)):

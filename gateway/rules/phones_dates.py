@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Phone numbers of the 22 Arab countries, and birth dates however they are written.
+"""Phone numbers of the 22 Arab countries and of Senegal, and birth dates however they are written.
 
 Phones: the ranges are those of the ITU plans, as published in the metadata of libphonenumber (github.com/google/libphonenumber, read
 December 2026); docs/26-arab-formats.md. A number with its country code speaks for itself. A local number needs its usual spacing, or a word
@@ -24,6 +24,7 @@ _NATIONAL = {
     "213": _n("[5-7]", 8) + "|" + _n("[1-4]", 7),                                             # Algeria
     "216": _n("[2-579]", 7),                                                                  # Tunisia
     "218": _n("[2-9]", 8),                                                                    # Libya
+    "221": _n("[379]", 8),                                                                    # Senegal, from the plan itself: itu.int, T02020000B80006
     "222": _n("[2-47]", 7),                                                                   # Mauritania
     "249": _n("[19]", 8),                                                                     # Sudan
     "252": _n("[1-9]", 8) + "|" + _n("[1-9]", 7) + "|" + _n("[1-9]", 6),                      # Somalia
@@ -44,7 +45,7 @@ _NATIONAL = {
     "974": _n("[3-7]", 7),                                                                    # Qatar
 }
 # written without the "+", as in a link to WhatsApp, only mobile numbers: 21655529602
-_MOBILE = {"20": _n(rf"1{_S}[0-25]", 8), "212": _n("[67]", 8), "213": _n("[5-7]", 8), "216": _n("[2-579]", 7), "218": _n("9", 8), "222": _n("[2-4]", 7),
+_MOBILE = {"20": _n(rf"1{_S}[0-25]", 8), "212": _n("[67]", 8), "213": _n("[5-7]", 8), "216": _n("[2-579]", 7), "218": _n("9", 8), "221": _n("7", 8), "222": _n("[2-4]", 7),
            "249": _n("9", 8), "253": _n("77", 6), "961": _n("7", 7), "962": _n("7", 8), "963": _n("9", 8), "964": _n("7", 9), "965": _n("[569]", 7),
            "966": _n("5", 8), "967": _n("7", 8), "968": _n("[79]", 7), "970": _n("5", 8), "972": _n("5", 8), "971": _n("5", 8), "973": _n("3", 7),
            "974": _n("[3567]", 7)}
@@ -55,7 +56,8 @@ _NO_PLUS = "|".join(rf"{cc}{_S}(?:{mobile})(?!\d)" for cc, mobile in _MOBILE.ite
 _G = r"[ .\-]"
 _LOCAL = (rf"0[1-9]/\d{{3}}{_S}\d{{3}}|0[1-9]{_G}(?!20\d\d)\d{{3,4}}{_G}?\d{{4}}|0[1-9]{_G}\d\d{_G}\d\d{_G}\d\d{_G}\d\d|0[1-9][ \-]\d\d[ \-]\d\d[ \-]\d\d|0[1-9]\d{_G}\d\d{_G}\d\d{_G}\d\d(?:{_G}\d\d)?|"
           rf"0[1-9]\d?{_G}(?!20\d\d)\d{{6}}|0[1-9][ \-]\d{{3}}[ \-]\d{{3}}|0[1-9]\d{_G}\d{{3}}{_G}\d{{3,4}}|0[1-9]\d{_G}\d{{3}}{_G}\d\d{_G}\d\d|"
-          rf"0[1-9]\d\d{_G}\d{{3}}{_G}\d{{3,4}}|0[1-9]\d\d{_G}\d\d{_G}\d\d{_G}\d\d")
+          rf"0[1-9]\d\d{_G}\d{{3}}{_G}\d{{3,4}}|0[1-9]\d\d{_G}\d\d{_G}\d\d{_G}\d\d|"
+          rf"7[025-9](?!.\d00)(?: \d{{3}} \d\d \d\d|\.\d{{3}}\.\d\d\.\d\d|-\d{{3}}-\d\d-\d\d)")   # a mobile of Senegal: 77 123 45 67
 _COIN = (r"\s?(?:[€$£]|(?:DA|da)(?![^\W\d_])|(?i:dt|tnd|dzd|dhs?|mad|eur|euros?|usd|sar|aed|egp|qar|kwd|bhd|omr|lyd|iqd|jod|lbp|ll|f?cfa|dollars?|dinars?|dirhams?|riyals?|pounds?)(?![^\W\d_])|"
          r"دينار|درهم|ريال|جنيه|ليرة|دولار|[دلجر]\.\s?[تجملس](?![^\W_]))(?!\s(?!TTC|HT|TVA|NET|Net|Brut)[A-Z][A-Za-z])")
 _ROUND = r"(?!\d{1,3}(?: \d{3})+\.\d{2,3}(?!\d))(?!(?:19|20)\d\d[\-/]\d{5}(?!\d))(?!\d[\d .]{0,12}0(?: ?0){4}(?!\d))"   # "1 500 000 abonnés", "1 245.300", a file "2026-00451"

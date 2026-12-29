@@ -6,6 +6,7 @@ import time
 import pytest
 
 from gateway.pii import detect, redact
+from gateway.rules.bank import A_BANK, BANK_DATA
 from gateway.rules.documents import A_PAPER_OR_A_CAR, DOCUMENTS, PLATES
 from gateway.rules.tables import table_spans
 
@@ -235,18 +236,20 @@ def _made_from(tree, rnd) -> str:
     return out
 
 
-def test_the_shortcut_never_skips_a_rule():
-    """Without a word of A_PAPER_OR_A_CAR the rules are not tried, so whatever a rule finds must hold one."""
+@pytest.mark.parametrize("rules, word, least", [(DOCUMENTS, A_PAPER_OR_A_CAR, 20000), (BANK_DATA, A_BANK, 1500)])
+def test_the_shortcut_never_skips_a_rule(rules, word, least):
+    """Without a word of A_PAPER_OR_A_CAR or A_BANK the rules are not tried, so whatever a rule finds must hold one."""
     parser = pytest.importorskip("re._parser")
     rnd, found, skipped = random.Random(26), 0, set()
-    for n, (_, rx, _) in enumerate(DOCUMENTS):
+    for n, (_, rx, _) in enumerate(rules):
         tree = parser.parse(rx.pattern)
         for _ in range(2500):
-            m = rx.search(f" {_made_from(tree, rnd)} ")
+            text = f" {_made_from(tree, rnd)} "
+            m = rx.search(text)
             if m:
                 found += 1
-                skipped |= set() if A_PAPER_OR_A_CAR.search(m.group()) else {(n, m.group())}
-    assert found > 20000 and not skipped
+                skipped |= set() if word.search(m.group() if word is A_PAPER_OR_A_CAR else text) else {(n, m.group())}
+    assert found > least and not skipped
 
 
 def test_long_texts_take_no_time():

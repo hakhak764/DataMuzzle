@@ -23,8 +23,9 @@ Values hidden completely in the frozen test part, with the false alarms on harml
 | identity papers and number plates of the 22 countries ([docs/31](31-identity-papers.md)), without that option (75.4% in the first count) | 77.4% | 77.5% | 58.3% | 60.0% | 84/488 and 12/136 |
 | addresses and the places where people live ([docs/32](32-addresses.md)), without that option (80.5% in the first count) | 81.0% | 81.1% | 60.6% | 62.4% | 84/488 and 12/136 |
 | passwords said in passing, PINs and codes, medical files and health policies ([docs/33](33-codes-and-medical-files.md)), without that option (81.7% in the first count) | 81.8% | 81.8% | 61.2% | 63.0% | 84/488 and 12/136 |
+| customer numbers, balances, the Libyan family paper and phones of Senegal ([docs/34](34-bank-data.md)); this test part holds almost none of them, the numbers on new texts are in docs/34 | 81.8% | 81.8% | 61.2% | 63.0% | 84/488 and 12/136 |
 
-"With table reading" is the MCP server, which reads whole files. In the last five rows the detector column holds the gateway as it runs, tables included.
+"With table reading" is the MCP server, which reads whole files. In the last six rows the detector column holds the gateway as it runs, tables included.
 
 ## The detector alone (gateway)
 

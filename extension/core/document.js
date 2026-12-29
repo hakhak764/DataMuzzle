@@ -26,7 +26,10 @@ const JOB = /^\s*(?:poste|emploi|fonction|qualification|grade|cat[ée]gorie|posi
 const CODE = /^(?:codes?|cles?|acces|(?:ال)?رمز)$/u, LOGIN = /^(?:identifiants?|login|utilisateur|user|username|portail|site|url|compte utilisateur|المستخدم|اسم المستخدم)(?!\p{L})/u, NAMED = /^(?:noms?|names?|الاسم|اسم|اللقب)$/u;
 const LEDGER = /^(?:debit|credit|soldes?|intitule|designation|mouvements?|classe|journal|libelle|n ecriture|nom (?:du |de )?compte|المدين|الداين|الرصيد)(?!\p{L})/u, GOODS = /^(?:prix|quantite|qte|article|produit|stock|fichier|version|modele|marque|designation|السعر|الكميه|المنتج)(?!\p{L})/u;
 const CODE_OF = /^codes? (?!(?:postal|postale|clients?|fournisseurs?|articles?|produits?|services?|banques?|agences?|guichet|barres?|analytique|journal|comptes?|tva|naf|ape|pays|villes?|societe|dossier|salaries?|employes?|emploi|risque|devise|section|taxe|rubrique|operation|nature|type|motif|activite|exploitation|famille|depot|unite|magasin|couleur|taille|rayon|lot|projet|equipe|region)(?!\p{L}))\p{L}+(?: \p{L}+)?$/u;   // "Code CNSS" beside "Login CNSS"
-const USER = /^(?:login|identifiants?|utilisateur|user(?:name)?|اسم المستخدم|المستخدم)(?!\p{L})/u, BOOKS = /^(?:debit|credit|journal|n ecriture|المدين|الداين)(?!\p{L})/u, PAID = /^(?:noms?(?! (?:du |de )?compte)|salaries?|employes?|banques?|(?:nom (?:du |des )?)?(?:benefic\p{L}*|titulaire)|الاسم|البنك)(?!\p{L})/u;
+const USER = /^(?:login|identifiants?|utilisateur|user(?:name)?|اسم المستخدم|المستخدم)(?!\p{L})/u, BOOKS = /^(?:debit|credit(?! (?:limit|score|rating|line|card))|journal|n ecriture|(?:ال)?(?:مدين|داين))(?!\p{L})/u, PAID = /^(?:noms?(?! (?:du |de )?compte)|salaries?|employes?|banques?|(?:nom (?:du |des )?)?(?:benefic\p{L}*|titulaire)|الاسم|البنك)(?!\p{L})/u;
+// Beside the number of a customer a bare "Solde" is what that customer has. In an accountant's books, of a stock and of days off a balance stays, and "CIF" beside "FOB" is a price.
+const BARE_BALANCE = /^(?:soldes?|balances?|(?:ال)?رصيد)$/u, NO_ACCOUNT = /^(?:intitule|articles?|produits?|products?|items?|sku|stocks?|quantit[ey]|qty|qte|conges?|leaves?|(?:jours|days)(?! (?:de retard|overdue|late|past))|(?:ال)?(?:مخزون|صنف|منتج|كميه|اجازه|اجازات))(?!\p{L})/u;
+const TRADE = /^(?:fob|cfr|exw|incoterms?|ports?|prix|price|valeur|value|produit|product|marchandise|goods|quantit[ey]|qty|qte)(?!\p{L})/u;
 /** others: the titles around it. row: for a label, the cells of its own row. */
 const RATE = /^\s*\d{1,2}(?:[.,]\d+)?\s?%\s*$/;
 function inContext(t, text, others, row = others) {
@@ -34,10 +37,14 @@ function inContext(t, text, others, row = others) {
   const last = name.split(" ").at(-1), logged = (o) => { const n = norm(o); return USER.test(n) || (/^id /.test(n) && n.endsWith(` ${last}`)); };   // "ID CNSS" beside "Code CNSS"
   if (CODE_OF.test(name) && t?.kind !== "SECRET" && row.some(logged)) return { kind: "SECRET", sure: true, head: true };
   if (/^n(?:umero)? (?:de )?(?:la )?piece$/.test(name) && beside(/^(?:nature|type) (?:de )?(?:la )?piece/u) && !beside(LEDGER)) return { kind: "NATID", sure: true, head: true };
+  const books = () => beside(BOOKS) || beside(NO_ACCOUNT) || (beside(/^compte$/u) && beside(/^libelle/u));
+  if (BARE_BALANCE.test(name) && (!t || !t.kind) && others.some((o) => title(o)?.kind === "CLIENTID") && !books()) return { kind: "BALANCE", sure: true, head: true };
   if (!t) return t;
+  if (name === "cif" && t.kind === "CLIENTID" && beside(TRADE)) return { ...t, kind: "" };
   if (name === "mp" && t.kind === "SECRET" && !row.some((o) => LOGIN.test(norm(o)))) return { ...t, kind: "" };   // "matières premières"
   if (/^cles?$/.test(name) && !t.kind && others.some((o) => /^(?:wi ?fi|reseau|ssid|(?:live|free|sfr )?box)(?!\p{L})/u.test(norm(o)))) return { ...t, kind: "SECRET" };
   if (!t.kind && CODE.test(name) && row.some((o) => LOGIN.test(norm(o)))) return { ...t, kind: "SECRET" };
+  if (t.kind === "BALANCE" && books()) return { ...t, kind: "" };
   if (t.kind === "ACCOUNT" && /compte|cpte/.test(name) && !/banc|ccp|courant|postal|paiement/.test(name) && !/benefic|titulaire|fournisseur|client|salarie/.test(name) && beside(LEDGER) && (beside(BOOKS) || !beside(PAID))) return { ...t, kind: "" };
   if (t.kind === "NATID" && /^(?:cnss|css|cnrps|cnam|cavis|caf|urssaf|securite sociale)(?!\p{L})/u.test(name) && row.some((o) => RATE.test(o))) return { ...t, kind: "" };   // "CNSS ; 1313 ; 9,18% ; 120.533" on a payslip
   if (t.kind === "?" && NAMED.test(name) && !beside(GOODS) && !beside(BOOKS)) return { ...t, kind: "PER" };
@@ -64,6 +71,8 @@ function fits(type, value, number = false) {
   if (type === "LOC") return !number && /\p{L}/u.test(value) && (/\p{Nd}/u.test(value) || value.split(/\s+/).length > 1);
   if (type === "EMAIL") return /@|^\S{5,}$/.test(value);
   if (type === "DOB") return number ? /^(?:\p{Nd}{4,5}|(?:0?[1-9]|[12]\d|3[01])(?:0[1-9]|1[0-2])(?:19|20)\d\d)$/u.test(value) : digits(value) > 1 && (DAY.test(value) || !/^-?(?:\p{Nd}{1,3}(?:[ .,\u00a0\u202f]\p{Nd}{3})+|\p{Nd}{3,}[.,]\p{Nd}{1,3}|(?!19|20)\p{Nd}{3,5})$/u.test(value));   // no amount; 31121: a day as Excel counts them, in a cell without a format; 3011981: a date typed without signs
+  if (type === "BALANCE") return number !== false || /^[-+(]?\s?(?:[€$£]\s?)?\p{Nd}[\p{Nd} .,'\u00a0\u202f\u066b\u066c]*\)?(?:\s?(?:[€$£]|\p{L}[\p{L}.]{0,5}))?$/u.test(value);
+  if (type === "CLIENTID") return digits(value) >= 4 && !DAY.test(value) && !/\p{L}{5}/u.test(value);
   if (!NUMBERED.has(type)) return true;
   if (DAY.test(value)) return false;
   if (type === "CARD") return digits(value) >= 3;                       // the three digits on the back

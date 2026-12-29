@@ -24,6 +24,9 @@ const DE = "(?:(?:de|du|des|d|la|le|les|l|un|une|the|of) )*", N = `(?:(?:n|no|nr
 const rx = (...list) => new RegExp(`^(?:${list.join("|")})(?!\\p{L})`, "u");
 /** The kind of a title by the words it begins with. "du salarié", "Sage 100", "à changer" can follow. Two kinds: the cells can hold either, or both. */
 const HEADS = [
+  // what a bank knows; the number of a family's paper in Libya is as short as that of a customer
+  ["CLIENTID", rx("(?:n|no|num|numero|code|identifiant|id|ref|reference) (?:de |du )?clients?$", "(?:cust(?:omer)?|client) (?:id|no|(?:reference )?number|n|code)$", "cif(?: (?:no|number))?$", "(?:رقم|كود|معرف|رمز) (?:ال)?(?:عميل|زبون|حريف)", "رقم (?:ال)?(?:ورقه|كتيب|دفتر) (?:ال)?(?:عايله|عائله)")],
+  ["BALANCE", rx("soldes? (?:du |de )?comptes?$", "soldes? (?:bancaires?|disponibles?|actuels?)", "(?:account|bank|savings|available|current|opening|closing) balance", "رصيد (?:ال)?حساب", "(?:ال)?رصيد (?:ال)?(?:متاح|متوفر|حالي|بنكي|مصرفي)")],
   ["", /^(?:n(?:umero)? )?(?:adresse (?:ip|mac|web|internet|url|du site)|nom (?:du |de la |de l |des |de |d )*(?:produit|article|fichier|dossier|serveur|domaine|projet|service|site|societe|entreprise|etablissement|banque|agence|compte comptable|poste|ville|pays|table|feuille|modele|marque)|lieu (?:de )?naissance|(?:ville|pays|commune|departement) de naissance|carte grise|compte (?:general|comptable|de resultat|rendu|de charges?|de produits?|rebours)|mobiles? de|mot cle|mots cles)(?!\p{L})/u],
   ["", /^(?:ال)?(?:رقم )?(?:اسم (?:ال)?(?:منتج|ملف|موقع|بنك|شركه|موسسه|مشروع)|(?:عنوان|موقع) (?:ال)?(?:موقع|انترنت|واب))/u],
   ["", /^(?:(?:nombre|nb|nbre) (?:d |de )?)?enfants(?: a charge)?$/u],

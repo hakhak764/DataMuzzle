@@ -84,6 +84,14 @@ The rules in `gateway/rules/phones_dates.py` use these ranges (libphonenumber 9.
 Libya, Morocco, Palestine, Saudi Arabia, Somalia, Sudan, Syria, the UAE and Yemen; no leading 0 in Bahrain, Comoros, Djibouti, Kuwait, Mauritania, Oman,
 Qatar and Tunisia, where the local number is 8 digits (7 in Comoros).
 
+Beside the 22 countries the rules know Senegal, country code 221: 9 digits; mobiles 70, 72, 75 to 79, fixed lines 30, 32, 33, 36, 39 (A,
+[national numbering plan, ITU](https://www.itu.int/dms_pub/itu-t/oth/02/02/T02020000B80006PDFE.pdf), October 3, 2023, read December 29, 2026).
+
+## The Libyan family paper
+
+رقم ورقة العائلة, رقم كتيب العائلة and رقم القيد are fields of official forms, such as [form 32 of the consulate in Düsseldorf](https://libyaconsulate-duesseldorf.org/PDF/32.pdf) (read December 29, 2026).
+We found no source for their number of digits, so the rule goes by the label ([docs/34](34-bank-data.md)).
+
 ## Vehicle plates (B, the "Vehicle registration plates of …" page of each country on Wikipedia)
 
 Algeria `02639-126-09`; Egypt 3 or 4 digits and 2 or 3 letters written apart (`١٢٣٤ س ق ل`); Iraq `11 A 12345`; Jordan `21-30000`; Kuwait `12-45678`;

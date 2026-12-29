@@ -205,10 +205,11 @@ checked against an anchor kept off the server.
 
 | kind | examples |
 |---|---|
-| Phones | Gulf, Egypt, Levant, Maghreb (Libya included), EU, UK, US, Brazil; digits in any script, spaced out or spelled in words |
+| Phones | Gulf, Egypt, Levant, Maghreb (Libya included), Senegal, EU, UK, US, Brazil; digits in any script, spaced out or spelled in words |
 | Bank and card | IBAN for 88 registry countries (mod-97), Tunisian RIB, card numbers (Luhn) |
 | National IDs | Emirates ID, Saudi ID, Egyptian ID, Tunisian CIN, French NIR, US SSN, UK NINO, Spanish DNI and NIE, Italian codice fiscale, Aadhaar, Brazilian CPF and CNPJ, Moroccan CIN/CNIE after its label; Qatari QID, Kuwaiti civil ID, Bahraini CPR, Libyan and Jordanian national numbers after their label |
 | Addresses | streets with a number, blocks, flats, PO boxes and quarters as people write them in the 22 Arab countries, the town after "I live in", links to a map; about seven in ten in our test, five in ten inside a sentence ([`docs/32`](docs/32-addresses.md)) |
+| Bank customers | customer numbers and account balances, the number of the Libyan family paper and booklet, next to a word that names them or under the title of a column; 40 of 50 in new texts by a reviewer ([`docs/34`](docs/34-bank-data.md)) |
 | Papers and cars | identity cards, residence permits, passports, driving licences and number plates of the 22 Arab countries, next to a word that names them; about seven plates in ten in our test, four in ten inside a sentence ([`docs/31`](docs/31-identity-papers.md)) |
 | Other identifiers | dates of birth (after a label), Tunisian tax ID, emails, encoded blobs (base64, hex) |
 | Company and payroll | tax, VAT, company register, social security, employee and bank account numbers, after a French, Arabic or English label ([`docs/28`](docs/28-office-numbers.md)); salaries and the other amounts of a payslip when you ask for it ([`docs/29`](docs/29-salaries.md)) |

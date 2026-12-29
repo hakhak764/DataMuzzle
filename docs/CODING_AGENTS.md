@@ -114,7 +114,7 @@ Run it on code you know is clean: `python bench/run_agent_bench.py path/to/src`.
 ## Limits
 
 - **Numbers need a label.** A bare run of digits (`98452117`) is masked only next to a word such as phone, CIN, IBAN,
-  هاتف, جوال or رقم الهوية, or in a phone shape such as `+216 …` or `415-555-0132`. Code is full of timestamps and sizes.
+  هاتف, جوال, رقم العميل or رقم الهوية, or in a phone shape such as `+216 …` or `415-555-0132`. Code is full of timestamps and sizes.
 - **Tables need titles we know.** A table without titles, a column simply called "code", and a one-column list of plain words under "password" stay visible.
   So does a single `password: sunflower`: in code, a plain word after "password:" is nearly always a type or a variable. `DATAMUZZLE_PROFILE=full` masks these last two.
 - **Names come from lists.** Names that are not in DataMuzzle's lists get through (see the misses above). Places are
