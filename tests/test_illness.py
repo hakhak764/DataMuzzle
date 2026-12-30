@@ -62,6 +62,9 @@ def left(text):
     ("يشتكي من تساقط الشعر بعد تكميم معدة", "يشتكي من █ بعد █"),
     ("ولدي عندو بوحمرون ولا بوشوكة", "ولدي عندو █ ولا █"),
     ("ana 3andi 2olon 3asabi", "ana 3andi █"),
+    ("He is allergic to the antibiotic.", "He is █."),
+    ("Sa dépendance aux antidouleurs inquiète.", "Sa █ aux antidouleurs inquiète."),
+    ("يعاني من دوار البحر", "يعاني من █"),
     # pregnancy and handicap, and brands of medicines
     ("Ma collègue enceinte de 6 mois demande un siège.", "Ma collègue █ de 6 mois demande un siège."),
     ("Suite à ma grossesse j'ai changé de poste.", "Suite à ma █ j'ai changé de poste."),
@@ -111,7 +114,7 @@ def test_what_somebody_suffers_from_is_hidden(text, shown):
     "Nom : Karim\nAppareil : iPhone 12\nDiagnostic : écran cassé", '{"Name":"web1","health_status":"unhealthy","port":80}',
     "فشل كلي في المشروع", "مشكلة في كلية العلوم", "عندي الظهر اجتماع مع المدير", "زراعة اللوز في سيدي بوزيد", "مشاكل في عين دراهم بسبب الثلج",
     "أزمة السكر والقهوة تتواصل", "لدي قلق بشأن موعد التسليم", "الهجوم بالسلاح الكيماوي", "100 كرون سويدي", "الاقتصاد يعاني من نزيف حاد", "جهازي أصيب بفيروس",
-    "3andi el ghda m3a client", "3andi disque externe 1 tera", "La réforme a accouché d'une souris.", "I'm allergic to meetings.", "On attend un enfant de huit ans.",
+    "3andi el ghda m3a client", "3andi disque externe 1 tera", "La réforme a accouché d'une souris.", "I'm allergic to meetings.", "He is allergic to the change.", "On attend un enfant de huit ans.",
     "HEARING AIDS AND VISUAL AIDS", "La loi de Parkinson dit que le travail s'étale.", "Symptoms: app crashes at login", "Son intolérance à la fraude est connue.",
 ])
 def test_the_same_words_elsewhere_stay(text):
@@ -175,6 +178,24 @@ def test_the_same_words_elsewhere_stay(text):
     ("Nom;Traitement;Montant\nAli Ben Salah;Salaire de base;1200", []),
     ("Rubrique;Organisme;Taux\nMaladie;CNAM;6,75", []),
     ("Culture;Maladie;Traitement\nTomate;mildiou;soufre", []),
+    # but a table of people is one, also below a payslip or beside a word of a payslip
+    ("Rubrique;Organisme;Taux\nMaladie;CNAM;6,75\n\nNom;Diagnostic;Jours\nAli;glossodynie;3", ["glossodynie"]),
+    ("Rubrique;Organisme;Taux\nMaladie;CNAM;6,75\nNom;Diagnostic;Jours\nAli;glossodynie;3", ["glossodynie"]),
+    ("Ticket;Symptoms;Owner\n44;login blank;Dan\n\nPatient;Diagnosis;Doctor\nJohn;glossodynia;Dr Lee", ["glossodynia"]),
+    ("Rubrique;Organisme;Taux\nMaladie;CNAM;6,75\n\nNom du salarié;Pathologie;Traitement\nSalma;glossodynie;Tanganil", ["glossodynie", "Tanganil"]),
+    ("Rubrique;Organisme;Taux\nMaladie;CNAM;6,75\nDossier;Pathologie;Traitement\nA17;glossodynie;Tanganil", ["glossodynie", "Tanganil"]),
+    ("Matricule;Pathologie;Taux d'invalidité\nA17;glossodynie;40", ["glossodynie"]),
+    ("Patient;Pathologie;Traitement\nSalma;glossodynie;Tanganil\nRubrique;Organisme;Taux\nMaladie;CNAM;6,75", ["glossodynie", "Tanganil"]),
+    ("Ticket;Name;Symptoms\n81;Omar;screen flickers", []),
+    ("Maladie : taux salarial 2,75 %", []),
+    ("Patient;Diagnostic;Ticket modérateur\nAli;glossodynie;12", ["glossodynie"]),
+    ("Nom;Pathologie;Taux d'incapacité\nAli;glossodynie;12", ["glossodynie"]),
+    ("Patient;Culture;Diagnostic\nAli;positive;glossodynie", ["glossodynie"]),
+    ("Player,Diagnosis,Days out\nSam,glossodynia,12", ["glossodynia"]),
+    ("اللاعب;التشخيص;الأيام\nسامي;عرق لاصق;12", ["عرق لاصق"]),
+    ("Nom;Traitement;Prix\nAli;Tanganil;12", ["Tanganil"]),
+    ("Patient : Ali\nDiagnostic : taux de ferritine effondré", ["taux de ferritine effondré"]),
+    ("Nom : Ali\nSymptômes : essoufflement au repos", ["essoufflement au repos"]),
     ("Nom;Diagnostic\nAli;pleurésie\nProduit;Prix", ["pleurésie"]),
     ("Patient Ali\nDiagnostic : " + "douleurs diffuses " * 20 + "sans cause", ["douleurs diffuses " * 20 + "sans cause"]),
     # what was hidden before stays as it is

@@ -59,6 +59,8 @@ fixed before the next one began.
 sentences 52 of 68; French 34 of 37, English 17 of 20, Arabic 28 of 38, mixed 12 of 15. In the last two reviews the gateway, the coding plugins and the extension gave the same results. The harmless texts were written to be difficult, with words
 that have two meanings.
 
+Two more reviewers read only the fixes made after the fifth review, and measured nothing on new texts. Some of those fixes had made whole tables of patients visible again, for example below a payslip. That is repaired, with tests. The last repair was run on the second one's table examples (22 of 23 right; `Player | Injury | Treatment` still stays visible), and nobody has reviewed it.
+
 The frozen test set of 22 countries ([docs/27](27-arab-coverage.md)) holds 52 illnesses. Nobody read it while writing the rules.
 
 | the option is | gateway | coding plugins | harmless lines hit, gateway |
@@ -68,7 +70,7 @@ The frozen test set of 22 countries ([docs/27](27-arab-coverage.md)) holds 52 il
 
 So 44 of the 52 illnesses are hidden, and the option touches 10 more of the 488 harmless lines. The payroll and table sets hold no illness, and there nothing changes. **With the option off every count is the same as before.**
 
-**False alarms.** On 25,519 public sentences of news and web pages in French, English, Arabic and Turkish and 900 source files, the option hides something 157 times. We read them all: about nine in ten are a real illness
+**False alarms.** On 25,519 public sentences of news and web pages in French, English, Arabic and Turkish and 900 source files, the option hides something 155 times. We read them all: about nine in ten are a real illness
 or treatment, said of nobody in particular ("Asthma affects 268 million people"). In the source files it is one word, MUMPS, the name of a programming language. The harmless lines that the option adds in the development part of our test set are of the same kind; those of the frozen part we didn't read.
 
 ## What still gets through
