@@ -15,8 +15,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [install, arabic]
-        n: [1, 2, 3, 4]
+        part: [arabic]
+        fix: [no, yes]
+        n: [1, 2, 3, 4, 5, 6]
     defaults:
       run:
         working-directory: extension-tools
@@ -52,12 +53,15 @@ jobs:
           adb shell settings put secure show_ime_with_hard_keyboard 1
           adb install out/firefox.apk
           adb logcat -G 16M
+          if [ "${{ matrix.fix }}" = yes ] || [ "${{ matrix.fix }}" = true ]; then adb shell settings put global hide_error_dialogs 1; adb shell svc power stayon true; echo "FIXED"; fi
           timeout 840 npm run android -- ${{ matrix.part }} && ok=1 || ok=0
           adb shell cat /proc/loadavg; echo "RESULT $ok"
           adb logcat -d -b main,system,crash,events | grep -aE "mozilla|lowmem|lmkd|am_kill|am_proc_died|am_anr|FATAL|Fatal signal|ANR in" | grep -avE "GeckoConsole|Glean|InputMethod" | cut -c1-220 > out/lc; grep -aE "am_kill|am_proc_died|Killing|FATAL|Fatal signal|ANR in|am_anr" out/lc | grep -a mozilla | head -40
+          adb logcat -d -b main,system,crash,events | grep -aE "ANR in|am_anr|am_crash|isn't responding|screen_toggled|power_screen_state|Input dispatching timed out" | cut -c1-220 | head -30
+          if [ $ok = 0 ]; then for f in out/android/*failed.png; do python3 -c "import sys;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');i.thumbnail((500,1100));i.save('/tmp/p.jpg',quality=60)" $f 2>/dev/null || pip install -q pillow && python3 -c "import sys;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');i.thumbnail((500,1100));i.save('/tmp/p.jpg',quality=60)" $f; echo "PIC $(basename $f .png)"; base64 -w0 /tmp/p.jpg; echo; done; fi
           [ $ok = 1 ]
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: success() || failure()
         with:
-          name: phone-${{ matrix.part }}-${{ matrix.n }}
+          name: phone-${{ matrix.fix }}-${{ matrix.n }}
           path: extension-tools/out/android/
