@@ -16,7 +16,7 @@ from pathlib import Path
 _PEM = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)", re.S)
 _TOKENS = [re.compile(p) for p in (
     r"\bsk-ant-[A-Za-z0-9_\-]{20,}",
-    r"\bsk-(?:ant-)?[A-Za-z0-9_\-]{4,}(?:[ \t]+(?=[A-Za-z0-9_\-]*\d)[A-Za-z0-9_\-]{6,}){1,3}",   # key split by spaces
+    r"\bsk-(?:ant-)?[A-Za-z0-9_\-]{4,200}(?:[ \t]+(?=[A-Za-z0-9_\-]*\d)[A-Za-z0-9_\-]{6,}){1,3}",   # key split by spaces
     r"\bsk-(?:proj-)?[A-Za-z0-9_\-]{20,}",
     r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b",
     r"\bgh[pousr]_[A-Za-z0-9]{30,}",
@@ -26,10 +26,18 @@ _TOKENS = [re.compile(p) for p in (
     r"\b[sr]k_(?:live|test)_[A-Za-z0-9]{16,}",
     r"\beyJ[A-Za-z0-9_\-]{8,}\.eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}",   # JWT
     r"(?i)\bbearer\s+[A-Za-z0-9._~+/=\-]{20,}",
+    r"\bnpm_[A-Za-z0-9]{30,}",
+    r"\bhf_[A-Za-z0-9]{30,}",                                                     # Hugging Face
+    r"\bwhsec_[A-Za-z0-9+/=]{24,}",                                               # Stripe webhook
+    r"\bSG\.[A-Za-z0-9_\-]{16,64}\.[A-Za-z0-9_\-]{20,}",                            # SendGrid
+    r"\bGOCSPX-[A-Za-z0-9_\-]{20,}",                                              # Google OAuth client
+    r"\bdop_v1_[a-f0-9]{40,}",                                                    # DigitalOcean
+    r"\bshp(?:at|ca|pa|ss)_[A-Fa-f0-9]{32}\b",                                    # Shopify
+    r"\bhooks\.slack\.com/services/[A-Za-z0-9_]{6,20}/[A-Za-z0-9_]{6,20}/[A-Za-z0-9_]{16,64}",
     r"\bglpat-[A-Za-z0-9_\-]{20,}",                                              # GitLab personal access token
     r"(?i)\bauthorization[\"']?\s*[:=]\s*[\"']?basic\s+(?=[A-Za-z0-9+/]*[0-9=+/])[A-Za-z0-9+/=]{8,}",   # HTTP Basic header: real base64 (has a digit, = + or /), not the word "authentication"
 )]
-_URL_CRED = re.compile(r"\b[a-z][a-z0-9+.\-]*://[^\s:/@]+:([^\s@/]+)@")          # scheme://user:PASSWORD@host
+_URL_CRED = re.compile(r"\b[a-z][a-z0-9+.\-]{0,30}://[^\s:/@]+:([^\s@/]+)@")          # scheme://user:PASSWORD@host
 _LABEL = re.compile(
     r"(?i)(?:pass(?:word|wd)?|pwd|secret(?:[_\- ]?key)?|api[_\- ]?key|apikey|access[_\- ]?key|auth[_\- ]?token|token|"
     r"mot de passe|mdp|clé api|senha|contrase[ñn]a|passwort|الرمز السري|"
@@ -145,7 +153,8 @@ def load_terms(client: str) -> list[str]:
 def find_terms(text: str, terms: list[str]) -> list[tuple[str, int, int]]:
     """Case-insensitive; Latin terms need word boundaries ('Falcon' is not found inside 'falconry')."""
     out = []
-    low = text.casefold()
+    folded = [c.casefold() for c in text]   # "ß" becomes "ss", as in "GROSSMANN": where each letter comes from is kept
+    low, at = "".join(folded), [i for i, f in enumerate(folded) for _ in f]
     for term in terms:
         t = term.casefold()
         if not t:
@@ -155,5 +164,5 @@ def find_terms(text: str, terms: list[str]) -> list[tuple[str, int, int]]:
             pat = r"(?<![A-Za-z0-9_])" + pat
         if t[-1].isascii() and re.match(r"\w", t[-1]):
             pat += r"(?![A-Za-z0-9_])"
-        out += [("TERM", m.start(), m.end()) for m in re.finditer(pat, low)]
+        out += [("TERM", at[m.start()], at[m.end() - 1] + 1) for m in re.finditer(pat, low)]
     return out
