@@ -47,6 +47,7 @@ jobs:
           timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           adb root; sleep 3; adb wait-for-device
           adb shell settings put secure show_ime_with_hard_keyboard 1
+          adb shell settings put global hide_error_dialogs 1   # a phone this slow at its start puts "System UI isn't responding" over everything, and the keyboard stays away
           adb install out/firefox.apk
           timeout 840 npm run android -- ${{ matrix.part }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
