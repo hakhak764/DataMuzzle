@@ -57,7 +57,7 @@ let failed = 0;
 const check = async (name, fn) => {
   const t = Date.now();
   try { await fn(); console.log("ok  ", name, `${Math.round((Date.now() - t) / 100) / 10} s`); }
-  catch (e) { failed++; await driver.switchTo().defaultContent().catch(() => {}); console.log("FAIL", name, "\n    ", String(e.message ?? e).slice(0, 1500), "\n     state", JSON.stringify(await state().catch(String))); picture("failed"); }
+  catch (e) { failed++; await driver.switchTo().defaultContent().catch(() => {}); console.log("FAIL", name, "\n    ", String(e.message ?? e).slice(0, 1500), "\n     state", JSON.stringify(await state().catch(String)), "\n     in front", shell("dumpsys window | grep -m1 mCurrentFocus"), shell("dumpsys power | grep -m1 mWakefulness=")); picture("failed"); }
   await driver.switchTo().defaultContent().catch(() => {});
 };
 
