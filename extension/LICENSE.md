@@ -1,7 +1,7 @@
 # Licence
 
-The extension as a whole is under the [GNU AGPL-3.0](../LICENSE), because it contains DataMuzzle's detector compiled to
-JavaScript (`detector/`).
+The extension as a whole is under the [GNU AGPL-3.0](LICENSE-AGPL-3.0.txt), because it contains DataMuzzle's detector compiled to
+JavaScript (`detector/`). The source, with the Python rules it is compiled from, is at <https://github.com/hakhak764/DataMuzzle>.
 
 `vendor/pdfjs/` is Mozilla's PDF.js, unmodified, under the Apache License 2.0 (its text is in that folder).
 
