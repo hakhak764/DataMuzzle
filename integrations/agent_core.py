@@ -17,6 +17,8 @@ plugin's data; it is deleted when the session ends (Claude Code) and is never se
 from __future__ import annotations
 
 import bisect
+import csv
+import glob
 import hashlib
 import itertools
 import json
@@ -30,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from gateway.coded import join, read_codes  # noqa: E402  (AGPL core, run locally)
 from gateway.pii import Entity, add_amounts, add_cells, detect, hide_illness, hide_salaries, illnesses, salaries  # noqa: E402  (AGPL core, run locally)
 from gateway.rules.country_patterns import _fold_lookalikes  # noqa: E402  (MIT rule pack)
 from gateway.rules.tables import message_spans  # noqa: E402  (MIT rule pack)
@@ -96,6 +99,13 @@ def _code_like_secret(text: str, e: Entity) -> bool:
     return _URL_PATH.fullmatch(v) is not None or (e.start > 0 and text[e.start - 1] in "./" and "/" in v)
 
 
+_SURE_KEY = re.compile(r"(?!.*(?:abcdefgh|ABCDEFGH|01234567|[xX]{6}))(?:(?:npm|hf)_[A-Za-z0-9]{30,}|whsec_[A-Za-z0-9+/=]{24,}|dop_v1_[a-f0-9]{40,}|shp(?:at|ca|pa|ss)_[A-Fa-f0-9]{32}|"
+                       r"SG\.[\w\-]{16,}\.[\w\-]{20,}|GOCSPX-[\w\-]{20,}|hooks\.slack\.com/services/\S+)")
+_IN_ADDRESS = re.compile(r"://([^\s:/@]{1,80}):$")   # postgres://app:PASSWORD@db.internal
+_THIS_MACHINE = re.compile(r"@(?:localhost|127\.|0\.0\.0\.0|\[::1\])")
+_SAMPLE = re.compile(r"(?i)[$<{%\[*].*|(?:my|your|the)?[_\-]?(?:pass(?:word|wd)?|pwd|secret|token|user|x+)")
+
+
 def profile() -> str:
     p = os.environ.get("DATAMUZZLE_PROFILE", "dev").strip().lower()
     return p if p in {"dev", "full"} else "dev"
@@ -111,6 +121,11 @@ def keep(text: str, e: Entity, prof: str = "dev") -> bool:
         return False
     if e.type == "PER" and (e.value.isupper() or "\n" in e.value):   # API, KEY, MUST NOT: words, not names
         return False
+    if e.type == "SECRET" and text[e.end:e.end + 1] == "@" and (user := _IN_ADDRESS.search(text[max(0, e.start - 90):e.start])) and _code_like_secret(text, e):
+        # a plain word is a password there too, but not in "guest:guest@localhost"
+        return not (_SAMPLE.fullmatch(e.value) or user.group(1).lower() in (e.value.lower(), "default") or _THIS_MACHINE.match(text, e.end))
+    if e.type == "SECRET" and _SURE_KEY.fullmatch(e.value):
+        return True
     if e.type == "SECRET" and _code_like_secret(text, e):
         return False
     if e.type == "EMAIL" and (_DOC_EMAIL.fullmatch(e.value) or _NOT_EMAIL.fullmatch(e.value)):
@@ -139,9 +154,18 @@ def find(text: str, prof: str | None = None) -> list[Entity]:
     found = detect(text, tables=False, amounts=False, addresses=prof == "full")
     cells = message_spans(text, prof, [(e.type, e.start, e.end) for e in found])   # the title of a column is label enough, in any profile
     cells = around_placeholders(text, cells, PLACEHOLDER)   # the masked copy of a table, sent again
-    found = add_cells(text, [e for e in found if keep(text, e, prof)], cells)
+    found = [e for e in found if keep(text, e, prof)]
+    if read := read_codes(text):   # "\u0645\u062d\u0645\u062f" in a JSON file, "&eacute;" in a page, "%40" in a link
+        plain, starts, ends = read
+        coded = [Entity(e.type, starts[e.start], ends[e.end - 1], text[starts[e.start]:ends[e.end - 1]])
+                 for e in detect(plain, tables=False, amounts=False, addresses=prof == "full") if e.start < e.end and keep(plain, e, prof)]
+        found = join(text, found, coded)
+    found = add_cells(text, found, cells)
     if hide_illness():
-        found = add_cells(text, found, around_placeholders(text, [(e.type, e.start, e.end) for e in illnesses(text)], PLACEHOLDER))
+        ill = [(e.type, e.start, e.end) for e in illnesses(text)]
+        if read:
+            ill += [(e.type, starts[e.start], ends[e.end - 1]) for e in illnesses(plain)]
+        found = add_cells(text, found, around_placeholders(text, ill, PLACEHOLDER))
     # After keep(): detect() takes "1450.500<tab>140.408" for a phone or a card, keep() lets that go, and it can still be what somebody earns.
     return add_amounts(text, found, salaries(text)) if hide_salaries() else found
 
@@ -269,7 +293,7 @@ class Vault:
     def save(self) -> None:
         if not self.dirty:
             return
-        payload = json.dumps({"tags": self.by_tag, "counters": self.counters}, ensure_ascii=False)
+        payload = json.dumps({"tags": self.by_tag, "counters": self.counters})   # ASCII: a value from a Latin-1 file can't be written otherwise
         fd, tmp = tempfile.mkstemp(dir=self.path.parent, prefix=".vault-")
         try:
             os.chmod(tmp, 0o600)
@@ -367,8 +391,9 @@ class Vault:
                 done[i][j], total = "".join(out) + cell[last:], total + len(found)
         return done, total
 
-    def restore(self, text: str) -> tuple[str, int]:
-        """Put the real value back for every placeholder of THIS session. Unknown placeholders stay as they are."""
+    def restore(self, text: str, target: str | None = None) -> tuple[str, int]:
+        """Put the real value back for every placeholder of THIS session. Unknown placeholders stay as they are. target: what the file holds that the
+        text goes into. A value that was found in codes ("\\u0645\\u062d") is written in codes only where it stands like that."""
         if not isinstance(text, str) or "[DM_" not in text:
             return text, 0
         count = 0
@@ -379,6 +404,8 @@ class Vault:
             if v is None:
                 return m.group(0)
             count += 1
+            if target is not None and v not in target and (read := read_codes(v)):
+                return read[0]
             return v
         return PLACEHOLDER.sub(sub, text), count
 
@@ -410,7 +437,100 @@ def drop_vault(session: str) -> None:
             pass
 
 
+# ---------------------------------------------------------------- rows of a table that come without its titles
+
+_TABLE_END = re.compile(r"(?i)\.(?:csv|tsv)(?![\w.])")
+_FILE_NAME = re.compile(r"(?:[^\s'\"|;<>()&=]|\\ )+$")
+_BEFORE_A_ROW = re.compile(r"(?i)(?:(?P<file>[^\n:]{1,400}\.(?:csv|tsv))[:\-](?:\d+[:\-])?|\s*\d+(?:[:\-]|→|\t))?")
+
+
+def _cells(line: str, sep: str) -> list[str]:
+    """The cells as they are written, quotation marks included."""
+    out, start, quoted = [], 0, False
+    for i, c in enumerate(line):
+        if c == '"':
+            quoted = not quoted
+        elif c == sep and not quoted:
+            out.append(line[start:i])
+            start = i + 1
+    return out + [line[start:]]
+
+
+def table_files(command: str) -> list[str]:
+    """The .csv and .tsv files that a shell command names."""
+    names = []
+    for m in _TABLE_END.finditer(command):
+        before = command[max(0, m.start() - 300):m.start()]
+        quote = command[m.end():m.end() + 1]
+        if quote in ("'", '"') and quote in before:
+            names.append(before[before.rindex(quote) + 1:] + m.group())
+        elif name := _FILE_NAME.search(before):
+            names.append(name.group() + m.group())
+    return names
+
+
+def titles_of(names, cwd: str = "") -> dict[str, tuple[str, list[str]]]:
+    """Of the tables among these files: what parts the cells, and the first line."""
+    found: dict[str, tuple[str, list[str]]] = {}
+    names = list(dict.fromkeys(names))
+    for pattern in [n for n in names if re.search(r"[*?\[]", n)][:5]:   # grep ada */*.csv
+        names += itertools.islice(glob.iglob(os.path.join(glob.escape(cwd or "."), os.path.expanduser(pattern)), recursive=True), 50)
+    for name in list(dict.fromkeys(names))[:100]:
+        path = Path(cwd or ".", os.path.expanduser(name.replace("\\ ", " ")))
+        try:
+            if path.suffix.lower() not in (".csv", ".tsv") or not path.is_file():
+                continue
+            with open(path, "rb") as f:
+                lines = f.read(65536).decode("utf-8-sig", "replace").splitlines()
+        except (OSError, ValueError):
+            continue
+        head = next((line for line in lines if line.strip()), "")
+        sep = max("\t;,|", key=head.count)
+        if 0 < head.count(sep) < 200:
+            found[name] = (sep, next(csv.reader([head], delimiter=sep), []))
+    return found
+
+
+def tables_in(tool_input, texts) -> list[str]:
+    """The names of the table files that a tool was asked about, or that its answer puts in front of each line."""
+    names = [v for k, v in tool_input.items() if isinstance(v, str) and k in ("file_path", "path")] if isinstance(tool_input, dict) else []
+    command = tool_input.get("command") if isinstance(tool_input, dict) else None
+    names += table_files(command) if isinstance(command, str) else []
+    for text in texts:
+        names += [m.group("file") for line in text.split("\n") if (m := _BEFORE_A_ROW.match(line)) and m.group("file")]
+    return names
+
+
+def mask_known_rows(text: str, tables: dict[str, tuple[str, list[str]]], vault: "Vault", prof: str | None = None) -> tuple[str, int]:
+    """"tail -3 clients.csv", "grep ada *.csv" and a file read from line 500 on show rows without the titles that say what is private in them. The
+    titles are taken from the file itself."""
+    if not tables or not isinstance(text, str):
+        return text, 0
+    lines, total = text.split("\n"), 0
+    for name, (sep, titles) in tables.items():
+        rows = []   # the line, where the row begins in it, its cells
+        for i, line in enumerate(lines):
+            m = _BEFORE_A_ROW.match(line)
+            for at in {m.end(), 0} if m.group("file") in (None, name) else ():
+                cells = _cells(line[at:].rstrip("\r"), sep)
+                if len(cells) == len(titles) and [c.strip().strip('"') for c in cells] != [t.strip() for t in titles]:
+                    rows.append((i, at, cells))
+                    break
+        if not rows:
+            continue
+        bare = [[c.strip().strip('"') for c in cells] for _, _, cells in rows]
+        done, n = vault.mask_rows(titles, bare, prof)
+        total += n
+        for (i, at, cells), old, new in zip(rows, bare, done):
+            if old != new:
+                end = "\r" if lines[i].endswith("\r") else ""
+                lines[i] = lines[i][:at] + sep.join(c if a == b else c.replace(a, b, 1) for c, a, b in zip(cells, old, new)) + end
+    return "\n".join(lines), total
+
+
 # ---------------------------------------------------------------- walking JSON values
+
+_VALUE_AS_NAME = re.compile(r"@|(?:\d[^\w\n]{0,2}){7}")   # the name of a field that is itself an address or a number
 
 SKIP_KEYS = {"type", "filePath", "file_path", "path", "tool_use_id", "toolUseId", "mimeType", "media_type", "base64",
              "interrupted", "isImage", "returnCodeInterpretation", "noOutputExpected"}
@@ -470,6 +590,8 @@ def mask_value(value, vault: Vault, prof: str | None = None, inside: bool = Fals
         done = [mask_value(item, vault, prof, inside) for item in value]
         return [v for v, _ in done], total + sum(n for _, n in done)
     if isinstance(value, dict):
+        names = {k: vault.mask(k, prof) if isinstance(k, str) and _VALUE_AS_NAME.search(k) else (k, 0) for k in value}   # {"98 452 117": {...}}
+        value, total = {names[k][0]: v for k, v in value.items()}, total + sum(n for _, n in names.values())
         parts = {k: mask_value(item, vault, prof) if isinstance(item, (list, dict)) else walk(item, lambda s: vault.mask(s, prof), k) for k, item in value.items()}
         return {k: v for k, (v, _) in parts.items()}, total + sum(n for _, n in parts.values())
     return walk(value, lambda s: vault.mask(s, prof))

@@ -30,7 +30,7 @@ def handle(req: dict) -> dict:
 
 if __name__ == "__main__":
     try:
-        sys.stdout.write(json.dumps(handle(json.load(sys.stdin)), ensure_ascii=False))
+        sys.stdout.write(json.dumps(handle(json.load(sys.stdin))))   # ASCII: half an emoji can't be written any other way
     except Exception as exc:   # the plugin treats any failure as "could not check" and fails closed
         sys.stderr.write(f"datamuzzle: {type(exc).__name__}: {exc}\n")
         sys.exit(1)

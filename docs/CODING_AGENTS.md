@@ -65,7 +65,10 @@ shows a masked copy to send instead:
 | File reads, command output, search, MCP results | masked (`PostToolUse`) | masked before every model request |
 | Real values back in files the agent writes | Write, Edit, MultiEdit, NotebookEdit | write, edit, multiedit, patch |
 | Real values back in shell commands | off (turn on: `DATAMUZZLE_RESTORE_SHELL=1`) | off (same setting) |
-| If the check cannot run | the tool output is replaced by a "withheld" notice; a prompt is stopped | the request is not sent |
+| Files named with `@` in a prompt | looked into; the prompt is stopped if one holds private values, because Claude Code attaches it without asking any hook | part of the request, masked |
+| Output of a shell command that fails | masked: it ends as a command that prints `Exit code 1` | masked |
+| PDF files | you are asked before Claude reads one | sent as they are |
+| If the check cannot run, or takes more than 90 seconds | the tool output is replaced by a "withheld" notice, and Claude is stopped where such a notice was never tried; a prompt is stopped | the request is not sent |
 
 In OpenCode the plugin uses the `context` hook, which sees the whole request just before it goes to the provider, so
 everything the model reads passes through DataMuzzle, including earlier turns. Your local session history keeps the
@@ -107,6 +110,8 @@ From `python bench/run_agent_bench.py` (profile `dev`, the default):
   before any tuning on them, 9 files had a false alarm (compiler message keys read as keys, a `0 | 1 | 2` type read as
   an account number). We fixed both causes; 2 files still have one. Author emails and names in code are masked on
   purpose: they are real personal data. Reading tables adds a false alarm in 5 of 6,000 source and documentation files of a Linux machine.
+- **In a live session:** `python bench/live_claude_code.py` runs the real Claude Code (2.1.358, 1 January 2027) against a stand-in for the AI company on
+  the same machine and reads what it receives. 10 of 10 cases without a real value; 3 of 10 before the changes of [docs/36](36-when-a-check-fails.md).
 - **Speed:** about 80 ms per hook call, plus about 4 ms per kilobyte of output.
 
 Run it on code you know is clean: `python bench/run_agent_bench.py path/to/src`.
@@ -121,16 +126,26 @@ Run it on code you know is clean: `python bench/run_agent_bench.py path/to/src`.
   not masked in the `dev` profile, because words like "route" or "Avenue" are everywhere in code; `DATAMUZZLE_PROFILE=full`
   masks them.
 - **Claude Code shows the masked text to the model only.** The tool still ran on the real file, and Claude Code's local
-  transcript and telemetry can hold the original output. Failed tool calls (`PostToolUseFailure`) are not masked.
+  transcript and telemetry can hold the original output.
+- **Failing tools other than the shell** are not masked: no hook can change what they say. The same goes for a command that is killed or runs out of time, sets an
+  `EXIT` trap of its own or starts with `exec`, and for PowerShell. Tried in Bash 5, not in zsh.
+- **Pictures go as they are.** Nobody looks for a name in a screenshot.
+- **`CLAUDE.md` goes as it is,** with every session. You get a note when one holds private values.
+- **A file named with `@`** stops the prompt. To let Claude read it masked instead, leave the `@` out, or set `CLAUDE_CODE_DISABLE_FILE_MENTIONS=1` (2.1.299 or later)
+  in your own settings: then Claude Code never attaches a file by itself.
+- **It hides values from a model that is not looking for them.** A program can print a hidden password backwards or in another code, and then nothing recognises it. An
+  agent that follows instructions hidden in a web page or a package can be told to do that. For such cases give the agent no real secrets.
+- **Rows without titles** ("tail", "grep", a file read from line 500 on) take their titles from the `.csv` or `.tsv` file they come from, when its name is in the command
+  or in front of the row and no column was cut out. A name put together from variables (`$f.csv`) is not followed.
+- **A large file named with `@`** (500 KB) is not looked into: the prompt is stopped.
 - **Shell commands get placeholders, not values,** unless you set `DATAMUZZLE_RESTORE_SHELL=1`. That is deliberate: a
   restored secret in a command can be sent anywhere the command sends it.
 - **Auto mode:** Claude Code's classifier may refuse a write whose input the hook changed.
 - **The vault is a local file**, readable by your user only (0600), holding the real values of the session. Claude Code
   deletes it when the session ends; OpenCode sessions keep theirs in `~/.cache/datamuzzle` until you delete it.
 - **Windows** needs a `python3` command on the PATH.
-- **Tested with recorded events, not live sessions.** The hooks are tested with the JSON Claude Code sends; the OpenCode
-  plugin is type-checked against `@opencode/plugin` 2.6.7 and tested with fakes and the real Python rules. Please report
-  anything that behaves differently in a live session.
+- **OpenCode was not tried live.** Its plugin is type-checked against `@opencode/plugin` 2.6.7 and tested with fakes and the real Python rules. For Claude Code the live
+  test covers reading, searching, writing and Bash on Linux, with a stand-in in place of the model. Please report anything that behaves differently.
 
 ## Settings
 
@@ -139,7 +154,9 @@ Run it on code you know is clean: `python bench/run_agent_bench.py path/to/src`.
 | `DATAMUZZLE_PROFILE` | `dev` | `full` also masks places and every bare number shape (noisier on code) |
 | `HIDE_SALARIES` | off | `1` also masks what people earn ([docs/29](29-salaries.md)) |
 | `HIDE_ILLNESS` | off | `1` also masks illnesses, operations and treatments ([docs/35](35-illness.md)) |
-| `DATAMUZZLE_PROMPT` | `block` | `off`: Claude Code prompts are not checked |
+| `DATAMUZZLE_PROMPT` | `block` | `off`: Claude Code prompts, and the files they name with `@`, are not checked |
+| `DATAMUZZLE_PDF` | `ask` | `allow`: Claude Code reads PDF files without a question |
+| `DATAMUZZLE_SHELL` | `on` | `off`: a failing shell command ends as it did, and what it prints is not masked |
 | `DATAMUZZLE_RESTORE_SHELL` | off | `1`: placeholders in shell commands get their real value |
 | `DATAMUZZLE_FAIL_OPEN` | off | OpenCode: `1` sends a request unchecked if the check cannot run |
 | `DATAMUZZLE_PYTHON` | `python3` | OpenCode: the Python to run |
