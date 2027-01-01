@@ -101,11 +101,11 @@ Real output of the rules layer (`gateway.pii.redact`), no model involved. All va
 
 | case | what the user typed | what the external model receives |
 |---|---|---|
-| Clinic | Compte rendu: la patiente Leïla Mansouri, née le 12/03/1987, CIN 08123456, suivie pour un diabète de type 2. Contacter le Dr Youssef Gharbi au 71 234 567 avant le renouvellement. | Compte rendu: la patiente `[PER_1]`, née le `[DOB_1]`, `[NATID_1]`, suivie pour un diabète de type 2. Contacter le `[PER_2]` au `[PHONE_1]` avant le renouvellement. |
+| Clinic | Compte rendu: la patiente Leïla Mansouri, née le 12/03/1987, CIN 08123456, suivie pour un diabète de type 2. Contacter le Dr Youssef Gharbi au 71 234 567 avant le renouvellement. | Compte rendu: la patiente `[PER_1]`, née le `[DOB_1]`, CIN `[NATID_1]`, suivie pour un diabète de type 2. Contacter le `[PER_2]` au `[PHONE_1]` avant le renouvellement. |
 | HR | HR note: employee Ahmed Al-Mansoori (ID EMP-20931) asks to change his salary account to AE94 0260 0010 1555 5555 555. Personal email: ahmed.m@gmail.com. Passport number: N1234567. | HR note: employee `[PER_1]` (ID `[STAFFID_1]`) asks to change his salary account to `[IBAN_1]`. Personal email: `[EMAIL_1]`. Passport number: `[PASSPORT_1]`. |
 | Developer | Voici mon .env: STRIPE_KEY=sk_live_51HxYzAbCdEfGhIjKlMnOp, DB_PASSWORD=Tunis2026!, et le token GitHub ghp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789. | Voici mon .env: STRIPE_KEY=`[SECRET_1]`, DB_PASSWORD=`[SECRET_2]`, et le token GitHub `[SECRET_3]`. |
 | Gulf | عزيزي فريق الدعم، أنا عبدالله القحطاني، رقم الهوية 1012345678، وجوالي 0551234567. أرجو تحويل المبلغ إلى SA03 8000 0000 6080 1016 7519. | عزيزي فريق الدعم، أنا `[PER_1]`، رقم الهوية `[NATID_1]`، وجوالي `[PHONE_1]`. أرجو تحويل المبلغ إلى `[IBAN_1]`. |
-| Maghreb | Bonjour, je suis Nadia Benjelloun, CIN BE123456, RIB MA64 0115 1900 0001 2050 0053 4921. Mon numéro: 06 12 34 56 78. | Bonjour, je suis `[PER_1]`, `[NATID_1]`, RIB `[IBAN_1]`. Mon numéro: `[PHONE_1]`. |
+| Maghreb | Bonjour, je suis Nadia Benjelloun, CIN BE123456, RIB MA64 0115 1900 0001 2050 0053 4921. Mon numéro: 06 12 34 56 78. | Bonjour, je suis `[PER_1]`, CIN `[NATID_1]`, RIB `[IBAN_1]`. Mon numéro: `[PHONE_1]`. |
 | Office | ناقش المدير مع رنيم الكبيسي خطة الربع القادم، وأرسلت تقريرها إلى أمل. | ناقش المدير مع `[PER_1]` خطة الربع القادم، وأرسلت تقريرها إلى أمل. |
 
 Left visible on purpose: the diagnosis and the salary request, which the model needs (the router can keep such a request on
@@ -199,20 +199,24 @@ checked against an anchor kept off the server.
   prompt-injection and output checks, and benchmarks you can rerun.
 - **It is not** a compliance certificate, a hosted service, or a guarantee that nothing leaks. The numbers above say how often it
   fails.
-- **Not done yet:** no production deployment, no paying client, no independent evaluation on real client messages, and only partial address
-  detection (street cue words such as "rue" or "street").
+- **Not done yet:** no production deployment, no paying client, no independent evaluation on real client messages, and addresses are found
+  by rules: a town named in passing stays readable, and about half of the places inside a sentence do too ([`docs/32`](docs/32-addresses.md)).
 
 ## Coverage
 
 | kind | examples |
 |---|---|
-| Phones | Gulf, Egypt, Levant, Maghreb (Libya included), EU, UK, US, Brazil; digits in any script, spaced out or spelled in words |
+| Phones | Gulf, Egypt, Levant, Maghreb (Libya included), Senegal, EU, UK, US, Brazil; digits in any script, spaced out or spelled in words |
 | Bank and card | IBAN for 88 registry countries (mod-97), Tunisian RIB, card numbers (Luhn) |
 | National IDs | Emirates ID, Saudi ID, Egyptian ID, Tunisian CIN, French NIR, US SSN, UK NINO, Spanish DNI and NIE, Italian codice fiscale, Aadhaar, Brazilian CPF and CNPJ, Moroccan CIN/CNIE after its label; Qatari QID, Kuwaiti civil ID, Bahraini CPR, Libyan and Jordanian national numbers after their label |
-| Other identifiers | passports and dates of birth (after a label), Tunisian tax ID and car plates, emails, encoded blobs (base64, hex) |
-| Company and payroll | tax, VAT, company register, social security, employee and bank account numbers, after a French, Arabic or English label ([`docs/28`](docs/28-office-numbers.md)) |
+| Addresses | streets with a number, blocks, flats, PO boxes and quarters as people write them in the 22 Arab countries, the town after "I live in", links to a map; about seven in ten in our test, five in ten inside a sentence ([`docs/32`](docs/32-addresses.md)) |
+| Bank customers | customer numbers and account balances, the number of the Libyan family paper and booklet, next to a word that names them or under the title of a column; 40 of 50 in new texts by a reviewer ([`docs/34`](docs/34-bank-data.md)) |
+| Papers and cars | identity cards, residence permits, passports, driving licences and number plates of the 22 Arab countries, next to a word that names them; about seven plates in ten in our test, four in ten inside a sentence ([`docs/31`](docs/31-identity-papers.md)) |
+| Other identifiers | dates of birth (after a label), Tunisian tax ID, emails, encoded blobs (base64, hex) |
+| Company and payroll | tax, VAT, company register, social security, employee and bank account numbers, after a French, Arabic or English label ([`docs/28`](docs/28-office-numbers.md)); salaries and the other amounts of a payslip when you ask for it ([`docs/29`](docs/29-salaries.md)) |
 | Names and places | Arabic, dialect, Arabizi, French, English: rules and lists, plus an optional learned tagger ([`docs/18`](docs/18-learned-tagger.md)) and an optional local-model layer |
-| Secrets | API keys, tokens, passwords, private keys, and each client's own confidential terms |
+| Secrets | API keys, tokens, passwords, private keys, and each client's own confidential terms; PINs, the three digits of a card, codes of doors and codes sent by text message, next to a word that names them; more than half of the passwords and codes in our test ([`docs/33`](docs/33-codes-and-medical-files.md)) |
+| Medical files | numbers of patient files and of health insurance policies, next to a word that names them; about two in three in our test ([`docs/33`](docs/33-codes-and-medical-files.md)) |
 
 ## Configuration
 
@@ -225,6 +229,7 @@ Environment variables, all optional. The common ones:
 | `TAGGER_MODEL` | path to the learned name and place tagger (weights not in git; training takes about 45 seconds) |
 | `PII_LLM`, `REQUIRE_PII_LLM` | use the local model as a second detection layer, and fail closed if it is down |
 | `TERMS_DIR` | each client's own confidential terms to mask |
+| `HIDE_SALARIES` | `1` hides the amounts people earn too; off by default, because an AI can't add up what it doesn't see ([`docs/29`](docs/29-salaries.md)) |
 | `FRONTIER_DAILY_TOKENS`, `RATE_LIMIT_PER_MIN` | per-client quota and rate limit |
 | `KEYS_FILE`, `AUDIT_FILE`, `AUDIT_HMAC_KEY` | where client key hashes and the audit log live |
 

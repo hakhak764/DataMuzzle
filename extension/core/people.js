@@ -50,6 +50,7 @@ const first = (word, beside = false) => { const parts = word.split("-"); return 
 
 // Words in capitals on payslips, in account books and in headings, without their accents
 const OFFICE = list(`
+fcfa cfa xof xaf
 abattement absence absences achat achats acompte acomptes actif activite administration adresse agence agirc aide ale allocation amortissement amortissements anciennete annee annexe annuel annuelle annulation appel appoint appointements apprenti apprentissage apres arrco arrete article assedic assurance assurances
 astreinte attestation autre autres avance avances avant avantage avantages avec avoir avril banque base bareme benefice bic bilan bnp bon brut bulletin caf caisse calcul capital carte cadre cadres cas cdd cdi ce cet cfdt cfe charge charges cheque chomage cinema cice classe client clients cnaps cnav cnil cnrps cnss code
 coefficient collectif collective commission commissions commune complementaire comptabilite comptable compte comptes conge conges contrat contrats contribution contributions convention copie cotisation cotisations courant coût cpam cple crds credit crediteur creances cse csg csp cumul cumule cumuls dadsu date dates debit debiteur debut

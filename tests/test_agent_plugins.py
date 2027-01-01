@@ -71,6 +71,81 @@ def test_dev_profile_keeps_real_values(text, expected):
     assert any(expected in v for v in values(text)), values(text)
 
 
+def test_salaries_are_masked_when_asked(monkeypatch):
+    text = "Salaire brut : 2 850 €, CNSS : 1 450,750 DT"
+    monkeypatch.delenv("HIDE_SALARIES", raising=False)
+    assert core.find(text, "dev") == []
+    monkeypatch.setenv("HIDE_SALARIES", "1")
+    assert [e.value for e in core.find(text, "dev")] == ["2 850", "1 450,750"]
+    # a phone or a card for detect(), and nothing for this profile: still what Sana earns
+    table = "Nom\tBrut\tCNSS\tNet\nSana\t1450.500\t140.408\t1190.250\nMehdi\t98452.117\t22450.750\t1190"
+    for prof in ("dev", "full"):
+        shown = list(table)
+        for e in core.find(table, prof):
+            shown[e.start:e.end] = "x" * (e.end - e.start)
+        assert not [c for c in shown if c.isdigit()], "".join(shown)
+
+
+def test_salaries_of_a_table_that_is_json(monkeypatch, state):
+    """A database tool answers with rows, and the pay stands in a number and not in a text."""
+    people = [{"nom": "Karim Haddad", "cin": "08452196", "salaire": 1450.5}, {"nom": "Ines Mabrouk", "cin": "07451236", "salaire": 2100}]
+    monkeypatch.delenv("HIDE_SALARIES", raising=False)
+    with core.open_vault("off") as v:
+        shown, _ = core.mask_value(people, v, "dev")
+    assert [row["salaire"] for row in shown] == [1450.5, 2100] and all(row["cin"].startswith("[DM_NATID_") for row in shown)
+    monkeypatch.setenv("HIDE_SALARIES", "1")
+    with core.open_vault("on") as v:
+        shown, _ = core.mask_value(people, v, "dev")
+        assert [row["salaire"] for row in shown] == ["[DM_AMOUNT_1]", "[DM_AMOUNT_2]"] and all(row["cin"].startswith("[DM_NATID_") for row in shown)
+        assert v.restore("[DM_AMOUNT_1] + [DM_AMOUNT_2]")[0] == "1450.5 + 2100"
+
+
+def test_a_known_number_beside_a_wage_goes_whole(monkeypatch, state):
+    """The account is known from an earlier message; the wage right behind it is no reason to leave it."""
+    monkeypatch.setenv("HIDE_SALARIES", "1")
+    with core.open_vault("s2") as v:
+        v.mask("RIB : 08 006 0123456789012 34", "dev")
+        out, _ = v.mask("Virements de salaire novembre :\nRim Bouzid 08 006 0123456789012 34 535,000 DT", "dev")
+    assert "0123456789012" not in out and "535,000" not in out, out
+
+
+def test_a_number_first_hidden_as_pay_is_known_by_its_title(monkeypatch, state):
+    """A list without titles, the same list with them, then the number alone: the switch must not make the session forget it."""
+    for value in ("0", "1"):
+        monkeypatch.setenv("HIDE_SALARIES", value)
+        for text in ("Paie novembre\nKarim Haddad;12345678;1450,500\n", "Nom;CIN\nKarim Haddad;12345678\n"):
+            with core.open_vault("s3" + value) as v:
+                masked, _ = v.mask(text, "dev")
+                assert v.restore(masked)[0] == text
+        with core.open_vault("s3" + value) as v:
+            assert v.mask("grep: 12345678 trouvé", "dev")[0] == "grep: [DM_NATID_1] trouvé"
+
+
+def test_a_cin_in_a_row_of_pay_stays_a_cin(monkeypatch, state):
+    """An amount is not looked for right behind another number, a CIN is."""
+    monkeypatch.setenv("HIDE_SALARIES", "1")
+    with core.open_vault("s5") as v:
+        v.mask("Matricule;Nom\n11.450.750;Rim", "dev")
+        out, _ = v.mask("Nom;Dossier;Salaire net\nRim;11.450.750;1200,500\n\nStock :\n3 11.450.750", "dev")
+    assert "11.450.750" not in out
+
+
+def test_an_odd_amount_is_known_again(monkeypatch, state):
+    monkeypatch.setenv("HIDE_SALARIES", "1")
+    with core.open_vault("s4") as v:
+        v.mask("Nom;Salaire net\nRim Sassi;1 450,750\nAli Gharbi;1 200,000\n", "dev")
+        assert v.mask("voir 1 450,750 et 1 200,000", "dev")[0] == "voir [DM_AMOUNT_1] et 1 200,000"   # a round one can be a price
+
+
+def test_amounts_never_overlap(monkeypatch):
+    """"½" is one character of the text and three of what the rules read, and two amounts can want it."""
+    monkeypatch.setenv("HIDE_SALARIES", "1")
+    text = "Salaire net : 1450½25 DT"
+    found = core.find(text, "dev")
+    assert all(a.end <= b.start for a, b in zip(found, found[1:]))
+    assert {i for e in found for i in range(e.start, e.end)} == set(range(14, 21))
+
+
 def test_full_profile_also_masks_places():
     t = "Livraison au 12 rue de Marseille, Tunis"
     assert not any(e.type == "LOC" for e in core.find(t, "dev"))

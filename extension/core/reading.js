@@ -173,6 +173,7 @@ function distinctive(type, v) {
   if (type === "EMAIL") return v.includes("@");
   if (type === "SECRET" || type === "ENCODED") return !/\s/.test(v) && (/\p{L}/u.test(v) && /\p{Nd}/u.test(v) || v.length >= 8 && /\p{Nd}|[^\p{L}\p{N}_.,:;/()\-]/u.test(v));
   if (type === "LOC") return false;
+  if (type === "AMOUNT" || type === "BALANCE") return digits(v) > 5 && /[.,\u066b](?![0٠]+$)\p{Nd}{2,3}$/u.test(v);
   return digits(v) >= (/^(?:NATID|STAFFID|PASSPORT|PLATE)$/.test(type) ? 5 : 6) && !/\p{L}{3}/u.test(v);
 }
 const WORD_START = /(?<![\p{L}\p{N}])(?=\S)|(?<=[\p{L}\p{N}])(?=[^\p{L}\p{N}\s])/gu, ALNUM = /[\p{L}\p{N}]/u;
@@ -185,7 +186,8 @@ class Again {
   add(type, value) {
     const bare = value.replace(/[.,;:!?؟،)]+$/u, "");   // "hunter2X9." at the end of a sentence comes back as "hunter2X9"
     if (bare !== value) this.add(type, bare);
-    if (this.values.has(value) || !distinctive(type, value)) return;
+    const before = this.values.get(value);
+    if ((before && (before !== "AMOUNT" || type === "AMOUNT")) || !distinctive(type, value)) return;   // first hidden as pay, then found under "CIN": from now on it is a CIN
     if (type === "PER") for (const w of parts(value)) this.words.add(folded(w));
     this.values.set(value, type);
     const head = value.slice(0, 6);
@@ -197,13 +199,12 @@ class Again {
     if (this.words.size) for (const m of text.matchAll(/(?<![\p{L}\p{N}_@.\/\-])\p{Lu}[\p{L}\p{M}'’\-]{3,30}(?![\p{L}\p{N}_@]|\.\p{L}|['’]\p{L})/gu)) if (this.words.has(folded(m[0].replace(/['’]s$/, "")))) yield { type: "PER", start: m.index, end: m.index + m[0].length, value: m[0] };
     for (const { index: i } of text.matchAll(WORD_START)) for (const n of this.sizes.get(text.slice(i, i + 6)) ?? []) {
       const value = text.slice(i, i + n), type = value.length === n ? this.values.get(value) : null;
-      if (type && !(ALNUM.test(value.at(-1)) && ALNUM.test(text[i + n] ?? " "))) yield { type, start: i, end: i + n, value };
+      if (type && !(ALNUM.test(value.at(-1)) && ALNUM.test(text[i + n] ?? " ")) && !(type === "AMOUNT" && /\p{Nd}[ .,'\u00a0\u202f]$/u.test(text.slice(Math.max(0, i - 2), i)))) yield { type, start: i, end: i + n, value };
     }
   }
 }
 
-// Two kinds of value the detector leaves out: a PIN of a few digits right after its name, and a mail address after a link in the same JSON.
-const PIN = /(?<![\p{L}\p{N}])(?:pin|code pin|pin code|passcode|otp|code (?:secret|confidentiel|(?:de )?(?:confirmation|v[ée]rification))|(?:verification|confirmation) code|الرقم السري|رمز (?:الدخول|التحقق|المرور|التأكيد)|الرمز السري) (?:is |est |هو |هي )?(\p{Nd}{4,10})(?!\p{Nd}|[.,]\p{Nd})/dgiu;
+// A kind of value the detector leaves out: a mail address after a link in the same JSON.
 const MAIL = /(?<![\p{L}\p{N}._%+\-:/@])[\p{L}\p{N}._%+\-]{1,64}@(?:[\p{L}\p{N}\-]{1,63}\.){1,8}\p{L}{2,24}(?![\p{L}\p{N}]|:\S)/gu;   // not git@host:path
 /** "30/11/26 641100" in an account book, "05/12/26 98 45 21 17" in a list of calls: the year of a short date is no part of a phone number. */
 function undated(text, e) {
@@ -213,10 +214,10 @@ function undated(text, e) {
   const from = e.start + own[0].length;
   return DM.detect(text.slice(from, from + 24).split(/[\r\n]/)[0]).filter((x) => x.type === "PHONE" && x.start === 0).map((x) => ({ type: "PHONE", start: from, end: from + x.end, value: x.value }));
 }
-function seen(text, terms) {
+function seen(text, terms, addresses) {
   const { found, code } = DM.named.named(text);
   found.push(...DM.people.people(text));
-  for (const e of DM.detect(text, terms)) {
+  for (const e of DM.detect(text, terms, 0, true, addresses)) {
     if (e.end <= e.start || (e.type === "SECRET" && code.has(e.start) && !DM.detect(e.value).some((x) => x.type === "SECRET"))) continue;   // sk_live_... is a key whatever stands before it
     for (const part of apart(unlabelled({ type: e.type, start: e.start, end: e.end, value: e.value })).flatMap((x) => undated(text, x))) if (!isName(text, part)) found.push(part);
   }
@@ -235,20 +236,28 @@ function isName(text, e) {
   return !!rest && !/[\p{L}\p{N}][^\n]*$/u.test(text.slice(text.lastIndexOf("\n", e.start - 1) + 1, e.start)) && label(e.value + rest[1]);
 }
 
-/** Everything found in `text`: [{ type, start, end, value }], in no order; spans may overlap. terms: the user's own words. */
-function findings(text, terms = []) {
-  const out = seen(text, terms), other = unfold(text);
+/**
+ * Everything found in `text`: [{ type, start, end, value }], in no order; spans may overlap. terms: the user's own words. addresses: false
+ * where the user leaves them readable: an address can hold the name of a person, who then gets no tag of their own.
+ */
+function findings(text, terms = [], addresses = true) {
+  const out = seen(text, terms, addresses), other = unfold(text);
   if (other) {
     const had = new Set(out.map((e) => `${e.start}-${e.end}`));
-    for (const e of back(text, other, seen(other.text, terms))) if (!had.has(`${e.start}-${e.end}`)) out.push(e);
+    for (const e of back(text, other, seen(other.text, terms, addresses))) if (!had.has(`${e.start}-${e.end}`)) out.push(e);
   }
   for (const e of inLinks(text)) out.push(e);
-  for (const m of text.matchAll(PIN)) out.push({ type: "SECRET", start: m.indices[1][0], end: m.indices[1][1], value: m[1], sure: true });
+  for (const e of DM.codes(text)) out.push({ ...e, sure: true });   // four digits right after their name are no source code
   if (text.includes("@")) for (const m of text.matchAll(MAIL)) out.push({ type: "EMAIL", start: m.index, end: m.index + m[0].length, value: m[0] });
   return out;
 }
 /** Places in the unfolded text, as places in the text itself. */
 const back = (text, other, list) => list.map((e) => { const start = other.starts[e.start], end = other.ends[e.end - 1]; return { ...e, start, end, value: text.slice(start, end), read: other.text.slice(e.start, e.end) }; });
+/** What people earn, for those who hide it too. */
+function earned(text) {
+  const other = unfold(text), list = DM.salaries(other?.text ?? text);
+  return (other ? back(text, other, list) : list).map((e) => ({ ...e, sure: true }));
+}
 /** The cells of a table under a title such as "password". found: what findings() saw in the same text. delimiters: what stands between two cells, when that is known. */
 function inTables(text, found, delimiters = undefined) {
   const cells = (text, found) => DM.tableSpans(text, found.map((e) => [e.type, e.start, e.end]), true, delimiters).map(([type, start, end]) => ({ type, start, end, value: text.slice(start, end), sure: true }));
@@ -256,5 +265,5 @@ function inTables(text, found, delimiters = undefined) {
   return other ? out.concat(back(text, other, cells(other.text, []))) : out;
 }
 
-DM.reading = { findings, unlabelled, inTables, inLinks, Again, unfold, linksIn };
+DM.reading = { findings, earned, unlabelled, inTables, inLinks, Again, unfold, linksIn };
 })();

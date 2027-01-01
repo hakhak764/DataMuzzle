@@ -105,6 +105,22 @@ _STAFF = _label(
     "ال?رقم ال?(?:وظيفية?|جامعي|دراسي|امتحاني|اداري|ذاتي|مهني)|الرقم الالي|"
     "رقم ال?(?:موظف|موظفة|اجير|اجيرة|تاجير|عامل|عاملة|عون|مستخدم|طالب|طالبة|تلميذ|قيد|تسجيل|جلوس|شارة)|معرف ال?اجير|الاجير (?:رقم|عدد)|رقم الامتحاني|"
     "المعرف (?:الداخلي|الوحيد)")
+# The file of a patient, and the policy of a health insurance: MRN-194077, P-7707-74455, 386704.
+_MEDICAL = _label(
+    r"(?:medical|patient|hospital|clinic)\s+(?:(?:records?|files?|charts?)\s*(?:numbers?|no\.?|ids?|#)|record|file|chart)|(?:hospital|chart)\s+(?:numbers?|no\.?)|(?:health\s+)?insurance\s+id|member(?:ship)?\s+(?:id|no\.?)|patient\s+(?:ids?|numbers?|no\.?)|(?:insurance\s+)?policy\s+(?:numbers?|no\.?|#)|"
+    rf"(?:{_N})?dossier\s+(?:m[ée]dical|patient|hospitalier|d.hospitalisation)|{_N}(?:patiente?|police)|police\s+(?:d.assurance\s+)?(?:(?:sant[ée]|maladie)\s+)?(?:n[°ºo]|num[ée]ro)|contrat\s+(?:de\s+)?(?:sant[ée]|mutuelle|pr[ée]voyance)\s+(?:n[°ºo]|num[ée]ro)",
+    r"MRN|IPP",
+    "رقم ال?ملف ال?(?:طبي|صحي)|ال?ملف ال?(?:طبي|صحي)|رقم ملف(?:ي|ك|ه|ها)|رقم ال?ملف (?:بتاعي|ديالي|متاعي|حقي)|(?:رقم )?ملف ال?(?:مريض|مريضة|طبي)(?: رقم)?|رقم ال?(?:مريض|مريضة)|رقم ال?وثيقة ال?(?:صحية|طبية)|رقم وثيقة ال?تامين|(?:رقم )?بوليصة ال?تامين|رقم ال?بوليصة|رقم ال?عضوية(?: في ال?تامين(?: ال?(?:طبي|صحي))?)?")
+_NOT_YEAR = r"(?!(?:19|20)\d\d(?![ ./\-]?\d))"
+# 386704, 1234 5678, AB-1234-CD-567, 55/2023/900871
+_FILE = (rf"{_NOT_YEAR}{_NOT_A_DATE}{_NOT_AFTER_COIN}(?<![^\W_])(?!{_PHONE})(?=[A-Z]{{0,4}}[\-/ ]?(?:[\-/ ]?\d){{4}})(?:[A-Z]{{1,4}}[\-/ ]?)?\d{{1,10}}"
+         rf"(?:[\-/]\d{{1,8}}|(?!{_AMOUNT}) \d{{3,4}}(?!\d)|[\-/][A-Z]{{1,4}}(?![^\W\d_])[\-/]?(?:\d{{1,8}})?){{0,4}}[A-Z]?(?![\-/]?\d)")
+_INSURER = rf"(?:(?<![^\W\d_])(?i:mutuelle|assurance|assureur|insurer|insurance)(?![^\W\d_])|{_ar('ال?تامين')})[^\n.\d]{{1,60}}?(?:(?<![^\W\d_])(?i:police|policy|contrat|claim|sinistre)|{_ar('ال?(?:وثيقة|بوليصة|مطالبة)(?: رقم)?')})"
+# What stands before such a number: its label; an insurer and its policy; the word file, when the rest of the line speaks of a doctor; a link of a laboratory.
+_MEDICAL_BEFORE = (rf"(?:{_MEDICAL}{_GAP}|{_INSURER}\s{{1,2}}|(?:(?i:{_N}dossier)|{_ar('(?:رقم ال?ملف|ال?ملف رقم)')})\s{{0,2}}:?\s{{0,2}}(?=[^\n]{{0,80}}?(?:(?<![A-Za-zÀ-ÿ])(?i:patient|h[oô]pital|clinique|cardio|"
+                   r"chirurg|m[ée]dec|m[ée]dical|radiolog|urgences|consultation|maternit[ée]|hospital|clinic|doctor)|مستشفى|عياد|مصح|طبيب|الدكتور|مريض|موعد|جراح|أشعة|اشعة|تحاليل))|"
+                   r"(?i:https?://[^\s?]{0,80}?(?<![a-z])(?:labo\w{0,10}|lab|clini\w{1,6}|hospit\w{1,4}|patients?|health\w{0,8}|sant[eé]|medic\w{1,8})(?![a-z])[^\s?]{0,80}\?(?:[^\s&]{0,80}&){0,6}?"
+                   r"(?:file|dossier|patient|mrn|record|malaf)(?:_?(?:id|no|num))?=))")
 _ACCOUNT_WORDS = (rf"r\.?i\.?b\.?|c\.?c\.?p\.?|{_N}comptes?|comptes?\s+(?:bancaires?|postal|postaux|courants?)|(?:bank\s+)?(?:account|acct?)[\s_]*(?:numbers?|no\.?|#|details)|bank\s+details",
                   "رقم ال?حساب|ال?حساب ال?(?:بنكي|بريدي|مصرفي|جاري)|ال?حساب رقم|الريب")
 _ACCOUNT = _label(_ACCOUNT_WORDS[0], r"RIB", _ACCOUNT_WORDS[1])
@@ -121,7 +137,6 @@ _POSTAL = r"\d{6,12}" + _KEY                                                    
 # French social security number: 13 digits (2A and 2B are Corsica) and a key of two, which is not "26 jours"
 _NIR = rf"(?:[12]\d{{4}}(?:\d\d|2[AB])\d{{6}}|[12]\s\d\d\s\d\d\s(?:\d\d|2[AB])\s\d{{3}}\s\d{{3}})(?: ?\d\d(?!\d)(?!\s?(?:{_COIN}|{_COUNT})))?(?!\d)"
 _NOT_IBAN = r"(?![A-Za-z]{2}\d\d ?(?:[\dA-Z]{4} ?){3})"
-_NOT_YEAR = r"(?!(?:19|20)\d\d(?![ ./\-]?\d))"
 # Employee numbers: 412, 4512, E-3845, TN-HR-4512, 4512-A. "Matricule" is also the plate of a car: 12345-A-67 whole, "136 تونس 3518" is a plate.
 _BADGE = (r"(?!\d{1,3}\s?(?:تونس|(?i:tun?)(?![a-zA-Z]))\s?\d)" + _NOT_YEAR + _NOT_A_DATE + rf"(?!{_PHONE}|\d{{4}}(?: \d{{4}}){{3,4}}(?!\d))(?<![^\W_])(?:\d{{3}}{_SHORT}|"
           rf"(?=[A-Za-z\-/]{{0,9}}\d[\dA-Za-z\-/]{{0,9}}\d|[A-Z]{{1,3}} \d\d)(?!\d{{1,3}}(?![\dA-Za-z\-/])|[A-Z]{{1,3}} \d{{1,3}} \d{{3}}[.,]\d)(?:[A-Za-z]{{1,5}}[\-/]){{0,2}}[A-Za-z]{{0,5}} ?{_NOT_A_DATE}\d{{1,12}}[A-Za-z]{{0,2}}"
@@ -156,6 +171,7 @@ LABELLED_NUMBERS = [
     ("RIB", re.compile(r"(?<![\w.,])(?<![A-Za-z]\d\d )(?P<v>\d(?:[ \-]?\d){22,23})(?![ \-]?\d)"), _mod97),              # France 23, Morocco 24; not in an IBAN
     ("RIB", re.compile(r"(?<![\w.,])(?P<v>\d\d(?: \d{3} \d{13} |-\d{3}-\d{13}-)\d\d)(?!\d)"), _any),                                       # Tunisia, as printed
     ("ACCOUNT", re.compile(r"(?<![\w.+\-])(?P<v>[\w.+\-]{2,64}@instapay)(?![\w.])"), _any),                             # Egypt
+    ("STAFFID", re.compile(r"(?<![^\W_])(?P<v>MRN-\d{4,10})(?![^\W_])"), _any),                                        # the file of a patient
     # the rest need their label
     ("TAXID", _rule(_TAX, rf"{_VAT_FR}|{_TN_TAX}|{_NOT_IBAN}(?:[A-Za-z]{{2}} ?)?{_digits(6, 20)}"), _any),
     ("TAXID", _rule(rf"(?:{_ar('المعرف')}|(?i:identifiant|login))", _TN_TAX, gap=r"\s*[:=]?\s*"), _any),
@@ -167,6 +183,9 @@ LABELLED_NUMBERS = [
     ("ACCOUNT", _rule(_ACCOUNT, rf"{_POSTAL}|{_digits(8, 28)}"), _any),
     ("ACCOUNT", _rule(_ACCOUNT_WORD, rf"{_POSTAL}|{_digits(10, 28)}"), _any),
     ("STAFFID", _rule(_STAFF, _BADGE), _any),
+    ("STAFFID", _rule(_MEDICAL_BEFORE, _FILE, gap=""), _any),                                                          # one pattern: the browser compiles each one again
+    ("STAFFID", re.compile(rf"(?<![A-Za-z0-9.,\-])(?P<v>[A-Z]{{0,4}}[\-/]?\d{{4,10}})\s{{1,2}}(?:{_ar('(?:هو |هي )?رقم (?:ال?ملف ال?طبي|ملف)')}|(?:is|est)\s+(?i:(?:my|the|his|her|mon|son|le)\s+)?"
+                           r"(?i:(?:medical|patient|hospital)\s+(?:file|record|chart)|mrn|(?:insurance\s+)?policy\s+number|(?:num[ée]ro\s+(?:de\s+|du\s+)?)?dossier\s+(?:m[ée]dical|patient)))"), _any),
     ("STAFFID", re.compile(r"(?<![^\W_])(?P<v>EMP[ \-_#]?\d{2,8})(?![^\W_]|[\w.+\-]{0,40}@)"), _any),
     ("SOCIALID", _said_after(_SOCIAL, _first(7, 20, "[ /-]")), _any),
     ("TAXID", _said_after(_TAX, _first(6, 20)), _any),
@@ -180,7 +199,7 @@ LABELLED_NUMBERS = [
     ("ACCOUNT", _said_after(_ACCOUNT, _first(8, 28)), _any),
 ]
 
-LABELLED_TYPES = {"TAXID", "COMPANYID", "SOCIALID", "STAFFID", "ACCOUNT", "RIB"}
+LABELLED_TYPES = {"TAXID", "COMPANYID", "SOCIALID", "STAFFID", "ACCOUNT", "RIB", "CLIENTID", "BALANCE"}
 _BESIDE = re.compile(_AMOUNT)
 
 
@@ -188,9 +207,10 @@ def amount_or_date(text: str, start: int) -> bool:
     return _BESIDE.match(" " + text[start:start + 40]) is not None
 
 
-_NEXT = re.compile(rf"[\"']?\s{{0,2}}(?P<mark>[,;،/|\-]|(?:et|and|ou|or|à|to|&)(?![^\W_]))?\s{{0,3}}(?:(?:et|and)\s|و\s?)?[\"']?{_NOT_YEAR}{_NOT_A_DATE}(?!{_PHONE})"
-                   rf"(?P<v>(?:[A-Za-z]{{1,4}}[\-/]?)?\d(?:(?!{_AMOUNT})[ .\-/]?\d){{2,27}}){_END}(?!\s?(?i:de|nets?|bruts?|primes?|salaires?|total|montant|points?|pi[èe]ces?)(?![^\W_]))")
-_LISTED = re.compile(r"(?i)(?:s|ids|numbers|numéros|[أا]رقام\s\S{1,12}|\sin)[\s\"':=>(\[]{0,6}$")
+_NOT_A_TAX_NUMBER = r"(?!(?:[A-Z]{1,4}[ \-]?)?\d{6,8}\s*/?\s*[A-Za-z]\s*/\s*[A-Za-z]\s*/\s*(?:[A-Za-z]\s*/\s*)?\d{3}(?!\d))"   # "0070193 Y/B/M/000"
+_NEXT = re.compile(rf"[\"']?\s{{0,2}}(?P<mark>[,;،/|\-]|(?:et|and|ou|or|à|to|&)(?![^\W_]))?\s{{0,3}}(?:(?:et|and)\s|و\s?)?[\"']?{_NOT_YEAR}{_NOT_A_DATE}{_NOT_A_TAX_NUMBER}(?!{_PHONE})"
+                   rf"(?P<v>\d\d[A-Z]{{2}}\d{{5}}|(?:[A-Z]{{1,3}} (?=\d{{5}})|[A-Za-z]{{1,4}}[\-/]?)?\d(?:(?!{_AMOUNT})[ .\-/]?\d){{2,27}}){_END}(?!\s?(?i:de|kms?|miles?|kg|nets?|bruts?|primes?|salaires?|total|montant|points?|pi[èe]ces?)(?![^\W_]))")
+_LISTED = re.compile(r"(?i)(?:s|ids|numbers|numéros|cartes\s\S{1,12}|[أا]رقام\s\S{1,12}|\sin)[\s\"':=>(\[]{0,6}$")
 
 
 def more_numbers(text: str, start: int, end: int) -> list[tuple[int, int]]:

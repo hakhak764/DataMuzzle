@@ -63,7 +63,7 @@ All of these are also buttons on the [playground page](../README.md#try-it-in-60
 
 **What the external LLM receives**
 
-<p>Compte rendu: la patiente [PER_1], née le [DOB_1], [NATID_1], suivie pour un diabète de type 2. Contacter le [PER_2] au [PHONE_1] avant le renouvellement.</p>
+<p>Compte rendu: la patiente [PER_1], née le [DOB_1], CIN [NATID_1], suivie pour un diabète de type 2. Contacter le [PER_2] au [PHONE_1] avant le renouvellement.</p>
 
 **Masked:** `[PER_1]` person · `[DOB_1]` date of birth · `[NATID_1]` national ID · `[PER_2]` person · `[PHONE_1]` phone
 
@@ -93,9 +93,9 @@ All of these are also buttons on the [playground page](../README.md#try-it-in-60
 
 **What the external LLM receives**
 
-<p>Dossier n° 2024/1187: notre client [PER_1] conteste le licenciement prononcé par la société [PER_2]. Adresse du client: [LOC_1], [LOC_2]. Tél: [PHONE_1].</p>
+<p>Dossier n° 2024/1187: notre client [PER_1] conteste le licenciement prononcé par la société [PER_2]. Adresse du client: [LOC_1]. Tél: [PHONE_1].</p>
 
-**Masked:** `[PER_1]` person · `[PER_2]` person · `[LOC_1]` place · `[LOC_2]` place · `[PHONE_1]` phone
+**Masked:** `[PER_1]` person · `[PER_2]` person · `[LOC_1]` place · `[PHONE_1]` phone
 
 **Left visible:** The case number stays. The company name is masked too, labelled as a person: over-masking, not a leak.
 
@@ -257,7 +257,7 @@ All of these are also buttons on the [playground page](../README.md#try-it-in-60
 
 **What the external LLM receives**
 
-<p>Bonjour, je suis [PER_1], [NATID_1], RIB [IBAN_1]. Mon numéro: [PHONE_1].</p>
+<p>Bonjour, je suis [PER_1], CIN [NATID_1], RIB [IBAN_1]. Mon numéro: [PHONE_1].</p>
 
 **Masked:** `[PER_1]` person · `[NATID_1]` national ID · `[IBAN_1]` IBAN · `[PHONE_1]` phone
 
@@ -271,9 +271,9 @@ All of these are also buttons on the [playground page](../README.md#try-it-in-60
 
 **What the external LLM receives**
 
-<p>Bonjour, je m'appelle [PER_1], mon adresse est [LOC_1], [LOC_2], et mon numéro est le [PHONE_1].</p>
+<p>Bonjour, je m'appelle [PER_1], mon adresse est [LOC_1], et mon numéro est le [PHONE_1].</p>
 
-**Masked:** `[PER_1]` person · `[LOC_1]` place · `[LOC_2]` place · `[PHONE_1]` phone
+**Masked:** `[PER_1]` person · `[LOC_1]` place · `[PHONE_1]` phone
 
 **Left visible:** Nothing personal.
 

@@ -19,8 +19,8 @@ function table(text) {
   }));
   return { cells, numbers, groups: [rows] };
 }
-async function hide(doc, vault = new Vault("KQT")) {
-  const found = await scan(doc, vault, new Set(), {}, async () => {}), out = [...doc.cells];
+async function hide(doc, vault = new Vault("KQT"), settings = {}) {
+  const found = await scan(doc, vault, new Set(), settings, async () => {}), out = [...doc.cells];
   for (const [i, s] of found.cells()) out[i] = s;
   return doc.groups.map((g) => g.map((r) => r.map((i) => (i < 0 ? "" : out[i])).join("|")).join("\n")).join("\n\n");
 }
@@ -40,6 +40,37 @@ test("the same in Arabic", async () => {
 test("a payslip: labels beside their values, and CNSS both as a number and as a deduction", async () => {
   assert.equal(await hide(table("BULLETIN DE PAIE\nNom|Trabelsi|Prénom|Mehdi\nCIN|08452196|N° CNSS|1234567-01\nSalaire de base|1850.5\nRetenue CNSS|169.9\nCNSS|1 850,500 DT\nNet à payer|1520.25\nBanque|BIAT|RIB|08006012345678901217\nMot de passe du bulletin|tournesol")),
     "BULLETIN DE PAIE|||\nNom|[NAME_KQT1]|Prénom|[NAME_KQT2]\nCIN|[ID_KQT1]|N° CNSS|[ID_KQT2]\nSalaire de base|1850.5||\nRetenue CNSS|169.9||\nCNSS|1 850,500 DT||\nNet à payer|1520.25||\nBanque|BIAT|RIB|[BANK_KQT1]\nMot de passe du bulletin|[SECRET_KQT1]||");
+});
+test("the sheet of a bank: customer numbers, family papers and balances; the books of an accountant stay", async () => {
+  assert.equal(await hide(table("الاسم|رقم العميل|رقم ورقة العائلة|رصيد الحساب\nسالم الفيتوري|458213|20417|12450.75\nمنى بن عيسى|458214|20418|980")),
+    "الاسم|رقم العميل|رقم ورقة العائلة|رصيد الحساب\n[NAME_KQT1]|[ID_KQT1]|[ID_KQT2]|[BALANCE_KQT1]\n[NAME_KQT2]|[ID_KQT3]|[ID_KQT4]|[BALANCE_KQT2]");
+  assert.equal(await hide(table("Nom|N° client|Tél|Solde du compte\nAwa Diop|77120|77 123 45 67|-4500")), "Nom|N° client|Tél|Solde du compte\n[NAME_KQT1]|[ID_KQT1]|[PHONE_KQT1]|[BALANCE_KQT1]");
+  assert.equal(await hide(table("رقم العميل|الاسم|الرصيد\n772018|سعاد القماطي|1180.5")), "رقم العميل|الاسم|الرصيد\n[ID_KQT1]|[NAME_KQT1]|[BALANCE_KQT1]");
+  for (const books of ["Compte|Intitulé|Débit|Crédit|Solde\n411002|Loyer|350.5|350.5|0", "Compte|Débit|Crédit|Solde du compte\n411002|350.5||350.5", "Date|Commande|N° client|Total\n01/02/2026|1200|411|45.5",
+    "رقم الحساب|اسم الحساب|مدين|دائن|رصيد الحساب\n1101|الصندوق|5000|3200|1800", "Compte|Libellé|Solde du compte\n411000|Clients|12500.5", "Article|Stock|Solde disponible\nVis 4mm|1200|800", "Produit|CIF|FOB\nAcier|125000|118000"]) assert.equal(await hide(table(books)), books);
+});
+test("the user can hide what people earn: columns, rows, and the lines of a payslip", async () => {
+  const on = (t) => hide(table(t), undefined, { categories: { salary: true } }).then((s) => s.replace(/\[(\w+)_KQT\d+\]/g, "[$1]"));
+  assert.equal(await on("Matricule|Nom|Salaire brut|Net à payer\n1001|Trabelsi Mehdi|1850.5|1520\nTotal||2950.5|2500.65"), "Matricule|Nom|Salaire brut|Net à payer\n1001|[NAME]|[AMOUNT]|[AMOUNT]\nTotal||[AMOUNT]|[AMOUNT]");
+  assert.equal(await on("Salarié|Trabelsi Mehdi|Ben Salah Nejla\nCIN|08452196|07123455\nSalaire|1850.5|1100"), "Salarié|[NAME]|[NAME]\nCIN|[ID]|[ID]\nSalaire|[AMOUNT]|[AMOUNT]");
+  assert.equal(await on("BULLETIN DE PAIE\nSalaire de base|1850.5\nRetenue CNSS|169.9\nNet à payer|1520.25"), "BULLETIN DE PAIE|\nSalaire de base|[AMOUNT]\nRetenue CNSS|[AMOUNT]\nNet à payer|[AMOUNT]");
+  assert.equal(await on("Nom|Salaire brut annuel|Net\nTrabelsi Mehdi|98452.117|22450.75"), "Nom|Salaire brut annuel|Net\n[NAME]|[AMOUNT]|[AMOUNT]");   // eight digits, and no phone number
+  assert.equal(await on("Nom|Brut|Net à payer\nRim|1425.5000000000002|1174.5899999999999"), "Nom|Brut|Net à payer\n[NAME]|[AMOUNT]|[AMOUNT]");   // worked out by a formula
+  assert.equal(await on("Nom|GSM|Net\nTrabelsi Mehdi|98452117|1450"), "Nom|GSM|Net\n[NAME]|[PHONE]|[AMOUNT]");
+  // each number stays below its own title: the last column, an empty cell, a row without a title
+  assert.equal(await on("Nom et prénom|Appointements|Retenues|Net\nTrabelsi Mehdi|2500|800|3300"), "Nom et prénom|Appointements|Retenues|Net\n[NAME]|[AMOUNT]|[AMOUNT]|[AMOUNT]");
+  assert.equal(await on("Nom|Prime|Transport|Avance|Net\nTrabelsi Mehdi|45.5||60|1287"), "Nom|Prime|Transport|Avance|Net\n[NAME]|[AMOUNT]||[AMOUNT]|[AMOUNT]");
+  assert.equal(await on("BULLETIN DE PAIE\nPrime de rendement|||85"), "BULLETIN DE PAIE|||\nPrime de rendement|||[AMOUNT]");
+  assert.equal(await on("Date|Compte|Libellé|Débit\n31/03/2026|640000|Salaires mars|12500.5"), "Date|Compte|Libellé|Débit\n31/03/2026|640000|Salaires mars|[AMOUNT]");
+  const bills = "Compte|Intitulé|Débit|Crédit|Solde\n411002|Loyer|350.5|350.5|0";
+  assert.equal(await on(bills), bills);
+});
+test("a title of pay is no name, but a person called Basic is", async () => {
+  for (const salary of [true, false]) {
+    const seen = (t) => hide(table(t), undefined, { categories: { salary } }).then((s) => s.replace(/\[(\w+)_KQT\d+\]/g, "[$1]"));
+    assert.equal(await seen("Nom|Prénom|CIN\nBasic|Adnan|08452196"), "Nom|Prénom|CIN\n[NAME]|[NAME]|[ID]");
+    assert.equal(await seen("Cher M. Basic, votre dossier est complet."), "Cher M. [NAME], votre dossier est complet.");
+  }
 });
 test("two amounts side by side are no phone number", async () => {
   const t = "Compte|Intitulé|Débit|Crédit|Solde\n411002|Loyer|350.5|350.5|0\n411003|Eau|90|0|90\n411004|Taxes|2025|2026|1700";

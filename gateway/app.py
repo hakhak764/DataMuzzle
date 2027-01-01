@@ -23,7 +23,8 @@ from pydantic import BaseModel, Field
 
 from . import local_llm
 from .audit import AuditLog, fingerprint, load_key
-from .pii import detect, redact
+from .coded import detect_coded
+from .pii import redact
 from .router import decide
 from .secrets import load_terms
 from .injection import injection_suspected
@@ -177,7 +178,7 @@ async def chat(body: ChatIn, request: Request, authorization: str | None = Heade
     t0 = time.perf_counter()
     # detection can call the local LLM (seconds): keep it off the event loop so other clients are not frozen
     terms = load_terms(client)                      # this client's confidential terms (TERMS_DIR), re-read when the file changes
-    entities = await asyncio.to_thread(detect, body.prompt, PII_LLM, PII_PRESIDIO, terms)
+    entities = await asyncio.to_thread(detect_coded, body.prompt, PII_LLM, PII_PRESIDIO, terms)
     pii_types = sorted({e.type for e in entities})   # includes SECRET and TERM: routed exactly like PII
     injection = INJECTION_CHECK and injection_suspected(body.prompt)
     decision = decide(body.prompt, pii_found=bool(pii_types), mode=body.mode,
@@ -213,7 +214,8 @@ async def chat(body: ChatIn, request: Request, authorization: str | None = Heade
     # cannot be legitimate there because the prompt that produced it contained none.
     output_flags, redacted_out = [], False
     if status == "ok" and OUTPUT_SCAN and answer:
-        out_ents = await asyncio.to_thread(detect, answer, False, False, terms)
+        # tables=False: a column called "Token" in an answer holds the model's own words
+        out_ents = await asyncio.to_thread(detect_coded, answer, False, False, terms, False)
         output_flags = sorted({e.type for e in out_ents})
         if route == "frontier" and not fell_back:
             bad = [e for e in out_ents if e.type in ("SECRET", "TERM")]

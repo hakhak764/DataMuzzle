@@ -44,10 +44,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 OUT = ROOT / "extension" / "detector" / "detector.js"
 
-# What the extension calls: the detector, and the coding-agent plugin's test for "this secret is only source code".
-ENTRIES = {"detect": ("gateway.pii", "detect"), "codeLikeSecret": ("integrations.agent_core", "_code_like_secret")}
+# What the extension calls: the detector, the amounts of a payslip, the PINs and other short codes, and the coding-agent plugin's test for "this secret is only source code".
+ENTRIES = {"detect": ("gateway.pii", "detect"), "salaries": ("gateway.pii", "salaries"), "codes": ("gateway.pii", "codes"), "codeLikeSecret": ("integrations.agent_core", "_code_like_secret")}
 # Values known at build time: branches that depend on them are dropped.
-ASSUME = {"use_llm": False, "use_presidio": False, "os.environ.get('TAGGER_MODEL')": False}
+ASSUME = {"use_llm": False, "use_presidio": False, "os.environ.get('TAGGER_MODEL')": False, "hide_salaries()": False,
+          "tables": False}   # the extension reads tables with its own port, see TABLES
 # Python functions replaced by a hand-written one in runtime.js.
 HAND_PORTED = {
     "gateway.normalize": ("gateway/normalize.py", "fb922e3baff2", {"normalize": "py.normalize", "to_original": "py.toOriginal"}),
@@ -369,7 +370,7 @@ class Compiler:
         elif isinstance(obj, type):
             if name != "Entity":
                 raise Unsupported(f"class {name}")
-            return "py.Entity"
+            js = self.done[key] = "py.Entity"
         else:
             text = f"const {js} = {self.value(obj)};"
             self.consts.append(text)
@@ -914,11 +915,11 @@ class FunctionCompiler:
 
 # ================================================================ output
 
-# The rules for tables (integrations/mcp_server/tables.py, MIT) are code about positions in a text more than patterns, so the code
+# The rules for tables (gateway/rules/tables.py, MIT) are code about positions in a text more than patterns, so the code
 # is ported by hand in extension/detector/tables.js. Its patterns are not: they are written here, from the Python ones.
 # TABLES_PORTED is the hash of the file the port was made from; when that file changes, the build stops until the port follows.
-TABLES = "integrations/mcp_server/tables.py"
-TABLES_PORTED = "9a1ebccbcc5e"
+TABLES = "gateway/rules/tables.py"
+TABLES_PORTED = "0bdbec1d5441"
 TABLES_OUT = ROOT / "extension" / "detector" / "table-rules.js"
 # The patterns written inside its functions: name -> pattern. Every constant one must be listed.
 TABLES_INLINE = {
@@ -928,7 +929,6 @@ TABLES_INLINE = {
     "HTML_TAG": r"<[^<>]*>",
     "BRACKETS": r"\([^)]*\)?|\[[^\]]*\]?|\{[^}]*\}*",
     "LINE_ENDS": r"(?:\r\n|\r|\n)*",
-    "BULLET": r"[ \t]*+(?:(?:[-*•+]|\d+[.)])[ \t])?+(.*)",
     "SEPARATED": r"[,;|│\t]",
     "HEADING_LIST": r"[^\r\n]*[\r\n]+[ \t]*(?:[-*•+]|\d+[.)])[ \t]",
     "QUOTED": r'"[^"]*"',
@@ -942,7 +942,7 @@ TABLES_INLINE = {
     "FOLLOWING_END": r"\w{4}[.!?]\Z",
     "TWO_SENTENCES": r"[.!?:] \w",
 }
-TABLES_FULL = {"YEAR", "TEST_RESULT", "_FIGURES", "_TYPES", "_NOT_BESIDE", "_CERTAIN", "_SEPARATOR"}   # used with fullmatch
+TABLES_FULL = {"_ORDINARY", "YEAR", "TEST_RESULT", "_FIGURES", "_TYPES", "_NOT_BESIDE", "_CERTAIN", "_SEPARATOR", "_TOWNS", "_HOME", "_PAID", "_AWAY"}   # used with fullmatch
 
 
 def build_tables() -> str:
@@ -950,15 +950,17 @@ def build_tables() -> str:
     if hashlib.sha256(path.read_bytes()).hexdigest()[:12] != TABLES_PORTED:
         raise SystemExit(f"{TABLES} changed. Update its port in extension/detector/tables.js, run the parity tests, then put the new "
                          f"hash in TABLES_PORTED.")
-    sys.path.insert(0, str(path.parent))
-    mod = importlib.import_module("tables")
+    mod = importlib.import_module("gateway.rules.tables")
+    port = (TABLES_OUT.parent / "tables.js").read_text(encoding="utf-8")   # the Python file has more patterns, for its reading of messages
     inline = {n.args[0].value for f in ast.walk(ast.parse(path.read_text(encoding="utf-8"))) if isinstance(f, ast.FunctionDef)
               for n in ast.walk(f) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and isinstance(n.func.value, ast.Name)
               and n.func.value.id == "re" and n.args and isinstance(n.args[0], ast.Constant)}
     if inline != set(TABLES_INLINE.values()):
         raise Unsupported(f"patterns in {TABLES} and TABLES_INLINE differ: {inline ^ set(TABLES_INLINE.values())}")
-    rows = [f"  {name}: {js_regex(rx, re.S if name == 'BULLET' else 0, name in TABLES_FULL)}," for name, rx in TABLES_INLINE.items()]
+    rows = [f"  {name}: {js_regex(rx, 0, name in TABLES_FULL)}," for name, rx in TABLES_INLINE.items()]
     for name, v in vars(mod).items():
+        if not re.search(rf"\bR\.{name}\b", port):
+            continue
         if isinstance(v, re.Pattern):
             rows.append(f"  {name}: {js_regex(v.pattern, v.flags, name in TABLES_FULL)},")
         elif isinstance(v, dict) and v and all(isinstance(x, re.Pattern) for x in v.values()):
@@ -1013,7 +1015,7 @@ def build() -> str:
     c = Compiler()
     entries = {}
     for js, py in ENTRIES.items():
-        c.short = js == "detect"   # the other one reads the text as it is, not what normalize() made of it
+        c.short = js != "codeLikeSecret"   # the other one reads the text as it is, not what normalize() made of it
         entries[js] = c.ref(*py)
     digest = hashlib.sha256(b"".join(p.read_bytes() for p in sources(c)) + Path(__file__).read_bytes()).hexdigest()[:16]
     parts = [HEADER.format(hash=digest)]

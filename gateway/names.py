@@ -123,7 +123,7 @@ AR_WORD = "[\u0621-\u065F\u0670-\u06D3\u0640]+"  # letters + diacritics (shadda,
 AR_NISBA = "ال" + AR_WORD[:-1] + "{2,}ي(?![\u0621-\u065F\u0670-\u06D3\u0640])"
 LAT_CAP = r"[A-Z][a-zà-ÿ'\-]+(?:[A-Z][a-zà-ÿ'\-]+)?"   # one capital, or a hyphenated pair: Al-Mansoori, Ben-Ali
 _STOP_AR = set("في على من إلى الى عن مع و او أو اللي الي باش بش يبي يبغى عايز بدي بغا قال قالت يقول ساكن ساكنة "
-               "رقم رقمه رقمي ورقمي بخصوص لو سمحت الجديد القديم".split())
+               "رقم رقمه رقمي ورقمي بخصوص لو سمحت الجديد القديم رصيد الرصيد حساب الحساب".split())
 
 _AR_PREFIX = re.compile(r"^(?:و|ل|لـ|ب|بـ|ف)(?=" + AR_WORD + ")")
 
@@ -188,7 +188,8 @@ def find_names_locations(text: str):
 
     # --- Arabic locations: cue word + up to 3 words (+ optional ", city")
     for m in re.finditer(AR_LOC_CUES + r"(?:\s+(?:" + AR_WORD + r"|\d+)){1,3}(?:\s*،\s*" + AR_WORD + r")?", text):
-        spans.append(("LOC", m.start(), m.end(), True))
+        if re.search(r"(?:^|[^ء-ي])[وفبلك]{0,2}(?:ال|ل)?$", text[max(0, m.start() - 5):m.start()]):   # "الحي 12", not "الصحي 12"
+            spans.append(("LOC", m.start(), m.end(), True))
     for s, e, w in toks:
         base, off = _strip_prefix(w)
         if base in CITIES_AR:

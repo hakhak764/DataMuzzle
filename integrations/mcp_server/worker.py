@@ -21,11 +21,11 @@ sys.path[:0] = [str(HERE / "_core" if (HERE / "_core").is_dir() else HERE.parent
 
 from gateway.injection import injection_suspected  # noqa: E402
 from gateway.names import AR_TITLES, LAT_TITLES  # noqa: E402
-from gateway.pii import Entity, detect  # noqa: E402
+from gateway.pii import Entity, add_amounts, detect, hide_salaries, salaries  # noqa: E402
+from gateway.rules.escapes import ESCAPE, unescape  # noqa: E402
+from gateway.rules.tables import table_spans  # noqa: E402
 from gateway.secrets import load_terms  # noqa: E402
-from integrations.agent_core import keep  # noqa: E402
-
-from tables import table_spans  # noqa: E402  (next to this file)
+from integrations.agent_core import around_placeholders, distinctive, keep, occurrences  # noqa: E402
 
 Span = tuple[str, int, int]   # (type, start, end)
 
@@ -34,13 +34,6 @@ Span = tuple[str, int, int]   # (type, start, end)
 WINDOW, OVERLAP = 32_000, 8_000
 # detector.py stops a slow check after 45 seconds. If the server itself is killed, this ends the process on its own.
 LAST_RESORT_SECONDS = 60
-
-# JSON and source code write letters as \u0645, line ends as \n and quotes as \", several times over in nested JSON.
-# The text is therefore checked twice: as it is, and with these escapes read as the characters they stand for.
-# (?<!\\) and the possessive *+ and ++ keep a long run of backslashes from being read again from every position.
-_ESCAPE = re.compile(r"""(?<!\\)(?:\\(?:\\\\)*+(["/])|\\++(?:u([dD][89abAB][0-9a-fA-F]{2})\\+u([dD][c-fC-F][0-9a-fA-F]{2})"""
-                     r"""|u([0-9a-fA-F]{4})|([bfnrt])))""")
-_CONTROL = {"b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t"}
 
 # A placeholder that is already in the text: from this server (a masked copy) or from one of the coding-agent plugins.
 _PLACEHOLDER = re.compile(r"\[DM(?:_[A-Z]+)+_\d{1,6}\]")
@@ -58,33 +51,6 @@ _TITLE = re.compile(rf"(?:(?:{AR_TITLES}|{LAT_TITLES})\s+)+(?=\S+\s+\S)")
 
 class Incomplete(Exception):
     """A configured detection layer did not run, so "nothing found" would be a guess."""
-
-
-def unescape(text: str) -> tuple[str, list[int], list[int]]:
-    """The text with escapes read as characters, and where each character starts and ends in the original."""
-    out, starts, ends, last = [], [], [], 0
-
-    def copy(a: int, b: int) -> None:
-        out.append(text[a:b])
-        starts.extend(range(a, b))
-        ends.extend(range(a + 1, b + 1))
-
-    for m in _ESCAPE.finditer(text):
-        copy(last, m.start())
-        mark, high, low, single, control = m.groups()
-        if high:
-            ch = chr(0x10000 + ((int(high, 16) - 0xD800) << 10) + (int(low, 16) - 0xDC00))
-        elif single:
-            ch = chr(int(single, 16))
-            ch = "\ufffd" if "\ud800" <= ch <= "\udfff" else ch
-        else:
-            ch = mark or _CONTROL[control]
-        out.append(ch)
-        starts.append(m.start())
-        ends.append(m.end())
-        last = m.end()
-    copy(last, len(text))
-    return "".join(out), starts, ends
 
 
 def windows(text: str):
@@ -137,7 +103,8 @@ def _whole_escapes(escapes: list[re.Match], begins: list[int], s: int, t: int) -
 
 
 def find(text: str, profile: str, terms: list[str]) -> list[Span]:
-    """Everything the rules recognise. Spans can overlap: windows do, and a value can match in both readings."""
+    """Everything the rules recognise. Spans can overlap: windows do, and a value can match in both readings. The text is read twice: as it is, and
+    with the escapes of JSON and source code read as the characters they stand for."""
     spans = []
 
     def splits_a_word(i: int) -> bool:
@@ -145,10 +112,10 @@ def find(text: str, profile: str, terms: list[str]) -> list[Span]:
 
     for a, b in windows(text):
         part = text[a:b]
-        escapes = list(_ESCAPE.finditer(part))
+        escapes = list(ESCAPE.finditer(part))
         begins = [m.start() for m in escapes]
         for reading, starts, ends in [(part, None, None)] + ([unescape(part)] if escapes else []):
-            for found in detect(reading, terms=terms):
+            for found in detect(reading, terms=terms, tables=False, amounts=False, addresses=profile == "full"):
                 if found.type == "UNVERIFIED":
                     raise Incomplete
                 for e in _by_line(found):
@@ -163,6 +130,18 @@ def find(text: str, profile: str, terms: list[str]) -> list[Span]:
                         if t - s < OVERLAP and ((s == 0 and splits_a_word(a)) or (t == len(part) and splits_a_word(b))):
                             continue
                         spans.append((e.type, a + s, a + t))
+    return spans + (_amounts(text) if hide_salaries() else [])
+
+
+def _amounts(text: str) -> list[Span]:
+    """What people earn, read in the whole text: the title of the column can stand a thousand rows above."""
+    spans, escapes = [], list(ESCAPE.finditer(text))
+    begins = [m.start() for m in escapes]
+    for reading, starts, ends in [(text, None, None)] + ([unescape(text)] if escapes else []):
+        for e in salaries(reading):
+            whole = (starts[e.start], ends[e.end - 1]) if starts else _whole_escapes(escapes, begins, e.start, e.end)
+            if whole is not None:
+                spans.append(("AMOUNT", *whole))
     return spans
 
 
@@ -179,29 +158,13 @@ def merge(spans: list[Span]) -> list[Span]:
     return [(kind, s, e) for kind, s, e, _ in out]
 
 
-def _distinctive(kind: str, value: str) -> bool:
-    """Is a value worth hiding wherever it appears? "Mehdi Trabelsi" and "98452117" are; "admin" and "sha256" are not."""
-    if kind == "PER":
-        return 6 <= len(value) <= 200 and " " in value.strip()
-    if kind == "SECRET":
-        return 8 <= len(value) <= 200 and re.search(r"\d|[^\w\s.,:;/()\-]", value) is not None
-    return 6 <= len(value) <= 200 and any(c.isdigit() for c in value)
-
-
-def _occurrences(text: str, values: dict[str, str]) -> list[Span]:
-    """Every place where one of the values stands as a whole word."""
-    lengths: dict[str, set[int]] = {}
-    for v in values:
-        lengths.setdefault(v[:6], set()).add(len(v))
-    out, n = [], len(text)
-    for m in re.finditer(r"(?<![^\W_])(?=\S)|(?<=[^\W_])(?=[^\w\s]|_)", text):
-        i = m.start()
-        for length in lengths.get(text[i:i + 6], ()):
-            j = i + length
-            v = text[i:j]
-            if j <= n and v in values and not (j < n and v[-1].isalnum() and text[j].isalnum()):
-                out.append((values[v], i, j))
-    return out
+def _paid(text: str, hidden: list[Span], amounts: list[Span]) -> list[Span]:
+    """What is left of the amounts beside the rest: "22 609 121,1234567" is a phone and a passport, though it can be read as one amount."""
+    escapes = list(ESCAPE.finditer(text)) if amounts else []
+    begins = [m.start() for m in escapes]
+    found = add_amounts(text, [Entity(k, s, e, "") for k, s, e in hidden], [Entity(k, s, e, "") for k, s, e in merge(amounts)])
+    left = [_whole_escapes(escapes, begins, x.start, x.end) for x in found if x.type == "AMOUNT"]
+    return [("AMOUNT", *whole) for whole in left if whole is not None]
 
 
 def spread(text: str, spans: list[Span], known: list[tuple[str, str]]) -> list[Span]:
@@ -209,18 +172,20 @@ def spread(text: str, spans: list[Span], known: list[tuple[str, str]]) -> list[S
 
     known: values already recognised in other texts of the session.
     """
-    own = merge(spans)
+    own = merge([x for x in spans if x[0] != "AMOUNT"])
+    paid = _paid(text, own, [x for x in spans if x[0] == "AMOUNT"])
     values, on_one_line = {}, {}
-    for kind, value in [*known, *((k, text[s:e]) for k, s, e in spans)]:
+    seen = [*known, *((k, text[s:e]) for k, s, e in spans if k != "AMOUNT"), *((k, text[s:e]) for k, s, e in paid)]
+    for kind, value in sorted(seen, key=lambda x: x[0] != "AMOUNT"):   # amounts first: a CIN that also stood in a row of pay stays a CIN
         value = value.rstrip('\\"')   # as it stands in JSON: hiding the closing quote elsewhere would break that file
-        if _distinctive(kind, value) and not re.search(r"[\r\n]", value):
+        if distinctive(kind, value) and not re.search(r"[\r\n]", value):
             values[value] = kind
             if not re.search(r"[\r\n]", read := unescape(value)[0]):
                 on_one_line[read] = kind   # a value may not join two lines of a file that writes them as \n
-    more = _occurrences(text, values) if values else []
-    if values and _ESCAPE.search(text):
+    more = occurrences(text, values) if values else []
+    if values and ESCAPE.search(text):
         plain, starts, ends = unescape(text)
-        more += [(k, starts[s], ends[e - 1]) for k, s, e in _occurrences(plain, on_one_line)]
+        more += [(k, starts[s], ends[e - 1]) for k, s, e in occurrences(plain, on_one_line)]
     # A repeat may contain what was found here, but not cut into it: a hostile file could plant "last digits; next column"
     # as a value, and the way it then changed this file's masking would tell whether the guess was right.
     begins = [s for _, s, _ in own]
@@ -233,25 +198,10 @@ def spread(text: str, spans: list[Span], known: list[tuple[str, str]]) -> list[S
             i += 1
         return True
 
-    return _around_placeholders(text, merge(own + [x for x in more if fits(x[1], x[2])]))
-
-
-def _around_placeholders(text: str, spans: list[Span]) -> list[Span]:
-    """Leave placeholders as they are. A value never holds one, so putting values back takes one pass and cannot grow."""
-    placeholders = [m.span() for m in _PLACEHOLDER.finditer(text)]
-    if not placeholders:
-        return spans
-    out, begins = [], [s for s, _ in placeholders]
-    for kind, s, e in spans:
-        i = max(0, bisect.bisect_right(begins, s) - 1)
-        while i < len(placeholders) and placeholders[i][0] < e:
-            a, b = placeholders[i]
-            if b > s:
-                out += [(kind, s, a)] if a > s else []
-                s = b
-            i += 1
-        out += [(kind, s, e)] if s < e else []
-    return out
+    more = [x for x in more if fits(x[1], x[2])]
+    own = merge(own + [x for x in more if x[0] != "AMOUNT"])
+    own += _paid(text, own, paid + [x for x in more if x[0] == "AMOUNT"])
+    return around_placeholders(text, sorted(own, key=lambda x: x[1]), _PLACEHOLDER)
 
 
 def check(text: str, profile: str, terms: list[str], known: list[tuple[str, str]]) -> list[Span]:

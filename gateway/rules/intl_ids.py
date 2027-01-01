@@ -14,6 +14,8 @@ Formats come from public descriptions of each document. All test values in this 
 """
 import re
 
+from .bank import A_BANK, BANK_DATA
+from .documents import A_PAPER_OR_A_CAR, DOCUMENTS, PLATES
 from .labelled_numbers import LABELLED_NUMBERS, more_numbers
 from .phones_dates import WITH_CODE, more_dates
 
@@ -124,9 +126,12 @@ OLDER_PATTERNS = [
     # IBAN: see find_intl_ids (cut at the country's registry length, then mod-97)
 ]
 # company, tax, social security, employee and account numbers: only a label gives them away
-INTL_PATTERNS = [*WITH_CODE, *LABELLED_NUMBERS, *OLDER_PATTERNS[len(WITH_CODE):]]
+INTL_PATTERNS = [*WITH_CODE, *PLATES, *BANK_DATA, *LABELLED_NUMBERS, *DOCUMENTS, *OLDER_PATTERNS[len(WITH_CODE):]]
+NO_PAPERS = [x for x in INTL_PATTERNS if x not in DOCUMENTS]
+NO_BANK = [x for x in INTL_PATTERNS if x not in BANK_DATA]
+NEITHER = [x for x in NO_PAPERS if x not in BANK_DATA]
 
-LISTS = {"TAXID", "COMPANYID", "SOCIALID", "STAFFID"}   # "matricules 4512, 4513 et 4517"
+LISTS = {"TAXID", "COMPANYID", "SOCIALID", "STAFFID", "CLIENTID", "NATID", "PASSPORT"}   # "matricules 4512, 4513 et 4517"
 
 _IBAN_START = re.compile(r"(?<![A-Za-z0-9])(?P<cc>[A-Z]{2})\d{2}")
 
@@ -172,11 +177,13 @@ def find_intl_ids(text: str, older: bool = False) -> list[tuple[str, int, int]]:
 
     for s, e in _find_ibans(text):   # first: a valid IBAN's digit groups must not be read as other IDs
         add("IBAN", s, e)
-    for etype, rx, check in OLDER_PATTERNS if older else INTL_PATTERNS:
+    paper, bank = A_PAPER_OR_A_CAR.search(text), A_BANK.search(text)
+    for etype, rx, check in OLDER_PATTERNS if older else (INTL_PATTERNS if paper else NO_PAPERS) if bank else NO_BANK if paper else NEITHER:
         for m in rx.finditer(text):
             s, e = m.span("v") if "v" in rx.groupindex else m.span()
             if check(text[s:e]):
                 add(etype, s, e)
                 for a, b in more_numbers(text, s, e) if etype in LISTS else more_dates(text, e) if etype == "DOB" else ():
-                    add(etype, a, b)
+                    if etype not in {"NATID", "PASSPORT"} or text[b - 3:b] != "000":   # "permis n° 48213 et 52000 km"
+                        add(etype, a, b)
     return out

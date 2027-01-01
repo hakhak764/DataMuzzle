@@ -10,13 +10,13 @@ const DM = globalThis.DataMuzzle ??= {};
 // detector type -> [name inside the placeholder, category shown to the user and used in the settings]
 const KIND = {
   PER: ["NAME", "name"], LOC: ["ADDRESS", "address"], PHONE: ["PHONE", "phone"], EMAIL: ["EMAIL", "email"],
-  IBAN: ["IBAN", "bank"], RIB: ["BANK", "bank"], ACCOUNT: ["BANK", "bank"], CARD: ["CARD", "bank"],
+  IBAN: ["IBAN", "bank"], RIB: ["BANK", "bank"], ACCOUNT: ["BANK", "bank"], BALANCE: ["BALANCE", "bank"], CARD: ["CARD", "bank"],
   NATID: ["ID", "id"], PASSPORT: ["PASSPORT", "id"], TAXID: ["TAXID", "id"], CPF: ["ID", "id"], CNPJ: ["TAXID", "id"], PLATE: ["PLATE", "id"],
-  SOCIALID: ["ID", "id"], STAFFID: ["ID", "id"], COMPANYID: ["TAXID", "id"],   // named.js calls the same numbers NATID and TAXID: one value, one tag
-  DOB: ["BIRTHDATE", "birth"], NUMSEQ: ["NUMBER", "number"], SPOKEN_NUMBER: ["NUMBER", "number"],
+  SOCIALID: ["ID", "id"], STAFFID: ["ID", "id"], CLIENTID: ["ID", "id"], COMPANYID: ["TAXID", "id"],   // named.js calls the same numbers NATID and TAXID: one value, one tag
+  DOB: ["BIRTHDATE", "birth"], NUMSEQ: ["NUMBER", "number"], SPOKEN_NUMBER: ["NUMBER", "number"], AMOUNT: ["AMOUNT", "salary"],
   SECRET: ["SECRET", "secret"], ENCODED: ["SECRET", "secret"], TERM: ["PRIVATE", "word"],
 };
-const CATEGORIES = ["name", "phone", "email", "id", "bank", "secret", "birth", "address", "place", "number", "word"];
+const CATEGORIES = ["name", "phone", "email", "id", "bank", "secret", "birth", "address", "place", "salary", "number", "word"];
 const NAMES = [...new Set(Object.values(KIND).map((k) => k[0]))];
 
 const LETTERS = "BCDFGHJKLMNPQRSTVWXZ";   // no vowels: a code never spells a word

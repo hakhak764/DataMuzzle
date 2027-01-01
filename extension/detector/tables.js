@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Tables (CSV, TSV, Markdown): the label of a value stands at the top of its column, not next to it, so the detector does not see
-// that "tournesol" under "Mot de passe" is a password. This is a port of integrations/mcp_server/tables.py, function by function
+// that "tournesol" under "Mot de passe" is a password. This is a port of gateway/rules/tables.py, function by function
 // and with the same names; read the reasons there. The patterns are not ported by hand: table-rules.js is generated from the
 // Python file. extension-tools/py2js.py stops the build when that file changes, and tests/test_extension_parity.py compares both.
 "use strict";
@@ -43,7 +43,7 @@ const _kind = cached((title) => {
   for (const [kind, rx] of R._TITLES) if (search(rx, title)) return kind;
   return search(R._MAYBE_NAME, title) && !search(R._NOT_A_PERSON, title) ? "?" : null;
 });
-const named = (kind) => (kind === "LONGID" ? "COMPANYID" : kind);
+const named = (kind) => ({ LONGID: "COMPANYID", LICENCE: "NATID" })[kind] ?? kind;
 const _score = (kinds) => kinds.reduce((t, k) => t + (k ? 2 - (k === "?") : 0), 0);
 
 // ---------------------------------------------------------------- lines and cells
@@ -121,7 +121,7 @@ const ADDED = Object.entries({
 const added = (title) => ADDED.find(([, whole]) => whole.test(title))?.[0] ?? null;
 // message: a column called "Nom" names people when the one beside it is about their pay or their work
 const ABOUT_THEM = /(?<![\p{L}\p{N}_])(?:net|brut|gross|salaires?|salary|wages?|pay|paie|paye|primes?|bonus|heures?|hours?|cong[eé]s?|absences?|cp|rtt|acomptes?|cotisations?|montants?|amount|virements?|poste|fonction|emploi|job|position|grade|âge|sexe|gender|embauche|hired?|contrat|cdd|cdi|moyenne|الراتب|الاجر|المبلغ|الصافي|الوظيفه|العمر)(?![\p{L}\p{N}_])/u;
-const AMOUNT = /^[-+(]?\p{Nd}{1,3}(?:[ .\u00a0\u202f]?\p{Nd}{3})*[.,]\p{Nd}{1,3}\)?(?: ?(?:€|%|\p{L}{1,3}))?$/u;   // message: "Sécurité sociale  3 400,00" is what was paid, not a number of insurance
+const AMOUNT = /^[-+(]?\p{Nd}{1,3}(?:(?:[ \u00a0\u202f]?\p{Nd}{3})*[.,]\p{Nd}{1,3}|(?:\.\p{Nd}{3})+,\p{Nd}{1,3}|(?:,\p{Nd}{3})+\.\p{Nd}{1,3})\)?(?: ?(?:€|%|\p{L}{1,3}))?$/u;   // message: "Sécurité sociale  3 400,00" is what was paid, not a number of insurance
 /** message: "1 640,12" holds no two cells. The same line with points, unless its commas stand between cells. */
 const pointed = (line) => (/\p{Nd}[ \u00a0\u202f]\p{Nd}{3},\p{Nd}{2}(?!\p{Nd})/u.test(line) || !/(?<!\p{Nd}),|,(?!\p{Nd}{1,3}(?!\p{Nd}))/u.test(line) ? line.replace(/(?<=\p{Nd}),(?=\p{Nd}{1,3}(?!\p{Nd}))/gu, ".") : line);   // dinars have three decimals
 
@@ -148,12 +148,12 @@ function _oneColumn(text, message) {
   let kind = null, rows = 0, n = -1;
   for (const [i, line] of lines(text)) {
     n++;
-    const from = spanOf(matchAt(R.BULLET, line), "g1")[0], [a, b] = _trim(text, i + from, i + line.length);
+    const from = spanOf(matchAt(R._BULLET, line), "g1")[0], [a, b] = _trim(text, i + from, i + line.length);
     if (a === b) continue;
     const some = words(text.slice(a, Math.min(b, a + 300)));
     if (kind === null || !rows) {
       const plain = _plain(_bare(text.slice(a, Math.min(b, a + 200))));
-      const certain = !search(R.SEPARATED, rstrip(text.slice(a, b), ' ;,|│\t"')) && (text[a] !== "#" || matchAt(R.HEADING_LIST, text.slice(a, a + 400)) !== null) && full(R._CERTAIN, plain) && !(message && (from > 0 || NO_TITLE.test(line) || search(CODE_LINE, line)));
+      const certain = !search(R.SEPARATED, rstrip(text.slice(a, b), ' ;,|│\t"')) && (text[a] !== "#" || matchAt(R.HEADING_LIST, text.slice(a, a + 400)) !== null) && full(R._CERTAIN, plain) && !(message && (from > 0 || NO_TITLE.test(line) || _isCodeLine(line)));
       if (kind && some.length === 1 && !certain && !full(R._NOT_BESIDE, text.slice(a, b)) && !_kind(plain)) rows = 1;
       else {
         kind = certain && n < FIRST_LINES ? _kind(plain) : null;
@@ -199,7 +199,7 @@ function _tables(text, rows, delimiter, first, marked, message) {
       [kinds, sure] = _titles(text, rows, n, delimiter, under.has(width), ruled, inFirst, message);
       const framed = ruled || above > 0 || inFirst || (table !== null && table.ruled);
       if ((delimiter === "|" && !framed && sure < 2) || (delimiter === "," && !inFirst && (loose || !sure))) { kinds = null; sure = 0; }
-      if (!loose && !(message && search(CODE_LINE, text.slice(row.start, Math.min(row.end, row.start + 400))))) for (const p of _pair(text, row, delimiter, sure > 0 && !under.has(width), message)) pairs.push(p);
+      if (!loose && !(message && _isCodeLine(text.slice(row.start, Math.min(row.end, row.start + 400))))) for (const p of _pair(text, row, delimiter, sure > 0 && !under.has(width), message)) pairs.push(p);
     }
     const noNumbers = !filled.some(([a, b]) => DIGIT.test(text.slice(a, Math.min(b, a + 200)))), underBefore = under.has(width);
     if (noNumbers && filled.length > 1) under.add(width);
@@ -283,7 +283,7 @@ function _pair(text, row, delimiter, header, message) {
   filled.slice(0, -1).forEach(([a, b, cell], i) => {
     const sure = b - a <= 60 && (i === 0 || (form && i % 2 === 0)) ? _sureCell(cell) : 0;
     const kind = _kind(_plain(_bare(cell)));
-    if (!sure || (delimiter === "," && R._OFFICE.has(kind) && times2(cell) > 2)) return;   // "Matricule 4512 net 950,500 DT"
+    if (!sure || ((message || (delimiter === "," && R._OFFICE.has(kind))) && times2(cell) > 2)) return;   // "Matricule 4512 net 950,500 DT"
     const values = form ? filled.slice(i + 1, i + 2) : filled.slice(i + 1), others = values.map((v) => _likeATitle(v[2]));
     if (header && others.some(Boolean)) return;
     const most = sure === 2 && delimiter !== "," ? 2 : 1;
@@ -294,13 +294,21 @@ function _pair(text, row, delimiter, header, message) {
 
 const NOTHING = [null, 0];
 // message: people paste code too, and its indentation or its aligned columns are no table
-const CODE_LINE = /[;{(\[]\s*$|^\s*[)}\]]|^\s*(?:\/\/|\/\*|\*[ \/]|#\s*include|(?:func|type|var|const|return|if|for|def|class|import|package|case|from|export|public|private)\b)|\s(?::=|=>|==|->|&&|\|\||=)\s|\w\((?:\)|[^)\n]*[.,*&"'=\[(:])|\s(?:[*&]|\[\d*\])\w[\w.]*(?:\s|$)/;
+const CODE_LINE = /[;{(\[]\s*$|^\s*[)}\]]|^\s*(?:\/\/|\/\*|\*[ \/]|#\s*include)|\s(?::=|=>|==|->|&&|\|\||=)\s|\w\((?:\)|[^)\n]*[.,*&"'=\[(:])|\s(?:[*&]|\[\d*\])\w[\w.]*(?:\s|$)/;
+const KEYWORD = /^\s*(?:func|type|var|const|return|if|for|def|class|import|package|case|from|export|public|private)[ (]+\S/;   // "type;login;password" is a line of titles
+const _isCodeLine = (line) => search(CODE_LINE, line) || KEYWORD.test(line);
 const LABELLED = /\p{L}\s*[:：]\s*[\p{L}\p{N}]/u;   // message: "Nom : Karim Haddad      CIN : 08452196" holds the values, not the titles of what stands below
 const TYPED = /^(?:['`]|[*&\[\]]+\w|(?:u?int\d+|u?int|float\d*|double|byte|rune|error|struct)\b)/;
 const CODE_TITLE = /\w\.[A-Za-z]{2}|[=;{}<>@$]|&(?! )|\w\((?:\)|[^)]*[.,*&"'=\[(])/;
 function _isCode(text, rows, n, delimiter) {
-  const near = rows.slice(n, n + 6).filter((r) => r.end > r.start).map((r) => rstrip(text.slice(r.start, Math.min(r.end, r.start + 400)), delimiter + " ")), odd = near.filter((l) => search(CODE_LINE, l));
-  return search(CODE_LINE, near[0]) || /^\s*(?:[([]|\{(?!["'])|(?:#|\/\/|--|\*|>)\s)/.test(near[0]) || odd.length >= 2 || rows[n].cells.some(([a, b]) => { const c = text.slice(a, Math.min(b, a + 100)); return (search(CODE_TITLE, c) && _kind(_plain(_bare(c)))) || (delimiter === "\t" && (TYPED.test(c) || full(R._TYPES, c))); });
+  const near = rows.slice(n, n + 6).filter((r) => r.end > r.start).map((r) => rstrip(text.slice(r.start, Math.min(r.end, r.start + 400)), delimiter + " ")), top = _isTop(text, rows, n), odd = near.slice(top ? 1 : 0).filter(_isCodeLine);
+  return search(CODE_LINE, near[0]) || (!top && KEYWORD.test(near[0])) || /^\s*(?:[([]|\{(?!["'])|(?:#|\/\/|--|\*|>)\s)/.test(near[0]) || odd.length >= 2 || rows[n].cells.some(([a, b]) => { const c = text.slice(a, Math.min(b, a + 100)); return (search(CODE_TITLE, c) && _kind(_plain(_bare(c)))) || (delimiter === "\t" && (TYPED.test(c) || full(R._TYPES, c))); });
+}
+function _ofACustomer(kinds, titles) {
+  if (kinds.includes("CLIENTID") && titles.some((t) => full(R._TRADE, t))) kinds = kinds.map((k, i) => (titles[i] === "cif" ? null : k));
+  if (!kinds.includes("BALANCE") && !kinds.includes("CLIENTID")) return kinds;
+  const books = titles.some((t) => full(R._BOOKS, t)) || (titles.includes("compte") && (titles.includes("libellé") || titles.includes("libelle")));
+  return kinds.map((k, i) => (k === "BALANCE" ? (books ? null : k) : !k && !books && kinds.includes("CLIENTID") && full(R._BARE_BALANCE, titles[i]) ? "BALANCE" : k));
 }
 function _titles(text, rows, n, delimiter, underTitles, ruled, first, message) {
   const row = rows[n], line = text.slice(row.start, Math.min(row.end, row.start + 2000));
@@ -309,7 +317,7 @@ function _titles(text, rows, n, delimiter, underTitles, ruled, first, message) {
   if ((spaced && search(R._CALL, line)) || (delimiter === "\t" && "\t ".includes(line[0]) && search(R.TAB_CODE, line))) return NOTHING;
   const raw = row.cells.map(([a, b]) => text.slice(a, Math.min(b, a + 300))), titles = raw.map((t) => trim(_bare(t)));
   let plain = titles.map(_plain);
-  let kinds = plain.map((p, i) => { const own = _kind(p) || _kind(_plain(raw[i])), more = message && (!own || own === "?") ? added(p) : null; return more && more !== "PER" ? more : own ?? (more && "?"); });   // "Employee ID" is no name
+  let kinds = _ofACustomer(plain.map((p, i) => { const own = _kind(p) || _kind(_plain(raw[i])), more = message && (!own || own === "?") ? added(p) : null; return more && more !== "PER" ? more : own ?? (more && "?"); }), plain);   // "Employee ID" is no name
   if (delimiter === ",") {   // "Mr Ellis, employee no 4471" has its number: the "1,987.63" of the next line is not a column of numbers
     plain = plain.map((p, i) => (R._OFFICE.has(kinds[i]) && times2(titles[i]) > 2 ? "" : p));
     kinds = kinds.map((k, i) => (plain[i] ? k : null));
@@ -317,6 +325,8 @@ function _titles(text, rows, n, delimiter, underTitles, ruled, first, message) {
   if (!kinds.some(Boolean) || (message && (_isCode(text, rows, n, delimiter) || raw.some((c) => LABELLED.test(c))))) return NOTHING;
   const below = rows.slice(n + 1, n + 21).filter((r) => r.cells.some(([a, b]) => a < b) && !(delimiter === "|" && isSeparator(text, r)));
   if (!below.length) return NOTHING;
+  if (!plain.some((p) => full(R._AWAY, p))) kinds = kinds.map((k, i) => k ?? (full(R._HOME, plain[i]) && !below.some((r) => r.cells[i] && full(R._PAID, text.slice(...r.cells[i]))) ? "LOC" : null));
+  if (kinds.includes("LOC")) kinds = kinds.map((k, i) => k ?? (full(R._TOWNS, plain[i]) ? "LOC" : null));
   const people = (i) => { const cells = below.map((r) => r.cells[i]).filter((c) => c && c[0] < c[1]).map(([a, b]) => text.slice(a, b)); return 2 * cells.filter((c) => c.length < 60 && /^(?:\p{Lu}[\p{L}\p{M}'’.\- ,]+|\p{Lo}[\p{L}\p{M} ]+)$/u.test(c)).length >= Math.max(1, cells.length); };
   if (message) kinds = kinds.map((k, i) => (k === "?" && (added(plain[i]) === "PER" || plain.some((p, j) => j !== i && ABOUT_THEM.test(p))) && people(i) ? "PER" : k));
   if (plain.includes("pass") && plain.some((p) => full(R.TEST_RESULT, p))) {   // test results
@@ -390,14 +400,17 @@ function _columns(text, table, names, message) {
 }
 
 function _isValue(kind, cell, message) {
-  if (message && kind !== "SECRET" && (R._SURE_KINDS.has(kind) ? !DIGIT.test(cell) || AMOUNT.test(cell) || ((kind === "NATID" || R._OFFICE.has(kind)) && !/^(?:ACCOUNT|RIB)$/.test(kind) && /(?<![\p{L}\p{N}])\p{L}{4,}(?![\p{L}\p{N}])/u.test(cell)) : kind === "PER" ? !LETTER.test(cell) : kind === "DOB" && !DIGIT.test(cell))) return false;
+  if (kind === "BALANCE") return full(R._PAID, strip(cell, " -+()€$£"));
+  if (message && kind !== "SECRET" && (R._SURE_KINDS.has(kind) ? !DIGIT.test(cell) || AMOUNT.test(cell) || ((/^(?:NATID|LICENCE)$/.test(kind) || R._OFFICE.has(kind)) && !/^(?:ACCOUNT|RIB)$/.test(kind) && /(?<![\p{L}\p{N}])\p{L}{4,}(?![\p{L}\p{N}])/u.test(cell)) : kind === "PER" ? !LETTER.test(cell) : kind === "DOB" && !DIGIT.test(cell))) return false;
+  if (message && /^(?:NATID|LICENCE|PASSPORT|PLATE)$/.test(kind) && times2(cell) < (kind === "PLATE" ? 3 : 4)) return false;   // "License: BSD-3"
+  if (message && /^(?:LICENCE|PLATE)$/.test(kind) && full(R._ORDINARY, cell)) return false;   // "Licence;2025", "Plaque;12"
   if (cell.length <= 9 && R._NO_VALUE.has(trim(sub(R.NOT_WORD, " ", cell)).toLowerCase())) return false;
   if (times2(cell) < (R._LEAST_DIGITS.get(kind) ?? 0)) return false;
   return ALNUM.test(cell) || (kind === "SECRET" && [...cell].some((c) => !" -–—_.".includes(c)));   // "!!??" is a password
 }
 
 DM.tableSpans = tableSpans;
-const OFFICE = { SOCIALID: "NATID", STAFFID: "NATID", COMPANYID: "TAXID", LONGID: "TAXID" };   // named.js, titles.js and document.js know two kinds of these numbers
+const OFFICE = { SOCIALID: "NATID", STAFFID: "NATID", COMPANYID: "TAXID", LONGID: "TAXID", LICENCE: "NATID", CLIENTID: "NATID" };   // named.js, titles.js and document.js know two kinds of these numbers
 DM.titleKind = (title) => { const kind = _kind(_plain(_bare(title))); return OFFICE[kind] ?? kind; };   // what a title, or the name of a field, says the value is
 DM.isTitle = (cell) => {   // a title, and nothing else in the cell
   const plain = _plain(_bare(cell));

@@ -26,7 +26,10 @@ const JOB = /^\s*(?:poste|emploi|fonction|qualification|grade|cat[ée]gorie|posi
 const CODE = /^(?:codes?|cles?|acces|(?:ال)?رمز)$/u, LOGIN = /^(?:identifiants?|login|utilisateur|user|username|portail|site|url|compte utilisateur|المستخدم|اسم المستخدم)(?!\p{L})/u, NAMED = /^(?:noms?|names?|الاسم|اسم|اللقب)$/u;
 const LEDGER = /^(?:debit|credit|soldes?|intitule|designation|mouvements?|classe|journal|libelle|n ecriture|nom (?:du |de )?compte|المدين|الداين|الرصيد)(?!\p{L})/u, GOODS = /^(?:prix|quantite|qte|article|produit|stock|fichier|version|modele|marque|designation|السعر|الكميه|المنتج)(?!\p{L})/u;
 const CODE_OF = /^codes? (?!(?:postal|postale|clients?|fournisseurs?|articles?|produits?|services?|banques?|agences?|guichet|barres?|analytique|journal|comptes?|tva|naf|ape|pays|villes?|societe|dossier|salaries?|employes?|emploi|risque|devise|section|taxe|rubrique|operation|nature|type|motif|activite|exploitation|famille|depot|unite|magasin|couleur|taille|rayon|lot|projet|equipe|region)(?!\p{L}))\p{L}+(?: \p{L}+)?$/u;   // "Code CNSS" beside "Login CNSS"
-const USER = /^(?:login|identifiants?|utilisateur|user(?:name)?|اسم المستخدم|المستخدم)(?!\p{L})/u, BOOKS = /^(?:debit|credit|journal|n ecriture|المدين|الداين)(?!\p{L})/u, PAID = /^(?:noms?(?! (?:du |de )?compte)|salaries?|employes?|banques?|(?:nom (?:du |des )?)?(?:benefic\p{L}*|titulaire)|الاسم|البنك)(?!\p{L})/u;
+const USER = /^(?:login|identifiants?|utilisateur|user(?:name)?|اسم المستخدم|المستخدم)(?!\p{L})/u, BOOKS = /^(?:debit|credit(?! (?:limit|score|rating|line|card))|journal|n ecriture|(?:ال)?(?:مدين|داين))(?!\p{L})/u, PAID = /^(?:noms?(?! (?:du |de )?compte)|salaries?|employes?|banques?|(?:nom (?:du |des )?)?(?:benefic\p{L}*|titulaire)|الاسم|البنك)(?!\p{L})/u;
+// Beside the number of a customer a bare "Solde" is what that customer has. In an accountant's books, of a stock and of days off a balance stays, and "CIF" beside "FOB" is a price.
+const BARE_BALANCE = /^(?:soldes?|balances?|(?:ال)?رصيد)$/u, NO_ACCOUNT = /^(?:intitule|articles?|produits?|products?|items?|sku|stocks?|quantit[ey]|qty|qte|conges?|leaves?|(?:jours|days)(?! (?:de retard|overdue|late|past))|(?:ال)?(?:مخزون|صنف|منتج|كميه|اجازه|اجازات))(?!\p{L})/u;
+const TRADE = /^(?:fob|cfr|exw|incoterms?|ports?|prix|price|valeur|value|produit|product|marchandise|goods|quantit[ey]|qty|qte)(?!\p{L})/u;
 /** others: the titles around it. row: for a label, the cells of its own row. */
 const RATE = /^\s*\d{1,2}(?:[.,]\d+)?\s?%\s*$/;
 function inContext(t, text, others, row = others) {
@@ -34,10 +37,14 @@ function inContext(t, text, others, row = others) {
   const last = name.split(" ").at(-1), logged = (o) => { const n = norm(o); return USER.test(n) || (/^id /.test(n) && n.endsWith(` ${last}`)); };   // "ID CNSS" beside "Code CNSS"
   if (CODE_OF.test(name) && t?.kind !== "SECRET" && row.some(logged)) return { kind: "SECRET", sure: true, head: true };
   if (/^n(?:umero)? (?:de )?(?:la )?piece$/.test(name) && beside(/^(?:nature|type) (?:de )?(?:la )?piece/u) && !beside(LEDGER)) return { kind: "NATID", sure: true, head: true };
+  const books = () => beside(BOOKS) || beside(NO_ACCOUNT) || (beside(/^compte$/u) && beside(/^libelle/u));
+  if (BARE_BALANCE.test(name) && (!t || !t.kind) && others.some((o) => title(o)?.kind === "CLIENTID") && !books()) return { kind: "BALANCE", sure: true, head: true };
   if (!t) return t;
+  if (name === "cif" && t.kind === "CLIENTID" && beside(TRADE)) return { ...t, kind: "" };
   if (name === "mp" && t.kind === "SECRET" && !row.some((o) => LOGIN.test(norm(o)))) return { ...t, kind: "" };   // "matières premières"
   if (/^cles?$/.test(name) && !t.kind && others.some((o) => /^(?:wi ?fi|reseau|ssid|(?:live|free|sfr )?box)(?!\p{L})/u.test(norm(o)))) return { ...t, kind: "SECRET" };
   if (!t.kind && CODE.test(name) && row.some((o) => LOGIN.test(norm(o)))) return { ...t, kind: "SECRET" };
+  if (t.kind === "BALANCE" && books()) return { ...t, kind: "" };
   if (t.kind === "ACCOUNT" && /compte|cpte/.test(name) && !/banc|ccp|courant|postal|paiement/.test(name) && !/benefic|titulaire|fournisseur|client|salarie/.test(name) && beside(LEDGER) && (beside(BOOKS) || !beside(PAID))) return { ...t, kind: "" };
   if (t.kind === "NATID" && /^(?:cnss|css|cnrps|cnam|cavis|caf|urssaf|securite sociale)(?!\p{L})/u.test(name) && row.some((o) => RATE.test(o))) return { ...t, kind: "" };   // "CNSS ; 1313 ; 9,18% ; 120.533" on a payslip
   if (t.kind === "?" && NAMED.test(name) && !beside(GOODS) && !beside(BOOKS)) return { ...t, kind: "PER" };
@@ -64,6 +71,8 @@ function fits(type, value, number = false) {
   if (type === "LOC") return !number && /\p{L}/u.test(value) && (/\p{Nd}/u.test(value) || value.split(/\s+/).length > 1);
   if (type === "EMAIL") return /@|^\S{5,}$/.test(value);
   if (type === "DOB") return number ? /^(?:\p{Nd}{4,5}|(?:0?[1-9]|[12]\d|3[01])(?:0[1-9]|1[0-2])(?:19|20)\d\d)$/u.test(value) : digits(value) > 1 && (DAY.test(value) || !/^-?(?:\p{Nd}{1,3}(?:[ .,\u00a0\u202f]\p{Nd}{3})+|\p{Nd}{3,}[.,]\p{Nd}{1,3}|(?!19|20)\p{Nd}{3,5})$/u.test(value));   // no amount; 31121: a day as Excel counts them, in a cell without a format; 3011981: a date typed without signs
+  if (type === "BALANCE") return number !== false || /^[-+(]?\s?(?:[€$£]\s?)?\p{Nd}[\p{Nd} .,'\u00a0\u202f\u066b\u066c]*\)?(?:\s?(?:[€$£]|\p{L}[\p{L}.]{0,5}))?$/u.test(value);
+  if (type === "CLIENTID") return digits(value) >= 4 && !DAY.test(value) && !/\p{L}{5}/u.test(value);
   if (!NUMBERED.has(type)) return true;
   if (DAY.test(value)) return false;
   if (type === "CARD") return digits(value) >= 3;                       // the three digits on the back
@@ -332,6 +341,29 @@ function flatten(doc) {
   return { text, at };
 }
 
+/** What people earn, read cell by cell: a tab for each column, also for the empty ones, so that the titles stay above their numbers. */
+function earned(doc, at) {
+  let text = "";
+  const from = [], cell = [];   // where each cell starts in this text, and which one it is
+  for (const rows of doc.groups) {
+    for (const row of rows) {
+      const full = row.filter((i) => i >= 0), alone = full.length === 1 && /\p{L}/u.test(doc.cells[full[0]]);   // a sentence is no row
+      (alone ? full : row).forEach((i, c) => {
+        if (c) text += "\t";
+        if (i >= 0) { from.push(text.length); cell.push(i); text += doc.cells[i].replace(/[\t\r\n]/g, " "); }
+      });
+      text += "\n";
+    }
+    text += "\n";
+  }
+  let n = 0;
+  return DM.reading.earned(text).sort((a, b) => a.start - b.start).map((e) => {
+    while (from[n + 1] <= e.start) n++;
+    const start = at[cell[n]] + e.start - from[n];
+    return { ...e, start, end: start + e.end - e.start };
+  });
+}
+
 /** A PDF knows lines, not paragraphs. The runs of lines that were one text before it was cut to the width of the page, 60 at most. */
 function* paragraphs(doc) {
   for (const rows of doc.groups) if (rows.length > 1 && rows.every((r) => r.length === 1)) {
@@ -352,7 +384,7 @@ function overLines(doc, at, lines, settings, tick) {
   for (const i of lines) { starts.push(text.length); const cell = doc.cells[i]; text += /\S[-@_]$/u.test(cell) ? cell : `${cell} `; }
   const place = (n) => { let k = starts.length - 1; while (starts[k] > n) k--; return at[lines[k]] + Math.min(n - starts[k], doc.cells[lines[k]].length); };
   const said = [...spoken(text, tick)].map(([type, start, value]) => ({ type, start, end: start + value.length, value, sure: true, titled: true }));
-  for (const e of [...DM.reading.findings(text, settings.terms), ...said]) out.push({ ...e, start: place(e.start), end: place(e.end - 1) + 1 });
+  for (const e of [...DM.reading.findings(text, settings.terms, settings.categories?.address ?? DM.plan.DEFAULTS.address), ...said]) out.push({ ...e, start: place(e.start), end: place(e.end - 1) + 1 });
   return out;
 }
 
@@ -516,9 +548,12 @@ function* again(doc, at, found) {
 const LIMIT = 30_000;
 const DECIMAL = /^\s*-?(?:\p{Nd}{1,3}(?:[ \u00a0\u202f,]?\p{Nd}{3})*[.,]\p{Nd}{1,3}|\p{Nd}{3,}[.,]\p{Nd}+)\s*$/u;
 const NO_NAME = /^\s*(?:cordialement|bien à vous|iban|rib|bic|banques?|l['’]int[ée]ress[ée]e?|du mois|signature)\s*[,.:]?\s*$/iu;
+const PAY = /^\s*(?:(basic|gains)|basic (?:salary|pay)|appointements|allowances?)\s*[,.:]?\s*$/iu;   // a title of pay, and it fills its cell
 /** What the detector takes for something else because it doesn't know that it reads a cell. */
-function mistaken(e, cell, number, amount) {
+function mistaken(e, cell, number, amount, pay) {
   if (e.type === "PER" && NO_NAME.test(e.value)) return true;
+  const word = pay && e.type === "PER" ? PAY.exec(cell) : null;
+  if (word && !(word[1] && e.titled)) return true;   // "Basic" below "Nom" is a person
   if (e.titled) return false;
   if (amount && NUMBERED.has(e.type)) return true;
   if (number && /^(?:SOCIALID|COMPANYID|TAXID)$/.test(e.type) && digits(e.value) < 7) return true;   // "CNSS | 212500" among the charges: the same limit as in fits()
@@ -538,14 +573,17 @@ async function scan(doc, vault, allowed, settings, pause, meter = null) {
   const breathe = async () => { await pause(); tick(); };
   const broken = [];
   if (doc.kind === "pdf") for (const lines of paragraphs(doc)) { broken.push(...overLines(doc, at, lines, settings, tick)); await breathe(); }
-  const tables = (_, seen) => { const list = [...broken, ...inGroups(doc, at, seen, tick)]; for (const e of again(doc, at, [...seen, ...list])) list.push(e); return list; };
+  const pay = settings.categories?.salary ?? DM.plan.DEFAULTS.salary;
+  const tables = (_, seen) => { const list = [...broken, ...inGroups(doc, at, seen, tick)]; for (const e of again(doc, at, [...seen, ...list])) list.push(e); if (pay) list.push(...earned(doc, at)); return list; };
   const found = await DM.plan.scanLong(text, vault, allowed, settings, breathe, undefined, undefined, meter, tables);
   const order = inOrder(at), numbers = new Set(doc.numbers), amounts = new Set(doc.amounts);
   let n = 0, c = 0;
   for (const e of found.items) {
     while (c + 1 < order.length && at[order[c + 1]] <= e.start) c++;
     const cell = doc.cells[order[c]], goes = NUMBERED.has(e.type) && digits(e.value) < 8 && /^[.,]\p{Nd}{2,3}(?!\p{Nd})/u.test(cell.slice(e.end - at[order[c]]));   // "CNSS est de 80 352",662
-    if (!goes && !mistaken(e, cell, numbers.has(order[c]), amounts.has(order[c]))) found.items[n++] = e;
+    const wrong = goes || mistaken(e, cell, numbers.has(order[c]), amounts.has(order[c]), pay);
+    if (wrong && e.paid) e.type = "AMOUNT";   // no phone number, but what someone earns
+    if (!wrong || e.paid) found.items[n++] = e;
   }
   found.items.length = n;
   const cells = () => {

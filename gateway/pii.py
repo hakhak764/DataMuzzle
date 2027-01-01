@@ -6,15 +6,21 @@ Person names and places: rule-based layer in names.py (v0.3).
 import os
 import re
 import unicodedata
+from bisect import bisect_right
 from dataclasses import dataclass
+from itertools import accumulate
 
 from .names import find_names_locations
 from .normalize import normalize, to_original
 from .rules.country_patterns import PATTERNS, _cnpj_ok, _cpf_ok, _fold_lookalikes, _luhn_ok  # noqa: F401  (MIT rule pack)
 from .rules.intl_ids import find_intl_ids  # MIT rule pack
+from .rules.addresses import find_addresses
+from .rules.documents import BESIDE_A_NAME  # MIT rule pack
 from .rules.labelled_numbers import LABELLED_TYPES, amount_or_date  # MIT rule pack
+from .rules.salaries import find_salaries  # MIT rule pack
+from .rules.tables import message_spans  # MIT rule pack
 from .llm_ner import llm_entities
-from .secrets import find_secrets, find_terms
+from .secrets import find_codes, find_secrets, find_terms
 
 def _fold_digits(s: str) -> str:
     """Every Unicode decimal digit (Arabic-Indic, Devanagari, Bengali, Thai, Khmer, ...) -> ASCII. 1 char -> 1 char, so offsets stay valid."""
@@ -31,6 +37,7 @@ class Entity:
 _B64 = re.compile(r"(?<![A-Za-z0-9+/_\-])[A-Za-z0-9+/_\-]{16,}={0,2}(?![A-Za-z0-9+/_\-])")
 _HEX = re.compile(r"(?<![0-9A-Fa-f])(?:[0-9A-Fa-f]{2}){8,}(?![0-9A-Fa-f])")
 _PCT = re.compile(r"(?:%[0-9A-Fa-f]{2}[\w.\-@+]*){4,}")
+_WHOLE_VALUES = {"SECRET", "TERM", "ENCODED"}   # may run over several cells or lines
 _OWN_SHAPE = {"EMAIL", "PLATE"}   # no label can be right about a part of these
 _OPEN = re.compile(r"(?<![^\W_])(?=[^\ue000\n]*\d)[^\W_](?:[^\ue000\n]*[^\W_])?")   # what an older rule hides and the new spans leave open
 _WHOLE = re.compile(r"(?:\+|00)\d(?:[^\d\n]?\d){9,13}|0\d(?:[^\d\n]?\d){8}|\d{3}-\d\d-\d{4}")
@@ -144,7 +151,135 @@ def _keep_older(numtext: str, spans: list[tuple[str, int, int]], older: list[tup
     return [x for n, x in enumerate(spans) if not gone[n]]
 
 
-def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: list[str] | None = None, _depth: int = 0) -> list[Entity]:
+def hide_salaries() -> bool:
+    return os.environ.get("HIDE_SALARIES", "").strip().lower() not in {"", "0", "false", "no", "off", "non"}   # "oui" is a yes too
+
+
+def salaries(text: str) -> list[Entity]:
+    """The amounts of a payslip, a contract or a list of salaries. detect() leaves them alone unless HIDE_SALARIES=1: an AI can't add up what
+    it doesn't see."""
+    norm, idx = normalize(text)
+    out = []
+    for s, e in find_salaries(_fold_digits(norm)):
+        start, end = to_original(idx, s, e)
+        out.append(Entity("AMOUNT", start, end, text[start:end]))
+    return out
+
+
+def codes(text: str) -> list[Entity]:
+    """The PINs and the codes that detect() finds too. The browser extension asks for them alone: elsewhere a secret of four digits is only code."""
+    norm, idx = normalize(text)
+    out = []
+    for s, e in find_codes(_fold_digits(norm)):
+        start, end = to_original(idx, s, e)
+        out.append(Entity("SECRET", start, end, text[start:end]))
+    return out
+
+
+def add_cells(text: str, found: list[Entity], cells: list[tuple[str, int, int]]) -> list[Entity]:
+    """Join what the rules found with the cells of sensitive columns. A cell is one value, whatever was recognised inside it. What was recognised
+    around it stays hidden too: "98 452 117<tab>3" is a phone and the next cell, and the tab between them stays."""
+    spans: list[tuple[str, int, int]] = []
+    for etype, s, e in sorted(cells, key=lambda x: (x[1], -x[2])):
+        if spans and s < spans[-1][2]:
+            spans[-1] = (spans[-1][0], spans[-1][1], max(spans[-1][2], e))
+        elif s < e:
+            spans.append((etype, s, e))
+    whole = sorted((x.start, x.end) for x in found if x.type in _WHOLE_VALUES)
+    begins, reach = [s for s, _ in whole], list(accumulate((e for _, e in whole), max))
+    out = [Entity(etype, s, e, text[s:e]) for etype, s, e in spans if not ((i := bisect_right(begins, s)) and reach[i - 1] >= e)]
+    own, n = list(out), 0
+    for x in sorted(found, key=lambda x: x.start):
+        while n < len(own) and own[n].end <= x.start:
+            n += 1
+        s, k = x.start, n
+        while k < len(own) and own[k].start < x.end:
+            out += _rest(text, x.type, s, own[k].start)
+            s, k = max(s, own[k].end), k + 1
+        out += [x] if s == x.start else _rest(text, x.type, s, x.end)
+    return sorted(out, key=lambda x: x.start)
+
+
+_CODE_LETTERS = re.compile(r"(?<![^\W_])(?!(?:TEL|GSM|FAX|MOB|CIN|CNI|NIN|ID|NO|USD|EUR|TND|SAR|AED|MAD|DZD)\Z)[A-Z]{1,3}\Z")
+
+
+def add_amounts(text: str, found: list[Entity], amounts: list[Entity]) -> list[Entity]:
+    """Amounts come last and take only what nothing else hid, the cells of a table included, so that the switch uncovers nothing."""
+    out, covered = list(found), [False] * len(text)
+    for x in found:
+        for i in range(x.start, x.end):
+            covered[i] = True
+    for x in amounts:
+        for m in re.finditer(r"\d[^\ue000]*", "".join("\ue000" if covered[i] else text[i] for i in range(x.start, x.end))):
+            a, b = x.start + m.start(), x.start + m.end()
+            out.append(Entity("AMOUNT", a, b, text[a:b]))
+            for i in range(a, b):
+                covered[i] = True
+    return sorted(out, key=lambda x: x.start)
+
+
+def _rest(text: str, etype: str, s: int, e: int) -> list[Entity]:
+    while s < e and not text[s].isalnum():
+        s += 1
+    while e > s and not text[e - 1].isalnum():
+        e -= 1
+    return [Entity(etype, s, e, text[s:e])] if s < e else []
+
+
+_BETWEEN = tuple(",،-–:;")
+
+
+def _with_addresses(text: str, spans: list[tuple[str, int, int, bool]], addresses: list[tuple[int, int]], taken: list[bool]) -> list[tuple[str, int, int, bool]]:
+    """An address is one value: it takes the names of streets and towns that names.py saw in it, and leaves the persons beside it and the numbers
+    found before."""
+    spans = sorted(spans, key=lambda x: x[1])
+    out, near, n = [], [], 0
+    for s, e in addresses:
+        while n < len(spans) and spans[n][1] < e:   # near: what can touch this address; the rest is behind it or still to come
+            near.append(spans[n])
+            n += 1
+        out += [x for x in near if x[2] <= s]
+        near = [x for x in near if x[2] > s]
+        for x in near:
+            if x[0] == "LOC" and x[1] < e and s < x[2]:
+                s = x[1] if x[1] < s else s
+                e = x[2] if x[2] > e else e
+        for etype, a, b, strong in near:   # "محمد العياري، حي النصر، شارع 5": the person beside it is no part of the address, "الرياض" can be a town
+            if etype == "PER" and a == s and (e == b or e < b and text[e] == "\n" and " " not in text[s:e]):   # "délivrée à Nadia": a name first; where places stay readable it would show
+                s = b
+            elif etype == "PER" and (strong or " " in text[a:b]):
+                if (a < s < b and text[s - 1].isalnum()) or (a <= s and e <= b and e - s < b - a and text[e:e + 1] != "\n"):   # "يسكن بلال" is a name, not a town "لال"
+                    s = b
+                elif a <= s < b < e and (text[b:b + 2].strip()[:1] in _BETWEEN or (strong and " " in text[a:b] and text[a] >= "ء")):
+                    s = b
+                elif s < a < e <= b and text[max(0, a - 2):a].strip()[-1:] in _BETWEEN:
+                    e = a
+        while s < e and not text[s].isalnum():
+            s += 1
+        while s < e and not text[e - 1].isalnum():
+            e -= 1
+        kept = []
+        for etype, a, b, strong in near:
+            if b <= s or e <= a:
+                kept.append((etype, a, b, strong))
+            elif etype == "PER":
+                for x in _rest(text, etype, a, s) + _rest(text, etype, e, b):
+                    kept.append((etype, x.start, x.end, strong))
+        while s < e:
+            i = s
+            while i < e and not taken[i]:
+                i += 1
+            for x in _rest(text, "LOC", s, i):
+                kept.append(("LOC", x.start, x.end, True))
+            s = i + 1
+        near = kept
+    return out + near + spans[n:]
+
+
+def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: list[str] | None = None, tables: bool = True,
+           _depth: int = 0, amounts: bool = True, addresses: bool = True) -> list[Entity]:
+    """tables: also read the cells under a title such as "password" (rules/tables.py). Off for a caller that reads its tables itself.
+    addresses: off for a caller that leaves places readable: an address can hold the name of a person, who then gets no tag of their own."""
     norm, idx = normalize(text)
     norm = _fold_digits(norm)
     taken = [False] * len(norm)
@@ -169,18 +304,26 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
     if any(x[0] in LABELLED_TYPES for x in numbers):
         numbers = _keep_older(numtext, numbers, _number_spans(numtext, before, older=True), taken)
     for etype, s, e in numbers:
+        if etype in ("PHONE", "NATID"):   # "N04214411" is a passport and no phone after an N: its letters go too
+            code = _CODE_LETTERS.search(norm[max(0, s - 4):s])
+            if code is not None and not any(taken[s - len(code.group()):s]):
+                for i in range(s - len(code.group()), s):
+                    taken[i] = True
+                s -= len(code.group())
         found.append(ent(etype, s, e))
     # encoded blobs (base64 / hex / %-escapes): decode once and rescan; a hit hides the whole blob
     if _depth == 0:
         for s_, e_, dec in _decoded_candidates(norm):
             if any(taken[s_:e_]):
                 continue
-            if any(x.type != "UNVERIFIED" for x in detect(dec, terms=terms, _depth=1)):
+            if any(x.type != "UNVERIFIED" for x in detect(dec, terms=terms, tables=tables, _depth=1, amounts=False)):
                 for i in range(s_, e_):
                     taken[i] = True
                 found.append(ent("ENCODED", s_, e_))
     # names / places come last: numbers and structured IDs keep priority on overlaps
     rule_spans = find_names_locations(norm)
+    if addresses:
+        rule_spans = _with_addresses(norm, rule_spans, find_addresses("".join("\ue000" if taken[i] else c for i, c in enumerate(norm))), taken)
     if os.environ.get("TAGGER_MODEL"):
         try:
             from .tagger import get_tagger
@@ -209,14 +352,26 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
         except Exception:
             found.append(Entity("UNVERIFIED", 0, 0, ""))   # fail closed: enabled but not running
     for etype, s, e, _strong in sorted(rule_spans, key=lambda x: (x[1], -(x[2] - x[1]))):
-        if etype == "PER" and taken[s]:   # an account number took "MZOUGHI" of "MZOUGHI NADIA"
-            while s < e and (taken[s] or norm[s] in " \u00a0\t\n"):
+        if taken[s]:   # an account number took "MZOUGHI" of "MZOUGHI NADIA", a name the number of "12 rue X"
+            while s < e and (taken[s] or not norm[s].isalnum()):
                 s += 1
         if s >= e or any(taken[s:e]):
             continue
         for i in range(s, e):
             taken[i] = True
         found.append(ent(etype, s, e))
+        beside = BESIDE_A_NAME.match(norm[e:e + 24]) if etype == "PER" else None
+        if beside is not None and not any(taken[e + beside.start("v"):e + beside.end("v")]):
+            for i in range(e + beside.start("v"), e + beside.end("v")):
+                taken[i] = True
+            found.append(ent("PASSPORT" if beside.group("v")[0].isalpha() else "NATID", e + beside.start("v"), e + beside.end("v")))
+    if tables:
+        try:
+            found = add_cells(text, found, message_spans(text, "full", [(x.type, x.start, x.end) for x in found]))
+        except ValueError:
+            found.append(Entity("UNVERIFIED", 0, 0, ""))   # fail closed: a table too large to check
+    if amounts and hide_salaries():
+        found = add_amounts(text, found, [ent("AMOUNT", s, e) for s, e in find_salaries(norm)])
     return sorted(found, key=lambda x: x.start)
 
 
@@ -228,12 +383,13 @@ def redact(text: str, use_llm: bool = False, entities: list[Entity] | None = Non
     mapping: dict[str, str] = {}
     out, last = [], 0
     for ent in (entities if entities is not None else detect(text, use_llm)):
-        if ent.type == "UNVERIFIED" or ent.start < last:
+        start = max(ent.start, last)   # "1450½@mail.tn": the amount and the address share a character
+        if ent.type == "UNVERIFIED" or start >= ent.end:
             continue
         counters[ent.type] = counters.get(ent.type, 0) + 1
         tag = f"[{ent.type}_{counters[ent.type]}]"
-        mapping[tag] = ent.value
-        out.append(text[last:ent.start])
+        mapping[tag] = text[start:ent.end]
+        out.append(text[last:start])
         out.append(tag)
         last = ent.end
     out.append(text[last:])

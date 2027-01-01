@@ -112,8 +112,49 @@ test("ordinary questions are left alone", () => {
     "const token = getToken(user.id);", "How do I reset my password: is there a link?"]) assert.equal(hide(t), t);
 });
 test("addresses are hidden, bare cities only when asked", () => {
-  assert.equal(hide("Livrer au 22 avenue Habib Bourguiba, Sousse"), "Livrer au [ADDRESS_KQT1], Sousse");
+  assert.equal(hide("Livrer au 22 avenue Habib Bourguiba, Sousse"), "Livrer au [ADDRESS_KQT1]");
   assert.ok(!hide("Je vais à Sousse", undefined, undefined, { categories: { place: true } }).includes("Sousse"));
+  for (const [text, address] of [["Adresse : Imm. Yasmine, Ennasr, Ariana", "Imm. Yasmine, Ennasr, Ariana"], ["RDV ///maison.jardin.soleil", "maison.jardin.soleil"], ["العنوان: تجزئة النخيل، بلوك ب، أكادير", "تجزئة النخيل، بلوك ب، أكادير"]])
+    assert.equal(hide(text), text.replace(address, "[ADDRESS_KQT1]"));   // no number and no word for a street in it
+});
+test("a first name after 'lives in' or 'délivrée à' is hidden as a name, not left readable as a town", () => {
+  for (const [text, name] of [["توصيل إلى سامي", "سامي"], ["Attestation délivrée à Nadia", "Nadia"], ["she lives at Nadia's", "Nadia"], ["I'm in Karim's team", "Karim"], ["lives at KARIM Nom : ", "KARIM"], ["Délivrée à Omar\nle guichet est fermé", "Omar"], ["lives at Omar يسكن هنا", "Omar"]]) assert.equal(hide(text), text.replace(name, "[NAME_KQT1]"));
+});
+test("where addresses are left readable, the person beside one is not", () => {
+  const text = "Salma, Hay Riad, Imm. Atlas, Rabat";
+  assert.equal(hide(text), "[ADDRESS_KQT1]");
+  assert.match(hide(text, undefined, undefined, { categories: { address: false } }), /^\[NAME_KQT1\], .*Imm\. Atlas, Rabat$/);
+});
+test("amounts of pay stay, so that the AI can check them, unless the user hides them", () => {
+  const on = { categories: { salary: true } }, slip = "Salaire net de Mme Ines Mabrouk : 1 450,750 DT";
+  assert.equal(hide(slip), "Salaire net de Mme [NAME_KQT1] : 1 450,750 DT");
+  assert.equal(hide(slip, undefined, undefined, on), "Salaire net de Mme [NAME_KQT1] : [AMOUNT_KQT1] DT");
+  assert.equal(hide("Nom\tBase\tNet\nFerjani Salah\t1045.250\t2100", undefined, undefined, on).split("\n")[1].split("\t").slice(1).join(" "), "[AMOUNT_KQT1] [AMOUNT_KQT2]");
+  assert.equal(hide("Facture : 1 450,750 DT", undefined, undefined, on), "Facture : 1 450,750 DT");
+  // a line added under a list that is hidden already
+  const list = hide("Salaires nov :\nHajer 850\nNoura 920\nSkander 1100\nMouna 990\nAnis 1210", undefined, undefined, on);
+  assert.equal(hide(`${list}\nRidha 1450`, undefined, undefined, on).endsWith("1450"), false);
+  // a round amount hidden once can be a price in the next line; 1 450,750 is the same amount again
+  const again = (v) => hide(`Salaire : ${v} DT.\n\nBonjour,\nVoici le devis.\nMerci de le lire.\nCarrelage : ${v} DT`, undefined, undefined, on).endsWith(`Carrelage : ${v} DT`);
+  assert.equal(again("1 200,000"), true);
+  assert.equal(again("1 450,750"), false);
+  // written another way
+  for (const t of ["Salaire net : 1&nbsp;450,750 DT", '{"text":"Salaire net : 1\\u00a0450,750 DT"}', "Salaire net&#160;: 1&#160;450,750 DT"]) assert.match(hide(t, undefined, undefined, on), /Salaire net(?:&#160;)? ?: \[AMOUNT_KQT1\] DT/, t);
+  // the passport number below its title stays one, and is known in the next message
+  const v = new Vault("KQT");
+  assert.equal(hide("Nom\tPasseport\tSalaire\nJoby\t1284521\t3000", v, undefined, on), "Nom\tPasseport\tSalaire\n[NAME_KQT1]\t[PASSPORT_KQT1]\t[AMOUNT_KQT1]");
+  assert.equal(hide("et le 1284521 ?", v, undefined, on), "et le [PASSPORT_KQT1] ?");
+  // a number in a row of pay that has a title elsewhere is known behind another number too, where an amount is not looked for
+  const w = new Vault("KQT");
+  hide("Paie novembre\nRim;1.450.750;1450,500\n\nMatricule;Nom\n1.450.750;Rim", w, undefined, on);
+  assert.ok(!hide("Tél,Passeport,Salaire net\n22 609 121,1.450.750,900", w, undefined, on).includes("1.450.750"));
+});
+test("looking for salaries in a long text freezes no page", () => {
+  for (const text of [`{"salary":1450,"v":[${"0.123,".repeat(16000)}`, `salaire ${"- ".repeat(50000)}`, `paie\n${"1,2,".repeat(25000)}`, `salaire\t1${" ".repeat(100000)}x`]) {
+    const start = performance.now();
+    DataMuzzle.salaries(text);
+    assert.ok(performance.now() - start < 3000, `${text.slice(0, 20)} ${performance.now() - start}`);
+  }
 });
 test("a category switched off stays visible", () => {
   assert.equal(hide("Wei Zhang 415-555-0132", undefined, undefined, { categories: { name: false } }), "Wei Zhang [PHONE_KQT1]");
@@ -286,6 +327,12 @@ test("tables as people paste them: commas and spaces, columns lined up with spac
   check("Site, Password\nGmail, Soleil2024!\nFB, chocolat\n", ["Soleil2024", "chocolat"], ["Gmail", "FB"]);
   check("Hi,\nHope\nyou\nare\nfine.\nHere\nare them:\nSite, Password\nGmail, tournesol\nFB, chocolat\n", ["tournesol", "chocolat"], ["Gmail"]);
   check("Site      Login     Password\nGmail     nadia     tournesol\nFB        karim     chocolat\n", ["tournesol", "chocolat"], ["Gmail"]);
+  check("type;login;password\nmail;ada;tournesol\nftp;bob;chocolat\n", ["tournesol", "chocolat"], ["mail;", "ftp;"]);   // titles that are also words of a program
+  check("Driver;License;Plate\nx;5452917;4704 CF 11\ny;676556841;12-45678\n", ["5452917", "676556841", "4704 CF 11", "12-45678"], ["License", "Plate"]);
+  check("Package\tLicense\tVersion\nnumpy\tBSD-3\t2.1\nrequests\tApache-2.0\t2.32\n", [], ["BSD-3", "Apache-2.0"]);
+  check("Annee;Licence\nx;2025\ny;2026\n", [], ["2025", "2026"]);
+  check("case id;password\n12;tournesol\n13;chocolat\n", ["tournesol", "chocolat"], ["case id;"]);
+  check("class\tstudent\tpassword\n3B\tada\ttournesol\n3B\tbob\tchocolat\n", ["tournesol", "chocolat"], ["3B\t"]);
 });
 test("a plain word after a password label is hidden, code and sentences are not", () => {
   for (const x of ["User: ada; Password: tournesol; Host: db1;", "password: tournesol;", "Mot de passe(s) : tournesol", "from me, password: tournesol", "let me share it: password: tournesol", "**Password:** tournesol",
@@ -300,6 +347,17 @@ test("text around a tag from another day is hidden once, and nothing is doubled"
   check("Site\tPassword\nGmail\tsoleil [SECRET_BCD1] lune\n", ["soleil", "lune"], ["[SECRET_BCD1]"]);
   check("Password: [SECRET_ZZZ1]hunter2X9 and\nhunter2X9", ["hunter2X9"], ["[SECRET_ZZZ1]"]);
   check("Name\tPhone\nMme Nadia [NAME_BCD1] Trabelsi\t98452117\n", ["Trabelsi", "98452117"], ["[NAME_BCD1]"]);
+});
+test("a PIN, a code sent by text message and the number of a medical file are hidden; other numbers after the word code are not", () => {
+  for (const x of ["le code de la carte c'est 4471", "digicode 4471B", "cvv 312", "552817 is your WhatsApp code", "رمز الدخول إلى المبنى ٤٤٧١", "رقم الملف الطبي ٣٨٦٧٠٤", "dossier médical n° 386704"])
+    check(x, [x.match(/[\p{Nd}B]{3,}/u)[0]]);
+  for (const x of ["code postal 8000", "Error code 50012: connection refused", "pin 13 is connected to the LED", "الرمز البريدي 8000"]) check(x, [], [x]);
+});
+test("a customer number, a balance and a phone of Senegal are hidden; the currency and what only looks like a balance stay", () => {
+  check("رقم العميل ٤٥٨٢١٣، رصيد الحساب 12,450.750 د.ل، ورقة العائلة رقم 20417", ["٤٥٨٢١٣", "12,450.750", "20417"], ["د.ل"]);
+  check("Solde du compte : 1 250 000 FCFA, tél +221 77 123 45 67", ["1 250 000", "77 123 45 67"], ["FCFA"]);
+  check("customer_ssn = 536228714", ["536228714"]);
+  for (const x of ["رفع الفريق رصيده إلى 45 نقطة", "Solde du compte 512 à justifier", "Order number 458213", "customer_id = 12345", "Solde du compte au 31/12/2025"]) check(x, [], [x]);
 });
 test("a value hidden once is hidden again without its label, in this message and the next", () => {
   const v = check("CIN : BK445566. Later BK445566", ["BK445566"]);
@@ -352,7 +410,7 @@ test("forty pastes written by a reviewer: what is private in them is hidden", ()
   }
   assert.equal(all, 261);
   // what still gets through, so that a change for better or worse is seen
-  assert.deepEqual(missed, ["bitwarden csv: 1234-5678", "bitwarden csv: 4821", "whatsapp ar: tournesol", "fr secu: 1234567"]);
+  assert.deepEqual(missed, ["bitwarden csv: 1234-5678", "whatsapp ar: tournesol"]);
 });
 test("a password is hidden in every way people and programs write one down", () => {
   const P = "Xk29!fqLm", ways = ["<password>X</password>", '<add key="DbPassword" value="X" />', '<property name="db.password">X</property>', "define('DB_PASSWORD', 'X');", "os.environ['DB_PASSWORD'] = 'X'", "$config['db_password'] = 'X';", "IDENTIFIED BY 'X'", "tool --password X", "redis://:X@host",

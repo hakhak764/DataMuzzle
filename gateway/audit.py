@@ -61,27 +61,64 @@ def _last_line(f) -> str | None:
         chunk *= 4
 
 
+def _mend(f, path: Path) -> dict | None:
+    """A line that was cut while it was written (disk full, power cut) would make every later entry fail. It is moved to a file of its own, and the
+    next entry says so, with its size and hash: nothing disappears without a trace."""
+    size = f.seek(0, os.SEEK_END)
+    if not size:
+        return None
+    start, tail = size, b""
+    while start and b"\n" not in tail[:-1]:
+        step = min(start, 65536)
+        start -= step
+        f.seek(start)
+        tail = f.read(step) + tail
+    cut = tail[:-1].rfind(b"\n") + 1
+    piece = tail[cut:]
+    try:
+        whole = "hash" in json.loads(piece)
+    except (ValueError, TypeError):
+        whole = not piece.strip()
+    if whole:
+        if not piece.endswith(b"\n"):   # only the line end is missing
+            f.write(b"\n")
+        return None
+    digest = hashlib.sha256(piece).hexdigest()
+    fd = os.open(path.with_name(f"{path.name}.cut-{digest[:12]}"), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "wb") as kept:
+        kept.write(piece)
+        kept.flush()
+        os.fsync(kept.fileno())
+    f.truncate(start + cut)
+    return {"bytes": len(piece), "sha256": digest}
+
+
 class AuditLog:
     def __init__(self, path: str | Path, key: bytes | None = None):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.key = key
         self._lock = threading.Lock()
+        self._owed: dict | None = None   # a cut line that no entry has noted yet
 
     def append(self, **fields) -> str:
         with self._lock, open(self.path, "ab+") as f:
             fcntl.flock(f, fcntl.LOCK_EX)  # serialises other processes too
             try:
+                self._owed = _mend(f, self.path) or self._owed
                 last = _last_line(f)
                 prev, seq = (GENESIS, 0)
                 if last:
                     e = json.loads(last)
                     prev, seq = e["hash"], e.get("seq", 0)
                 entry = {"seq": seq + 1, "ts": round(time.time(), 3), **fields, "prev": prev}
+                if self._owed:
+                    entry["log_mended"] = self._owed
                 entry["hash"] = _digest(entry, self.key)
                 f.write((json.dumps(entry, ensure_ascii=False) + "\n").encode("utf-8"))
                 f.flush()
                 os.fsync(f.fileno())
+                self._owed = None
                 return entry["hash"]
             finally:
                 fcntl.flock(f, fcntl.LOCK_UN)
