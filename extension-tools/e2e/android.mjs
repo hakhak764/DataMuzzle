@@ -9,7 +9,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { Builder, By, Capabilities } from "selenium-webdriver";
-import { adb, shell, wait, screen, find, tapAt, tapOn, scrollTo, keyboardUp, typeOn, KEY, look, picture } from "./phone.mjs";
+import { adb, shell, wait, calm, screen, find, tapAt, tapOn, scrollTo, keyboardUp, typeOn, KEY, look, picture } from "./phone.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, "../..");
 const APP = process.env.FIREFOX_APP ?? "org.mozilla.firefox";
@@ -33,8 +33,8 @@ const server = createServer({ key: readFileSync(join(dir, "k.pem")), cert: readF
 if (LANG === "ar") {   // the whole phone in Arabic
   shell("setprop", "persist.sys.locale", "ar-TN"); shell("setprop", "sys.boot_completed", "0"); shell("stop"); await wait(2000); shell("start");
   for (let i = 0; i < 90 && shell("getprop", "sys.boot_completed") !== "1"; i++) await wait(1000);
-  await wait(8000);
 }
+await calm();
 adb("reverse", "tcp:8443", "tcp:8443");
 
 const gecko = spawn("geckodriver", ["--port", "4545", "--allow-system-access"], { stdio: ["ignore", "inherit", "inherit"] });
@@ -44,7 +44,7 @@ const start = () => new Builder().usingServer("http://127.0.0.1:4545").withCapab
   "moz:firefoxOptions": { androidPackage: APP, androidIntentArguments: ["-a", "android.intent.action.VIEW", "-d", "about:blank", "--ez", "performancetest", "true"],
     prefs: { "network.dns.localDomains": HOSTS.join(","), "network.proxy.type": 0, "dom.events.testing.asyncClipboard": true, "xpinstall.signatures.required": false } },
 })).build();
-const driver = await start().catch((e) => { console.log("once more:", e.message); return wait(5000).then(start); });   // a phone that has only just started may not be ready
+const driver = await start().catch(async (e) => { console.log("once more:", e.message); shell("am", "force-stop", APP); await calm(); return start(); });
 
 const plain = (s) => s.replace(/\[([A-Z]+)_[A-Z]{3}(\d+)\]/g, "[$1_$2]");
 const js = (code, ...args) => driver.executeScript(code, ...args);
@@ -132,11 +132,14 @@ async function pasteByMenu(text) {
   assert.ok(paste, "Android offers Paste"); tapAt(paste.x, paste.y); await wait(900);
 }
 
+/** A file that adb puts on the phone is unknown to Android's file window until the phone looks for new ones. A download tells it by itself. */
+const newFiles = () => { shell("content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); return wait(3000); };
+
 const PARTS = {
   // The way a person does it: the hidden menu, the file, "Add". This copy has no signature of Mozilla's, so the test switches that check off.
   async install() {
     await check("install from a file, by hand", async () => {
-      adb("push", addon, "/sdcard/Download/datamuzzle.xpi");
+      adb("push", addon, "/sdcard/Download/datamuzzle.xpi"); await newFiles();
       await tapOn(/^More options$/);
       for (let i = 0; i === 0 || (i < 4 && find(/^Close menu$/)); i++) { await scrollTo(/^Settings$/); await wait(500); await tapOn(/^Settings$/); await wait(1200); }   // a tap on a menu that is still rolling only stops it
       await scrollTo(/^About Firefox$/); await tapOn(/^About Firefox$/);
@@ -307,7 +310,7 @@ const PARTS = {
     const csv = join(dir, "clients.csv");
     writeFileSync(csv, "name,phone,password\nKarim Haddad,+974 5512 3456,tournesol\n");
     for (const f of [csv, ...["paie-fr.xlsx", "contrat-fr.docx", "bulletin-fr.pdf", "ajour-ar.pdf"].map((n) => join(root, "extension-tools/fixtures/files", n))]) adb("push", f, "/sdcard/Download/");
-    shell("content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); await wait(3000);   // or Android's file window doesn't know them yet
+    await newFiles();
     for (const [name, copy] of [["clients.csv", "clients.csv"], ["paie-fr.xlsx", "paie-fr.xlsx"], ["contrat-fr.docx", "contrat-fr.docx"], ["bulletin-fr.pdf", "bulletin-fr.txt"], ["ajour-ar.pdf", "ajour-ar.txt"]]) await check(`file: ${name}`, async () => {
       await home(); await open("chatgpt.com"); await tap("#attach"); await wait(2000);
       if (find(/^Camcorder$/)) { await tapOn(/^(?:Files|Media)$/); await wait(2000); }   // Android asks: the camera, or a file

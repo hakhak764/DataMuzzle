@@ -8,6 +8,17 @@ export const adb = (...args) => execFileSync("adb", args, { encoding: "utf8", ma
 export const shell = (...args) => adb("shell", ...args);
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** A phone that has only just started is busy for a minute or two. Apps are slow in that time, and Android ends some of them. So wait until half of it has been idle twice in a row. */
+export async function calm(seconds = 180) {
+  const began = Date.now(), times = () => shell("head", "-n", "1", "/proc/stat").split(/\s+/).slice(1, 9).map(Number);
+  for (let quiet = 0; quiet < 2 && Date.now() - began < seconds * 1000; ) {
+    const before = times(); await wait(3000);
+    const spent = times().map((n, i) => n - before[i]);   // user, nice, system, idle, waiting for the disk ...
+    quiet = spent[3] + spent[4] > spent.reduce((a, b) => a + b) / 2 ? quiet + 1 : 0;
+  }
+  console.log(`the phone was busy for ${Math.round((Date.now() - began) / 1000)} s`);
+}
+
 /** What stands on the screen, as Android's own accessibility service sees it: text, name, place. */
 export function screen(...how) {
   let xml = "";
