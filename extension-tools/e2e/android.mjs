@@ -132,11 +132,14 @@ async function pasteByMenu(text) {
   assert.ok(paste, "Android offers Paste"); tapAt(paste.x, paste.y); await wait(900);
 }
 
+/** A file that adb puts on the phone is unknown to Android's file window until the phone looks for new ones. A download tells it by itself. */
+const newFiles = () => { shell("content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); return wait(3000); };
+
 const PARTS = {
   // The way a person does it: the hidden menu, the file, "Add". This copy has no signature of Mozilla's, so the test switches that check off.
   async install() {
     await check("install from a file, by hand", async () => {
-      adb("push", addon, "/sdcard/Download/datamuzzle.xpi");
+      adb("push", addon, "/sdcard/Download/datamuzzle.xpi"); await newFiles();
       await tapOn(/^More options$/);
       for (let i = 0; i === 0 || (i < 4 && find(/^Close menu$/)); i++) { await scrollTo(/^Settings$/); await wait(500); await tapOn(/^Settings$/); await wait(1200); }   // a tap on a menu that is still rolling only stops it
       await scrollTo(/^About Firefox$/); await tapOn(/^About Firefox$/);
@@ -307,7 +310,7 @@ const PARTS = {
     const csv = join(dir, "clients.csv");
     writeFileSync(csv, "name,phone,password\nKarim Haddad,+974 5512 3456,tournesol\n");
     for (const f of [csv, ...["paie-fr.xlsx", "contrat-fr.docx", "bulletin-fr.pdf", "ajour-ar.pdf"].map((n) => join(root, "extension-tools/fixtures/files", n))]) adb("push", f, "/sdcard/Download/");
-    shell("content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary"); await wait(3000);   // or Android's file window doesn't know them yet
+    await newFiles();
     for (const [name, copy] of [["clients.csv", "clients.csv"], ["paie-fr.xlsx", "paie-fr.xlsx"], ["contrat-fr.docx", "contrat-fr.docx"], ["bulletin-fr.pdf", "bulletin-fr.txt"], ["ajour-ar.pdf", "ajour-ar.txt"]]) await check(`file: ${name}`, async () => {
       await home(); await open("chatgpt.com"); await tap("#attach"); await wait(2000);
       if (find(/^Camcorder$/)) { await tapOn(/^(?:Files|Media)$/); await wait(2000); }   // Android asks: the camera, or a file
