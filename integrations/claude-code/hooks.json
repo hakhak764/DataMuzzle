@@ -8,7 +8,7 @@
       { "hooks": [ { "type": "command", "command": "python3", "args": ["-I", "${CLAUDE_PLUGIN_ROOT}/integrations/claude-code/hook.py"], "timeout": 30, "onFailure": "block" } ] }
     ],
     "PreToolUse": [
-      { "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell",
+      { "matcher": "Read|Write|Edit|MultiEdit|NotebookEdit|Bash|PowerShell",
         "hooks": [ { "type": "command", "command": "python3", "args": ["-I", "${CLAUDE_PLUGIN_ROOT}/integrations/claude-code/hook.py"], "timeout": 30 } ] }
     ],
     "PostToolUse": [
