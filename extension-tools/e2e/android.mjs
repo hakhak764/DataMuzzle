@@ -9,7 +9,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { Builder, By, Capabilities } from "selenium-webdriver";
-import { adb, shell, wait, screen, find, tapAt, tapOn, scrollTo, keyboardUp, typeOn, KEY, look, picture } from "./phone.mjs";
+import { adb, shell, wait, calm, screen, find, tapAt, tapOn, scrollTo, keyboardUp, typeOn, KEY, look, picture } from "./phone.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, "../..");
 const APP = process.env.FIREFOX_APP ?? "org.mozilla.firefox";
@@ -33,8 +33,8 @@ const server = createServer({ key: readFileSync(join(dir, "k.pem")), cert: readF
 if (LANG === "ar") {   // the whole phone in Arabic
   shell("setprop", "persist.sys.locale", "ar-TN"); shell("setprop", "sys.boot_completed", "0"); shell("stop"); await wait(2000); shell("start");
   for (let i = 0; i < 90 && shell("getprop", "sys.boot_completed") !== "1"; i++) await wait(1000);
-  await wait(8000);
 }
+await calm();
 adb("reverse", "tcp:8443", "tcp:8443");
 
 const gecko = spawn("geckodriver", ["--port", "4545", "--allow-system-access"], { stdio: ["ignore", "inherit", "inherit"] });
@@ -44,7 +44,7 @@ const start = () => new Builder().usingServer("http://127.0.0.1:4545").withCapab
   "moz:firefoxOptions": { androidPackage: APP, androidIntentArguments: ["-a", "android.intent.action.VIEW", "-d", "about:blank", "--ez", "performancetest", "true"],
     prefs: { "network.dns.localDomains": HOSTS.join(","), "network.proxy.type": 0, "dom.events.testing.asyncClipboard": true, "xpinstall.signatures.required": false } },
 })).build();
-const driver = await start().catch((e) => { console.log("once more:", e.message); return wait(5000).then(start); });   // a phone that has only just started may not be ready
+const driver = await start().catch(async (e) => { console.log("once more:", e.message); shell("am", "force-stop", APP); await calm(); return start(); });
 
 const plain = (s) => s.replace(/\[([A-Z]+)_[A-Z]{3}(\d+)\]/g, "[$1_$2]");
 const js = (code, ...args) => driver.executeScript(code, ...args);
