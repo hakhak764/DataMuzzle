@@ -102,6 +102,29 @@ def test_illnesses_are_masked_when_asked(monkeypatch, state):
         assert v.mask("<path stroke='red'/> le sucre", "dev")[1] == 0   # nothing of it is looked for in the rest of the session
 
 
+def test_a_secret_in_a_medical_field_is_still_looked_for(monkeypatch, state):
+    """Hidden as an illness, the password would show as soon as it comes back alone."""
+    monkeypatch.setenv("HIDE_ILLNESS", "1")
+    with core.open_vault("ill2") as v:
+        shown, _ = v.mask("Dossier du patient 12\nTraitement : mot de passe Tunis2026!xK\nDiagnostic : suivi tel 98 452 117 le soir", "dev")
+        assert shown.count("[DM_ILLNESS_") == 3 and "[DM_SECRET_1]" in shown and "[DM_PHONE_1]" in shown
+        assert v.mask("connexion avec Tunis2026!xK puis 98 452 117", "dev")[0] == "connexion avec [DM_SECRET_1] puis [DM_PHONE_1]"
+
+
+def test_a_list_under_a_medical_title(monkeypatch, state):
+    """What a database tool answers: no title stands over an item of a list."""
+    record = {"ref": "A17", "allergies": ["kiwi fruit", "latex gloves"], "tags": ["new", "urgent"]}
+    monkeypatch.delenv("HIDE_ILLNESS", raising=False)
+    with core.open_vault("ill3") as v:
+        assert core.mask_value(record, v, "dev") == (record, 0)
+    monkeypatch.setenv("HIDE_ILLNESS", "1")
+    with core.open_vault("ill3") as v:
+        for value in (record, [record, {"ref": "A18", "allergies": []}]):
+            shown, n = core.mask_value(value, v, "dev")
+            first = shown if isinstance(shown, dict) else shown[0]
+            assert n == 2 and first == {**record, "allergies": ["[DM_ILLNESS_1]", "[DM_ILLNESS_2]"]}
+
+
 def test_salaries_of_a_table_that_is_json(monkeypatch, state):
     """A database tool answers with rows, and the pay stands in a number and not in a text."""
     people = [{"nom": "Karim Haddad", "cin": "08452196", "salaire": 1450.5}, {"nom": "Ines Mabrouk", "cin": "07451236", "salaire": 2100}]

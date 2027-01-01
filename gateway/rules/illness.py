@@ -46,7 +46,7 @@ _ORGAN_ADJ_FR = _any("""pulmonaires?  renale?s?  cardiaques?  hepatiques?  cutan
     respiratoires?  veineuses?  arterielle?s?  vertebrale?s?  faciale?s?  vasculaires?  coronariennes?  oculaires?  auditi(?:f|ve)s?  visuelle?s?  motrices?  biliaires?  thoraciques?  abdominale?s?  dermatologiques?  bariatriques?  gynecologiques?  orthopediques?""")
 _TAIL_FR = (rf"(?:[ -](?:{_ADJ_FR}|(?:mta3|ta3|dyal) (?:el |l)?(?:s[ae]?der|colon|kolon|rya|kebda|dam|jeld|mo5|prostate|3dham)|(?:de )?type (?:\d|i{{1,3}})|(?:de |au |en )?(?:stade|grade) (?:\d|i{{1,3}}v?|iv)|(?:en )?phase \w{{1,9}}|(?:de la|du|des|de l'|de|d'|au|aux|a la|a l'|dans la|dans le) ?{_BODY_FR}|"
             rf"de l'enfant|\[?[lcts]\d(?:[ -]?[lcts]?\d)?\]?|[a-e](?= *(?:$|[.,;:)\n]))){_STOP}){{0,4}}")
-_BODY_EN = _any("""heart  cardiac  kidneys?  renal  liver  hepatic  lungs?  pulmonary  breast  back  spinal  spine  knees?  hips?  neck  colon  bowel  stomach  gastric  intestinal  prostate  thyroid
+_BODY_EN = _any("""heart  cardiac  kidneys?  renal  liver  hepatic  lungs?  pulmonary  breast  back  spinal cord  spinal  spine  knees?  hips?  neck  colon  bowel  stomach  gastric  intestinal  prostate  thyroid
     uterine  ovarian  cervical  bladder  brain  skull  shoulder  ankle  wrist  elbow  foot  leg  arm  skin  bones?  blood  pancreatic  pancreas  gallbladder  gall  bile  throat  ear  eye  retina
     esophageal  oesophageal  rectal  colorectal  testicular  mouth  nerve  sinus  chest  pelvic  urinary(?: tract)?  joints?  muscle  tooth  gum  valve  coronary  vascular  mental(?: health)?
     head  hearing  sleep(?:ing)?  eating  mood  personality  anxiety  bipolar  panic  thought  learning  autoimmune  genetic  chronic  respiratory  digestive  hormonal  neurological  psychiatric""")
@@ -72,7 +72,7 @@ _GREEK = _any(r"""
 _MEDICINE = _any(r"""
     [a-z]{3,16}(?:statine?|sartan|prazole?|(?<=[iao])cilline?|mycine?|floxacine?|cycline?|zepam|zolam|zolid|dopa|xaban|racetam|ciclib|gliptine?|gliflozine?|triptan|dipine?|conazole?|nidazole?|bendazole?|tinib|[a-z]{1,2}mab|profene?|oxetine?|traline?|trexate|thiazide|semide|gabaline?|setron|barbital|lukast|dronate|denafil|dalafil|glutide|(?<!gas)parine?|peridone?|tiapine?|cetirizine?)
     [a-z]{2,10}pril(?<!avril)(?<!april)  [a-z]{2,12}olol(?<!lolol)  (?:aci|vala|gan|osel|teno|rito|lopi|dolute|sofos)[a-z]{0,5}(?:clovir|ciclovir|tamivir|fovir|navir|gravir|buvir)  (?:predniso|methylpredniso|dexametha|betametha|hydrocorti)[a-z]{2,6}  metformine?  levothyrox(?:ine?)?  levodopa  allopurinol  colchicine?  sintrom  rifampicine?
-    methylphenidate  ritaline?  (?:(?<=son )|(?<=sous )|(?<=du )|(?<=on )|(?<=her )|(?<=his ))lithium(?= ?(?:$|[.,;:!?)\n]| (?:et|pour|depuis|matin|soir|and|for|since)))  tramadol  morphine  codeine  subutex  salbutamol  ventoline?  spironolactone  digoxine?  tamoxifene?  hydroxychloroquine  isotretinoine?  roaccutane  clopidogrel  gabapentine?  aspirine?  naproxene?  diclofenac  zolpidem  zopiclone  buprenorphine  naloxone  fentanyl  oxycodone  hydrocodone  haloperidol  valproate  carbamazepine  lamotrigine  amiodarone  warfarine?  albuterol  paracetamol  acetaminophen  acenocoumarol
+    methylphenidate  ritaline?  (?:(?<=son )|(?<=sous )|(?<=du )|(?<=on )|(?<=her )|(?<=his ))lithium(?= ?(?:$|[.,;:!?)\n]| (?:et|pour|depuis|matin|soir|and|for|since)))  tramadol  morphine  codeine  subutex  salbutamol  ventoline?  spironolactone  digoxine?  tamoxifene?  hydroxychloroquine  isotretinoine?  roaccutane  clopidogrel  gabapentine?  aspirine?  naproxene?  diclofenac  zolpidem  zopiclone  buprenorphine  naltrexone  disulfiram  acamprosate  naloxone  fentanyl  oxycodone  hydrocodone  haloperidol  valproate  carbamazepine  lamotrigine  amiodarone  warfarine?  albuterol  paracetamol  acetaminophen  acenocoumarol
     prozac  xanax  valium  zoloft  viagra  cialis  doliprane  efferalgan  dafalgan  panadol  advil  nurofen  tylenol  voltarene?  celebrex  profenid  lamaline  ixprim  tramal  oxycontin  vicodin  percocet  skenan  buccolam  suboxone  aspegic  kardegic  coumadin  previscan  plavix  xarelto  eliquis  pradaxa  lovenox  lipitor  crestor  tahor  lasix  concor  cardensiel  amlor  coversyl  triatec  cozaar  aldactone  cordarone
     laroxyl  anafranil  atarax  theralene  deroxat  lexomil  temesta  stilnox  imovane  seroplex  cipralex  lexapro  effexor  cymbalta  wellbutrin  abilify  risperdal  zyprexa  seroquel  haldol  tercian  largactil  rivotril  depakine  depakote  tegretol  keppra  lamictal  lyrica  neurontin  concerta  rilatine  adderall  strattera  modopar  sinemet  aricept  glucophage  diamicron  januvia  victoza  trulicity  jardiance  forxiga  lantus  novorapid  humalog  tresiba  ozempic  wegovy  mounjaro  saxenda  xenical
     symbicort  seretide  pulmicort  singulair  spiriva  bricanyl  flixotide  epipens?  anapen  zyrtec  aerius  augmentin  clamoxyl  amoxil  zithromax  flagyl  bactrim  rocephine  tamiflu  paxlovid  nexium  inexium  mopral  gaviscon  smecta  imodium  spasfon  truvada  descovy  biktarvy  triumeq  genvoya  tivicay  glivec  gleevec  herceptin  keytruda  opdivo  avastin  tagrisso  revlimid  tysabri  ocrevus  copaxone  gilenya  avonex  humira  enbrel  remicade  cimzia
@@ -95,7 +95,7 @@ _FR = _any(r"""
     carences? en (?:fer|vitamines?|calcium|magnesium|iode|zinc|proteines?|folates?|potassium|acide)  deficit (?:immunitaire|cognitif|en g6pd)  addiction (?:a l'alcool|a la [a-z]{5,9}|aux [a-z]{4,12})  depressi(?:on|f|ve)s? (?:nerveuse|post-?partum|severe|majeure|chronique|saisonniere|reactionnelle)  crises? (?:d'(?:epilepsie|asthme|angoisse|appendicite)|de (?:panique|goutte|foie))  attaques? de panique  malaises? (?:vagal|vagaux|cardiaque)
     oedemes?(?: du poumon| de quincke| pulmonaire)?  kystes? ADJ  nodules? ADJ  lymphomes? (?:non[ -])?(?:de )?hodgkin(?:iens?)?  hodgkin  sarcomes? de (?:kaposi|ewing)  tympan (?:perce|perfore)  greffes? (?:de |du |d'un |d'une )BODY
     chimiotherapies?  chimio  radiotherapies?  immunotherapies?  hemodialyses?  dialyses?  dialysee?s?  corticoides?  cortisone  corticotherapie  insuline  antidepresseurs?  anxiolytiques?  neuroleptiques?  antiretrovira(?:l|ux)  tritherapie  pontages? (?:coronariens?|gastrique)  cesariennes?
-    chirurgies? (?:bariatrique|cardiaque|digestive|orthopedique|vasculaire|reparatrice)  (?:sleeve|by-?pass) gastrique  coronarographie  stents?  pacemakers?  prothese (?:de hanche|de genou|du genou|mammaire|totale)  reeducation fonctionnelle  orthophonie  soins palliatifs  bipolaires?(?= ?(?:$|[.,;:)\n]| et ))  maniaco-depressi(?:f|ve)s?  (?:episode|crise|phase)s? (?:maniaque|depressi(?:f|ve)|psychotique)s?  aphasie  paralysee?s? (?:du |de la |des |a vie)[a-z]{0,8}  biopsies?  (?<=la )kine(?= ?(?:$|[.,;:!?)\n]| (?:pour|depuis|du|le|deux|trois)))  seances? de kine  infiltrations? (?:du |de la |de l'|au |a la |a l'|dans le |dans la )BODY  infiltration(?= (?:prevue|programmee))  (?:entorses?|fractures?|luxations?|protheses?|hernies?) BODY  acide folique  allergie لل?[ء-ي]+  detartrage  chute de cheveux  reeducation (?=a |de |du |post|respiratoire|pelvienne)  fecondation in vitro  fiv  soins intensifs
+    chirurgies? (?:bariatrique|cardiaque|digestive|orthopedique|vasculaire|reparatrice)  (?:sleeve|by-?pass) gastrique  coronarographie  (?:pose d'un )?(?:stents?|pacemakers?|stimulateurs? cardiaques?)  prothese (?:de hanche|de genou|du genou|mammaire|totale)  reeducation fonctionnelle  orthophonie  soins palliatifs  bipolaires?(?= ?(?:$|[.,;:)\n]| et ))  maniaco-depressi(?:f|ve)s?  (?:episode|crise|phase)s? (?:maniaque|depressi(?:f|ve)|psychotique)s?  aphasie  paralysee?s? (?:du |de la |des |a vie)[a-z]{0,8}  biopsies?  (?<=la )kine(?= ?(?:$|[.,;:!?)\n]| (?:pour|depuis|du|le|deux|trois)))  seances? de kine  infiltrations? (?:du |de la |de l'|au |a la |a l'|dans le |dans la )BODY  infiltration(?= (?:prevue|programmee))  (?:entorses?|fractures?|luxations?|protheses?|hernies?) BODY  acide folique  allergie لل?[ء-ي]+  detartrage  chute de cheveux  reeducation (?=a |de |du |post|respiratoire|pelvienne)  fecondation in vitro  fiv  soins intensifs
     grossesses?(?: (?:a risques?|gemellaire|extra-?uterine|difficile|pathologique))?  interruption (?:volontaire |medicale )?de grossesse  ivg  avortements?  accouchements?  conges? (?:de )?maternite""".replace("ADJ", _ADJ_FR).replace("BODY", _BODY_FR))
 _EN = _any(r"""
     diabetes(?: mellitus)?  diabetics?  prediabet(?:es|ic)  (?<!signe du )(?<!signe de )cancers?(?! ascendant)  cancerous  metasta(?:sis|ses|tic)  tumou?rs?  hiv(?:[ -]positive|\+|/aids)?  fatty liver  epilepsy  epileptics?  multiple sclerosis  amyotrophic lateral sclerosis  motor neurone? disease  (?<!loi de )parkinson(?!'s law)(?:'s|s|ism)?(?: disease)?
@@ -110,13 +110,13 @@ _EN = _any(r"""
     (?:vitamin [a-z]\d{0,2}|iron|immune|g6pd|growth hormone|protein|zinc|iodine|calcium) deficiency  (?:gluten|lactose|food|dairy) intoleran(?:ce|t)  allergic to (?!(?:the )?(?:meetings?|change|work(?! gloves)|mondays?|hard|effort|exercise|paperwork|commitment|taxes)(?![a-z]))(?:the )?[a-z]{3,14}  (?:chronic|terminal|serious|mental|long-term) (?:illness(?:es)?|conditions?|pain)  (?:terminally|mentally|chronically) ill
     BODY (?:diseases?|cancer|tumou?rs?|surgery|transplants?|infections?|stones|injur(?:y|ies)|illness(?:es)?|pain|conditions?|stimulation|biopsy)  (?:heart|kidney|back|knee|hip|liver|lung|stomach|skin|eye|hearing|sleep|mental(?: health)?|joint|thyroid|prostate|bladder|breathing|respiratory|digestive|spinal|bowel) problems(?! (?:in|on|with|of) (?:the|this|that|line|our))  ORGAN (?:[a-z]{4,12} )?(?:failure|defects?|bypass|impairment|insufficiency|operation|trouble)  (?:hips?|knees?|joint|shoulder|heart valve|ankle) replacements?  (?:hearing|vision|memory) loss(?! (?:after (?:re|a re|the re|an? up)|is|function|weight|term|curve|fallback|of (?:signal|the)))  organ transplant  biopsy  biopsies  aphasia  (?:torn|ruptured) (?:rotator cuff|acl|[a-z]{0,10} ?ligaments?|meniscus|[a-z]{0,9} ?tendons?|muscle|cartilage|hamstring|achilles|appendix|spleen|disc)  deep brain stimulation  (?:tonsils|appendix|wisdom (?:tooth|teeth)|gallbladder) (?:out|removed)  dizziness  dizzy spells  folic acid  hair loss  blood thinners?  painkillers?  physical therapy  in vitro fertili[sz]ation  ivf  intensive care
     (?:broken|fractured|sprained|dislocated) (?:legs?|arms?|hips?|wrists?|ankles?|foot|ribs?|nose|hands?|fingers?|collarbone|jaw|toes?|neck|bones?|knee|shoulder|elbow)(?! (?:on (?:the|arrival)|in (?:transit|the box)))
-    chemo(?:therapy)?  radiotherapy  radiation therapy  immunotherapy  (?:h(?:a)?emo)?dialysis  insulin  antidepressants?  antipsychotics?  antiretrovirals?  corticosteroids?  methadone  gastric (?:bypass|sleeve)  bariatric surgery  c-section  caesarean  cesarean  (?:(?:high-risk|ectopic|twin) )?pregnanc(?:y|ies)  abortions?  menopause  maternity leave  wheelchairs?  (?:hearing|visually|mentally|physically)[ -]impaired  hard of hearing  (?<=in )rehab  nstemi  stemi  mrsa  (?:unstable )angina  post-?operative [a-z]{0,12} ?infections?"""
+    chemo(?:therapy)?  radiotherapy  radiation therapy  immunotherapy  (?:h(?:a)?emo)?dialysis  insulin(?: (?:pump|pen|injections?|shots?|resistance))?  antidepressants?  antipsychotics?  antiretrovirals?  corticosteroids?  methadone  gastric (?:bypass|sleeve)  bariatric surgery  c-section  caesarean  cesarean  (?:(?:high-risk|ectopic|twin) )?pregnanc(?:y|ies)  abortions?  menopause  maternity leave  wheelchairs?(?:[- ](?:bound|users?))?  (?:hearing|visually|mentally|physically)[ -]impaired  hard of hearing  (?<=in )rehab  nstemi  stemi  mrsa  (?:unstable )angina  post-?operative [a-z]{0,12} ?infections?"""
     .replace("BODY", _BODY_EN).replace("ORGAN", _ORGAN_EN).replace("NOT", "(?!(?:the|this|that|these|any|each|every|with|of|and|or|no|such|what|which|for|other|his|her|their|about|on|in|from|by|to|is|was|has|have|cause|causes|dutch|plant|rust|leaf|crops?|wheat|tree|olive|fish|mad|new|treat|prevent|fight|cure|spread|common|against|like|get|great|can|may|more|most|some|many|all)[^a-z])"))
 _AR_TAIL = (r"(?: (?:(?:ال)?(?:مزمن|حاد|شديد|خبيث|حميد|متقدم|مبكر|وراثي|رئوي|كلوي|كبدي|قلبي|دماغي|نصفي|رعاش|متعدد|لويحي|لويحيه|منجلي|درقي|بحري?|مناعي|ذاتي|عصبي|نفسي|جلدي|تنفسي|معوي|هضمي|بولي|دوالي|عظمي|حمراء|احمر|حمامي|حمامه|حمراء جهازيه|"
             r"وبائي|فيروسي|بكتيري|تاجي|رباعي|سفلي|علوي|ايمن|ايسر|ليمفاوي|لمفاوي|نقوي|روماتويدي|روماتيزمي|تقرحي|مالطي|نزفي|اقفاري|خلقي|شديده|ثلاثي|ثنائي القطب|اكتئابي|ذهاني|وسواسي|قهري|انسدادي|تحسسي|غذائي|موسمي|دائم|خفيف)[هين]{0,2}"
             r"|من النوع (?:ال)?(?:اول|ثاني|1|2)|النوع (?:ال)?(?:اول|ثاني|1|2)|(?:من )?(?:ال)?(?:درجه|مرحله) (?:ال)?(?:اولي|ثانيه|ثالثه|رابعه|اخيره|متقدمه|1|2|3|4)|(?:في |ب|تاع |متاع |ديال |بتاع )?BODY|[abc](?![a-z])|(?:سي|بي|اي|ا|ب|ج|د)(?![ء-ي]))" + r"){0,4}").replace("BODY", _BODY_AR)
 _AR_WORDS = _any(r"""
-    (?:ال)?(?:ديباكين|بلافيكس|اسبرين|اسبيرين|سيبرالكس|سيبراليكس|سيروكسات|سيرترالين|كاربامازيبين|سيتالوبرام|اسيتالوبرام|فلوكسيتين|كونكور|لازيكس|اوزمبك|مونجارو|هوميرا|زولوفت|لكسوميل|ليكسوميل|تيجريتول|تجريتول|كيبرا|لاميكتال|جانوفيا|دياميكرون|اماريل|يوتيروكس|بريدنيزون|بريدنيزولون|زاناكس|كلوميد|دوفاستون|دوفاستين|فياجرا|سياليس|روكتان|رواكوتان|ستراتيرا|افيكسور|سيمبالتا|ابيليفاي|زيبركسا|سيروكويل|هالدول|ريسبردال|تاموكسيفين|هيدروكسي كلوروكين|بروفين|فولتارين|نيكسيوم|اوميبرازول|فلاجيل|زيثروماكس|دوليبران|ايفيرالغان|سينتروم|[ء-ي]{3,12}(?:ستاتين|سارتان|برازول|ميسين|سيلين|فلوكساسين|جليبتين|غليبتين|ريدون|اوكسيتين))
+    (?:ال)?(?:ديباكين|بلافيكس|اسبرين|اسبيرين|سيبرالكس|سيبراليكس|سيروكسات|سيرترالين|كاربامازيبين|سيتالوبرام|اسيتالوبرام|فلوكسيتين|كونكور|لازيكس|اوزمبك|مونجارو|هوميرا|زولوفت|لكسوميل|ليكسوميل|تيجريتول|تجريتول|كيبرا|لاميكتال|جانوفيا|دياميكرون|اماريل|يوتيروكس|بريدنيزون|بريدنيزولون|زاناكس|كلوميد|دوفاستون|دوفاستين|فياجرا|سياليس|روكتان|رواكوتان|ستراتيرا|افيكسور|سيمبالتا|ابيليفاي|زيبركسا|سيروكويل|هالدول|ريسبردال|تاموكسيفين|هيدروكسي كلوروكين|بروفين|فولتارين|نيكسيوم|اوميبرازول|فلاجيل|زيثروماكس|دوليبران|مادوبار|مودوبار|سينيميت|سوفالدي|هارفوني|ليفو[تث]يروكس(?:ين)?|نالتريكسون|املوديبين|نيفيديبين|ايفيرالغان|سينتروم|[ء-ي]{3,12}(?:ستاتين|سارتان|برازول|ميسين|سيلين|فلوكساسين|جليبتين|غليبتين|ريدون|اوكسيتين|تريبتان|زيبام|زولام|كونازول|نيدازول|كسابان|ليفلوزين|سيكلوفير|بوفير|رولول|نولول))
     (?:ال)?(?:ميثوتركسات|ميتوتركسات|ميتفورمين|[جغق]لوكوفاج|باراسيتامول|بنادول|مورفين|ترامادول|وارفارين|هيبارين|اموكسيسيلين|اوجمنتين|بروزاك|ليريكا|ريتالين|فنتولين|كورتيكويد|مضاد حيوي|مضادات حيويه|مميعات الدم|مسيلات الدم|مسكنات|مهدئات|ادويه نفسيه)  (?:ال)?(?:دياليز|دياليزه)  (?:(?<=بدا )|(?<=بدات )|(?<=بدت )|(?<=اخذ )|(?<=اخد )|(?<=دير )|(?<=عمل )|(?<=لسات )|(?<=لسه )|(?<=علاج )|(?<=لاج ب)|(?<=عالج ب)|(?<=دواء )|(?<=دوا )|(?<=بعد )|(?<=تحت ))(?:ال)?كيماوي
     (?:ال)?حقن (?:ال)?مجهري  اطفال (?:ال)?انابيب  تساقط (?:ال)?شعر  (?:المياه|المويه|الميه) (?:ال)(?:بيضاء?|زرقاء?)(?! (?:ل|صافي))  (?:ال)?شرخ (?:ال)?شرجي  (?:ال)?(?:بوحمرون|بوشوكه|بوشويكه|بوزقاق)  (?:ال)?اكتئاب ما بعد الولاده  حمي المستنقعات  نوب(?:ه|ات) (?:ال)?(?:صداع|تشنج)  (?:ال)?تكميم (?:ال)?معده  استبدال (?:ال)?(?:مفصل|ركبه|ورك|صمام(?! (?:ال)?(?:ماء|مياه|غاز|زيت|بخار|امان|ضغط)))  استئصال (?:ال)?(?:كيس|ورم|رحم|ثدي|لوز|زائده|مراره|كليه)[ء-ي]*(?: (?:ال)?(?:علي|من|في) (?:ال)?[ء-ي]+)?  ذات (?:ال)?رئه  داء (?:ال)?سيلياك  مرض الشريان التاجي
     (?:ال)?ازمه (?:ال)?(?:قلبيه|ربو|تنفسيه)  (?:ال)?(?:دعامه|دعامتين|دعامات) (?:في |ب|لل?)(?:ال)?(?:قلب|شريان|شرايين)  (?:ال)?كلي ملتهبه  (?:ال)?راديو(?= ?(?:$|[.،,\n]))(?<=علي الراديو)  كرسي متحرك  جلسات (?:ال)?نطق  خدر(?:ان)? (?:في |ب)(?:ال)?[ء-ي]+  ولاده قيصريه  (?<=عملت )قيصريه  اعمي منذ (?:ال)?ولاده  تعبانه? نفسيا  (?:ال)?(?:معاق|معاقه|معاقين|معوق|معوقه|معوقين|كفيف|كفيفه|مكفوفين?|ضرير|ضريره)(?: (?:حركيا|ذهنيا|سمعيا|بصريا|جسديا))?  (?:ال)?(?:اصم|صماء) و(?:ال)?(?:ابكم|بكماء)  (?:ال)?حبلي  اجهضت(?! (?:ال)?(?:مشروع|محاول|عملي|خط|هجوم|مفاوض))  (?:ال)?اجهاض(?! (?:ال)?(?:مشروع|محاول|عملي|خط|هجوم|مفاوض))  (?<=ركب )(?:دعامه|دعامتين|دعامات)  اجازه (?:ال)?(?:امومه|وضع|ولاده)  (?:ال)?حمل(?= (?:ديالي|متاعي|تاعي|بتاعي|في الشهر|بتوام|خارج الرحم))
@@ -124,14 +124,14 @@ _AR_WORDS = _any(r"""
     (?<!برج )(?:ال)?سرطان(?:ات|يه?)?(?! (?:ال)?بحر)  (?:ال)?(?:ورم|اورام)(?= (?:ال)?(?:خبيث|حميد|سرطاني|ليفي|دبقي|في|ب|BODY))  (?:ال)?(?:لوكيميا|ليمفوما|لمفوما|ميلانوما)  (?:ال)?ابيضاض الدم  (?:ال)?ايدز  السيدا  سيدا(?! [ء-ي]+ا(?![ء-ي]))  (?:فيروس )?نقص المناعه(?: (?:ال)?(?:مكتسبه?|بشريه?)){0,2}  (?:فيروس )?(?:ال)?كبد (?:ال)?وبائي  فيروس (?:الكبد|سي|بي|كبدي)
     (?:ال)?التهاب(?:ات)?(?= (?:(?:في |ب)?BODY|(?:ال)?(?:مزمن|حاد|شديد|بكتيري|فيروسي)))  (?!(?:فشل|تلف|انسداد|قصور|هبوط|ضعف|تمزق|شرخ|انفصال|كسر|تسارع|اضطراب) كلي(?![ء-ي])(?! (?:حاد|مزمن))|كسر قلبي)(?:ال)?(?:تليف|تشمع|تشحم|تضخم|ضمور|اعتلال|تكيس|تكيسات|انسداد|احتشاء|قصور|فشل|هبوط|نزيف|ورم|كسر|كسور|تمزق|شرخ|خلع|بتر|استئصال|زراعه(?! (?:ال)?لوز)|زرع(?! (?:ال)?لوز)|انفصال|ثقب|ضيق|تشوه|حصي|حصوات|حصوه|حصاه|قرحه|خشونه|هشاشه|ضعف|انزلاق|ارتخاء|تصلب|تاكل|جفاف|تسارع|اضطراب|تجلط|انحراف|تشنج)(?: في| ب)? BODY
     (?:ال)?(?:فشل|قصور) (?:ال)?(?:كلوي|قلبي|كبدي|رئوي|تنفسي|درقي)  (?:ال)?(?:جلطه|جلطات|سكته|ذبحه)(?: (?:ال)?(?:دماغيه|قلبيه|صدريه|رئويه|في [ء-ي]+))?  (?:ال)?(?:ارتفاع|انخفاض|هبوط)(?: في)? (?:ضغط الدم|السكر في الدم|الكوليسترول|سكر الدم|كوليسترول)  ضغط الدم(?: المرتفع)?  (?:ال)?ربو  الصرع  صرع(?! ال)
-    (?:ال)?تصلب (?:ال)?(?:متعدد|لويحي)  (?:ال)?(?:باركنسون|زهايمر|الزهايمر|خرف|اكتئاب|فصام|انفصام|رهاب|ذهان)  (?:(?:مرض|طيف) )?التوحد(?! (?:ضد|مع|في وجه))  (?:مرض|طيف) توحد  (?:ال)?شلل (?:ال)?(?:رعاش|نصفي|رباعي|دماغي|اطفال|سفلي|كلي)  شلل في BODY  (?:ال)?وسواس (?:ال)?قهري  اضطراب(?:ات)? (?:ثنائي القطب|القلق|نفسيه?|الشخصيه|طيف التوحد|ما بعد الصدمه|الاكل|النوم|وجداني)
+    (?:ال)?تصلب (?:ال)?(?:متعدد|لويحي)  (?:ال)?(?:باركنسون|زهايمر|الزهايمر|خرف|اكتئاب|فصام|انفصام|رهاب|ذهان)  (?:(?:مرض|طيف) )?التوحد(?! (?:ضد|مع|في وجه))  (?:مرض|طيف) توحد  (?:ال)?شلل (?:ال)?(?:رعاش|نصفي|رباعي|دماغي|اطفال|سفلي|كلي)  شلل في BODY  (?:ال)?تمزق (?:في |ب)?(?:ال)?(?:رباط|اربطه|وتر|اوتار|عضل[ء-ي]*|غضروف)(?: (?:ال)?(?:صليبيه?|اماميه?|خلفيه?|هلاليه?))?  شد عضلي  (?:ال)?وسواس (?:ال)?قهري  اضطراب(?:ات)? (?:ثنائي القطب|القلق|نفسيه?|الشخصيه|طيف التوحد|ما بعد الصدمه|الاكل|النوم|وجداني)
     (?:ال)?متلازمه [ء-ي]+(?: ال[ء-ي]+){0,2}  فقر (?:في )?(?:ال)?دم  (?:ال)?(?:انيميا|ثلاسيميا|تلاسيميا|هيموفيليا|(?<!مدينه )ناعور|كوليرا|ملاريا|تيفوئيد|تيفويد|تايفويد|تيفوييد|بلهارسيا|درن|نكاف|صدفيه|بهاق|اكزيما|هربس|روماتيزم|روماتويد|رثيه|نقرس|لشمانيا|بوصفير|بوزلوم|بو زلوم|يرقان|صفراء الكبد)  (?:ال)?سل (?:ال)?رئوي  (?:مرض )?الجرب  (?:ال)?جدري(?: الماء)?  (?:ال)?سعال ديكي
     (?:ال)?حمي (?:ال)?(?:مالطيه|تيفوئيد|تيفيه|ضنك|صفراء|روماتيزميه|شوكيه|قلاعيه)  (?:ال)?ذئبه (?:ال)?(?:حمراء|حماميه)  (?:ال)?ذئبه الحمراء  (?:ال)?هشاشه (?:ال)?عظام  (?:ال)?ديسك (?:في |ب)(?:ال)?(?:رقب|ظهر|ركب)[ء-ي]*  ثقب (?:في )?(?:ال)?طبله(?: الاذن)?  (?:ال)?انزلاق (?:ال)?غضروفي  عرق النسا  (?:ال)?قولون (?:ال)?(?:عصبي|تقرحي)  (?:ال)?قرحه (?:ال)?(?:معده|هضميه|اثني عشر|اثنا عشر|معديه)  (?:داء |مرض |ب)?(?<!\d )كرون(?! (?:سويدي|نرويجي|دنماركي|تشيكي|ايسلندي))  (?:ال)?بواسير  (?:ال)?ناسور  (?:ال)?فتق(?: [ء-ي]+)?
-    (?:ال)?زائده (?:ال)?دوديه  (?<!لون )الماء (?:ال)?(?:ابيض|ازرق)(?= (?:في|ب)| ?[.،,:\n]| ?$)  (?:ال)?(?:جلوكوما|غلوكوما)  (?:ال)?صمم(?= (?:كلي|جزئي|تام|في))  الصمم  (?:ال)?(?:عمي (?:ليلي|كلي|جزئي)|دوالي (?:ال)?(?:ساقين|ساق|مريء|خصيه|رجلين)|عقم(?! ال)|بهاق|غرغرينا|غنغرينا)  بطانه الرحم المهاجره  سمنه مفرطه  السمنه المفرطه  (?:ال)?ادمان (?:علي )?(?:ال)?(?:مخدرات|كحول|حشيش|مهدئات|تبغ)  حساسيه (?:من |ضد |تجاه |ل)?(?:ال)?(?:قمح|جلوتين|غلوتين|حليب|فول|بنسلين|لاكتوز|بيض|مكسرات|اسبرين|سمك|غبار|صدر|صدريه|جلد|جلديه|انف|موسميه|طعام|دواء|فستق|لقاح)[ء-ي]*(?: (?:ال)?سوداني)?
+    (?:ال)?زائده (?:ال)?دوديه  (?<!لون )الماء (?:ال)?(?:ابيض|ازرق)(?= (?:في|ب)| ?[.،,:\n]| ?$)  (?:ال)?(?:جلوكوما|غلوكوما)  (?:ال)?صمم(?= (?:كلي|جزئي|تام|في))  الصمم  (?:ال)?(?:عمي (?:ليلي|كلي|جزئي)|دوالي (?:ال)?(?:ساقين|ساق|مريء|خصيه|رجلين)|عقم(?! ال)|بهاق|غرغرينا|غنغرينا)  بطانه الرحم المهاجره  سمنه مفرطه  السمنه المفرطه  (?:ال)?ادمان (?:علي )?(?:ال)?(?:مخدرات|كحول|حشيش|مهدئات|تبغ)  حساسيه (?:شديده |مفرطه |خفيفه )?(?:من |ضد |تجاه |ل)?(?:ال)?(?:قمح|جلوتين|غلوتين|حليب|فول|بنسلين|لاكتوز|بيض|مكسرات|اسبرين|سمك|غبار|صدر|صدريه|جلد|جلديه|انف|موسميه|طعام|دواء|فستق|لقاح)[ء-ي]*(?: (?:ال)?سوداني)?
     (?:ال)?(?:كساح|كزاز|غيبوبه|استسقاء|ثعلبه|قوباء|جذام)  سلس (?:ال)?بول  (?:ال)?ارتجاع (?:ال)?(?:مريئي|مريء|معدي)  ارتجاج (?:في )?(?:ال)?(?:مخ|دماغ|دماغي)  داء الكلب  ايبولا  جدري (?:القرود|القرده)  سوء (?:ال)?تغذيه  الشفه الارنبيه  (?:ال)?قدم (?:ال)?سكريه?  (?:ال)?حزام (?:ال)?ناري(?! (?:علي|حول) (?:ال)?(?:مدينه|قطاع|غزه|حي|بلده|قريه))  (?:ال)?صداع (?:ال)?نصفي
     حمي (?:ال)?بحر (?:ال)?(?:ابيض )?(?:ال)?متوسط  (?<!فاتوره )كهرباء زائده(?: في (?:المخ|الدماغ))?  نقص (?:في )?(?:فيتامين [ء-ي]{1,3}|(?:ال)?(?:حديد|كالسيوم|صفائح|كريات)|هرمون [ء-ي]+|النمو|نمو)  فرط (?:نشاط )?(?:في )?(?:(?:ال)?غده(?: (?:ال)?درقيه)?|(?:ال)?حركه(?: وتشتت الانتباه)?|ضغط الدم)  (?:خمول|كسل|نشاط) (?:في )?(?:ال)?غده(?: (?:ال)?درقيه)?  تشتت (?:ال)?انتباه(?! (?:اثناء|خلال))  ماء (?:علي|في) الرئه  صعوبات (?:ال)?تعلم  اسهال مزمن  امساك مزمن
     (?:ال)?(?:حمل خارج الرحم|حمل عنقودي)  (?:ال)?اعاقه (?:ال)?(?:حركيه|ذهنيه|سمعيه|بصريه|جسديه|عقليه)  معاق(?:ه|ين)? (?:حركيا|ذهنيا|جسديا|بصريا|سمعيا)  (?:محاوله|محاولات) انتحار  نوب(?:ه|ات) (?:ال)?(?:هلع|صرع|قلبيه|ربو|ذعر|قلق)
-    (?:ال)?عمليه? (?:ال)?(?:فتق|جراحيه|قيصريه|قلب مفتوح|تكميم|تحويل مسار|ليزك|قسطره|بتر)(?: (?:في |ب|علي )?BODY)?  (?:ال)?تغيير (?:ال)?(?:مفصل|ركبه|صمام|ورك)  (?:ال)?قسطره(?! (?:ال)?(?:بيانات|بول الات))(?: (?:في |ب)?BODY)?  (?:ال)?راديو ?تيرابي  (?:ال)?شيميو(?: ?تيرابي)?  (?:ال)?عمليه? (?:ال)?(?:استئصال|زراعه|زرع|شفط|منظار) (?:في |ب|علي )?BODY  عمليه (?:في |ب|علي )?BODY(?: (?:ال)?(?:مفتوح|دوديه|سفلي))?  (?:ال)?(?:قسطره|جراحه) (?:في )?(?:BODY|(?:ال)?(?:تجميليه|قلبيه|عصبيه|تقويميه|بوليه|تنظيريه|دقيقه|عامه|عاجله))  (?:جلسات |جلسه )?(?:ال)?(?:غسيل|غسل) (?:ال)?(?:كلي|كلوي|كليه|كليتين|كلويه)  (?:جلسات |جلسه )(?:ال)?(?:غسيل|كيماوي|كيميائي|علاج [ء-ي]+|علاج الطبيعي|نفسيه)
+    (?:ال)?عمليه? (?:ال)?(?:فتق|جراحيه|قيصريه|قلب مفتوح|تكميم|تحويل مسار|ليزك|قسطره|بتر)(?: (?:في |ب|علي )?BODY)?  (?:ال)?تغيير (?:ال)?(?:مفصل|ركبه|صمام|ورك)  (?:ال)?قسطره(?! (?:ال)?(?:بيانات|بول الات))(?: (?:في |ب)?BODY)?  (?:ال)?راديو ?تيرابي  (?:ال)?شيميو(?: ?تيرابي)?  (?:ال)?عمليه? (?:ال)?(?:استئصال|زراعه|زرع|شفط|منظار) (?:في |ب|علي )?BODY  عمليه (?:في |ب|علي )?BODY(?: (?:ال)?(?:مفتوح|دوديه|سفلي))?  (?:ال)?(?:قسطره|جراحه) (?:في )?(?:BODY|(?:ال)?(?:تجميليه|قلبيه|عصبيه|تقويميه|بوليه|تنظيريه|دقيقه|عامه|عاجله))(?! في (?:هيكل|ميزانيه|نظام|اداره|(?:ال)?تكاليف|(?:ال)?اقتصاد))  (?:جلسات |جلسه )?(?:ال)?(?:غسيل|غسل) (?:ال)?(?:كلي|كلوي|كليه|كليتين|كلويه)  (?:جلسات |جلسه )(?:ال)?(?:غسيل|كيماوي|كيميائي|علاج [ء-ي]+|علاج الطبيعي|نفسيه)
     (?:ال)?علاج (?:ال)?(?:فيزيائي|طبيعي|كيميائي|كيماوي|اشعاعي|هرموني|مناعي|نفسي|بالكيماوي|بالاشعه)  (?:ال)?(?:انسولين|كورتيزون|كورتيزونات|كورتيكويدات)  مضادات (?:ال)?(?:اكتئاب|ذهان|تخثر)  دعامه?(?:ات)? (?:في |ب)?(?:ال)?(?:قلب|شريان|شرايين)[ء-ي]*  مثبطات المناعه""".replace("BODY", _BODY_AR))
 _NAMED = re.compile(rf"{_START}(?P<v>(?:{_FR}|{_GREEK}|{_MEDICINE})(?<![ -]){_TAIL_FR}){_STOP}")
 _PRE_EN = r"(?:(?:type (?:\d|i{1,2})|stage (?:\d|i{1,3}v?|iv)|grade \d|early[ -](?:onset|stage)|late[ -]stage|acute|chronic|severe|mild|metastatic|terminal|advanced|juvenile|gestational|congenital|viral|bacterial|seasonal|breast|lung|colon|skin|bone|brain|liver|kidney|prostate|ovarian|cervical|pancreatic|colorectal|stomach|thyroid|blood|bladder|throat|rheumatoid|psoriatic|septic|reactive|myeloid|lymphoid|lymphoblastic|lymphocytic|myelogenous|non-hodgkin'?s?|small[ -]cell|ulcerative|allergic|unstable|traumatic|total|partial|peripheral|diabetic|coronary|obstructive|bilateral|recurrent|idiopathic) ){0,4}"
@@ -139,20 +139,25 @@ _NAMED_EN = re.compile(rf"{_START}(?P<v>{_PRE_EN}(?:{_EN}|{_GREEK}|{_MEDICINE})(
 _NAMED_AR = re.compile(rf"{_AR}(?P<v>{_AR_WORDS}{_AR_TAIL}){_END}")
 
 # In capitals only: "aids" helps, "sep" is a month, "ms" a part of a second.
-_CAPITALS = re.compile(r"(?<![\w-])(?P<v>(?<!HEARING )(?<!VISUAL )(?<!TEACHING )(?<!STUDY )AIDS|ALS|OCD|COPD|IBS|PCOS|HPV|BPCO|VIH|HIV|TDAH|ADHD|SOPK|PTSD|DMLA|RCH)(?![\w-])")
+_CAPITALS = re.compile(r"(?<![\w-])(?P<v>(?<!HEARING )(?<!VISUAL )(?<!TEACHING )(?<!STUDY )AIDS|ALS|OCD|COPD|IBS|PCOS|HPV|BPCO|VIH|HIV|TDAH|ADHD|SOPK|PTSD|DMLA|RCH|HTN|T[12]DM?|DVT)(?![\w-])")
 # Words with other meanings, only behind a person: "l'enceinte du stade", "an option is disabled", "حامل الشهادة".
 _WHO_FR = r"(?:j'|je |t'|tu |il |elle |ils |elles |qui |fils |fille |mari |femme |epouse |epoux |frere |soeur |mere |pere |maman |papa |collegue |employee? |salariee? |enfant |cousine? |voisine? |eleve |patiente? |cliente? |candidate? |amie? |oncle |tante |personnes? |neveu |niece |etudiante? |copine |copain |belle-soeur |assuree? )"
 _WHO_EN = r"(?:he|she|i|who|son|daughter|husband|wife|brother|sister|mother|father|mom|mum|dad|employee|worker|colleague|child|kid|boy|girl|man|woman|patient|client|candidate|aunt|uncle|friend|neighbou?r|student|boss|manager)"
 _WHO_AR = r"(?:هو|هي|انه|انها|لانه|لانها|ابنه|ابنته|ابنها|ابنتها|ابنتي|ابني|ولدي|ولده|ولدها|بنتي|بنته|اخي|اخوي|خويا|اختي|ابي|ابوي|امي|والدي|والدتي|زوجي|زوجته|الموظفه?|الطالبه?|الطفله?|رجل|شخص|طفله?|ولد|بنت|امراه|جدي|جدتي|عمي|خالي|المولود|زميلي|زميلتي)"
+_MONTHS_FR = r"enceintes?(?: (?:de|depuis) [a-z0-9,]{1,8} (?:mois|semaines?)(?![a-z])| de (?:jumeaux|triples)(?![a-z]))?"
+_MONTHS_AR = r"(?: (?:في |ب|من |منذ )(?:ال)?(?:شهر|اسبوع)(?:ها)? (?:ال)?(?:اول|ثاني|ثالث|رابع|خامس|سادس|سابع|ثامن|تاسع|اخير|\d{1,2})| (?:منذ |من )(?:[ء-ي]{3,6} )?(?:شهر|شهرين|اشهر|شهور|اسابيع)| بتوام(?:ين)?)?"
 _PERSON_FR = re.compile(rf"(?<![a-z]){_WHO_FR}(?:(?:l'|m'|s')?(?:est|suis|es|sont|etait|etaient|etais|sera|serait|sois|soit|reste|devient|devenue?s?|nee?s?|tombe[er]?|a ete|se dit|se retrouve|etant)(?: (?:tombee|deja|de nouveau|devenue?|nee?|completement|partiellement|totalement|presque|aussi|toujours|un peu|un|une|tres|a moitie|enfin)){{0,2}} )?"
-                        r"(?P<v>enceintes?|sourde?s?|aveugles?|handicapee?s?|paralysee?s?|invalides?|alcooliques?|bipolaires?|depressi(?:f|ve)s?|cardiaques?|muette?s?|steriles?|schizophrenes?|drepanocytaires?|suicidaires?|toxicomanes?)(?! (?:de l'(?:entreprise|amour)|a la |aux? |acoustique))(?![a-z])|"
-                        r"(?<![a-z])(?:etant |femmes? |salariees? |collegues? |suis |tombee? )(?P<w>enceintes?)(?![a-z])|(?<![a-z])(?P<x>enceinte(?= (?:de |depuis )(?:\d|un|deux|trois|quatre|cinq|six|sept|huit|jumeaux|plusieurs)))|"
+                        r"(?P<v>{_MONTHS_FR}|sourde?s?|aveugles?|handicapee?s?|paralysee?s?|invalides?|alcooliques?|bipolaires?|depressi(?:f|ve)s?|cardiaques?|muette?s?|steriles?|schizophrenes?|drepanocytaires?|suicidaires?|toxicomanes?)(?! (?:de l'(?:entreprise|amour)|a la |aux? |acoustique))(?![a-z])|"
+                        rf"(?<![a-z])(?:etant |femmes? |salariees? |collegues? |suis |tombee? |est |etait |sera |serait )(?:(?:deja|actuellement|de nouveau|encore) )?(?P<w>{_MONTHS_FR})(?![a-z])|(?<![a-z])(?P<x>enceinte (?:de |depuis )(?:\d{{1,2}}|un|deux|trois|quatre|cinq|six|sept|huit|plusieurs) (?:mois|semaines?)|enceinte de jumeaux)(?![a-z])|"
                         r"(?<![a-z])(?:attend(?:s|ons)?|attendait) (?P<y>un (?:bebe|enfant|heureux evenement)|des jumeaux)(?![a-z]| (?:de [a-z0-9]{1,9} (?:ans|mois)|de (?:la|sa|son|cette) |de l'|age))|(?<![a-z])(?:elle|j'|elle a|j'ai|a|ai) (?P<z>accouchee?|avortee?)(?![a-z]| d'une souris)")
-_PERSON_EN = re.compile(rf"(?<![a-z]){_WHO_EN}(?:'s|'m| is| am| are| was| were| has been| became| went| got| is getting)(?: (?:now|also|both|currently|born|partially|totally|legally|completely|clinically|severely|very|an?|going|almost|\d{{1,2}} (?:weeks|months)|[a-z]{{3,5}} (?:weeks|months))){{0,2}} (?P<v>pregnant|deaf|blind|disabled|paraly[sz]ed|handicapped|bipolar|alcoholic|infertile|depressed|suicidal|schizophrenic|wheelchair[- ]bound|mute|epileptic|autistic|expecting(?: a (?:baby|child)| twins)?)(?! (?:to|by) )(?![a-z])|"
-                        r"(?<![a-z])(?:(?:be|weeks|months|get|got|while|when|if|are) (?P<w>pregnant)|(?P<x>pregnant)(?= (?:wom[ae]n|colleague|employee|wife|sister|with|worker|patient|teacher|mother|daughter|for)))(?![a-z])")
+_PERSON_EN = re.compile(rf"(?<![a-z]){_WHO_EN}(?:'s|'m| is| am| are| was| were| has been| became| went| got| is getting)(?: (?:now|also|both|currently|born|partially|totally|legally|completely|clinically|severely|very|an?|recovering|going|almost|\d{{1,2}} (?:weeks|months)|[a-z]{{3,5}} (?:weeks|months))){{0,2}} (?P<v>pregnant|deaf|blind|disabled|paraly[sz]ed|handicapped|bipolar|alcoholic|infertile|depressed|suicidal|schizophrenic|wheelchair[- ]bound|mute|epileptic|autistic|expecting(?: a (?:baby|child)| twins)?)(?! (?:to|by) )(?![a-z])|"
+                        r"(?<![a-z])(?:(?:be|weeks|months|get|got|while|when|if|are|is|was|currently) (?P<w>pregnant)|(?P<x>pregnant)(?= (?:wom[ae]n|colleague|employee|wife|sister|with|worker|patient|teacher|mother|daughter|for)))(?![a-z])")
 _PERSON_AR = re.compile(rf"(?<![ء-ي])[وف]?{_WHO_AR} (?:(?:هو|هي|كان|كانت|راه|راهي|ولد|ولدت|مولود|مولوده|شبه|اصبح|اصبحت|صار|صارت|باقي) ){{0,2}}(?P<v>(?:ال)?(?:اصم|صماء|ابكم|بكماء|اعمي|عمياء|مشلول|مشلوله|مدمن|مدمنه|مقعد|مقعده|عقيم)(?: و(?:ال)?(?:ابكم|بكماء))?)(?![ء-ي])|"
-                        r"(?<![ء-ي])[وف]?(?:هي|انا|انها|لانها|كانت|راني|راهي|[ء-ي]{1,8}(?:تي|ته|اتي)|مرات [ء-ي]{2,8}|امراه|مراه|موظفه|سيده|زميله) (?P<w>(?:ال)?(?:حامل|حامله|حبله|بالحمل))(?![ء-ي]| (?:ال)?(?:شهاده|بطاق|جواز|رخص|لقب|هاتف|صف|سهم|اسهم|راي))|"
-                        r"(?<![ء-ي])(?P<x>حامل)(?= (?:في|منذ|ب|من)(?: |ال)(?:ال)?(?:شهر|اسبوع|توام|اشهر|[ء-ي]+ اشهر))|(?<![^\W_])(?:m?rati|marti|mart(?:ou|i|o)|mrat(?:ou|i|o|y)|zawjti|okhti|ena|ana|rani|rahi|hiya) (?:rahi )?(?P<y>(?:7|h)(?:amla|amel|ebla|obla))(?![^\W_])")
+                        r"(?<![ء-ي])[وف]?(?:هي|انا|انها|لانها|كانت|راني|راهي|[ء-ي]{1,8}(?:تي|ته|اتي)(?: [ء-ي]{3,9})?|(?:مرات|السيده|الموظفه|الزميله) [ء-ي]{2,9}|امراه|مراه|موظفه|سيده|زميله) (?P<w>(?:ال)?(?:حامل|حامله|حبله|بالحمل)" + _MONTHS_AR + r")(?![ء-ي]| (?:ال)?(?:شهاده|بطاق|جواز|رخص|لقب|هاتف|صف|سهم|اسهم|راي))|"
+                        rf"(?<![ء-ي])(?P<x>حامل(?= (?:في|منذ|ب|من)(?: |ال)(?:ال)?(?:شهر|اسبوع|توام|اشهر|[ء-ي]+ اشهر)){_MONTHS_AR})(?![ء-ي])|(?<![^\W_])(?:m?rati|marti|mart(?:ou|i|o)|mrat(?:ou|i|o|y)|zawjti|okhti|ena|ana|rani|rahi|hiya|hia|suis|est) (?:rahi )?(?P<y>(?:7|h)(?:amla|amel|ebla|obla))(?![^\W_])")
+# "Julie est sourde", "[PER_1] is deaf": not of love and justice, which are blind in every language.
+_A_NAME = re.compile(r"(?<![^\W_])(?![LDCQSJMNT][’'])(?!(?:Love|Justice|Faith|Hope|Luck|Fortune|Test|Study|Review|Trial|Date|Amour|Foi|Chance|Confiance|Bruit|Son|Choc)[^\w])(?:\[[A-Z][A-Z_]{1,14}_[A-Z]{0,5}\d{1,7}\]|[A-ZÀ-Ý][\w'’-]{1,20}(?: [A-ZÀ-Ý][\w'’-]{1,20}){0,2}) (?:est|était|is|was)(?: (?:née?|born|devenue?|now|presque|totalement|partiellement|partially|completely|almost|aussi|also)){0,2} "
+                     r"(?P<v>sourde?|aveugle|malentendante?|handicapée?|schizophrène|suicidaire|deaf|blind|handicapped|schizophrenic|suicidal)(?![^\W_])(?! (?:aux?|à|to|by|de|test|review|date|spot)(?![^\W_]))")
 # Codes of the international list: "ICD-10: E11.9", "CIM-10 F32.1"
 _CODE = re.compile(r"(?i)(?<![^\W_])(?:icd|cim)(?:[ -]?(?:9|10|11)(?:-?cm)?)?(?: ?codes?)?[ \t:=#(]{1,4}(?P<v>[A-Z]\d[\dA-Z](?:\.?[\dA-Z]{1,4})?(?:[,;/ ]{1,2}[A-Z]\d\d(?:\.\d{1,2})?){0,6})(?![\w])")
 
@@ -163,7 +168,7 @@ _LOOSE_FR = _any(r"""depressions?(?! (?:au large|atmospherique|economique|tropic
     otites?  crises? de nerfs?  caillots?  chirurgie  pontage  coup de chaleur  jambe cassee  bras casse  (?:mst|ist)(?![a-z])  brulures?  begaiement  strabisme  deprime""")
 _ILL_FR = (r"(?:atteinte?s?|souffr[a-z]{1,6}|malades?|hospitalisee?s?|soignee?s?|traitee?s?|suivie?s?|operee?s?|antecedents?|absente?s?|decedee?s?|morte?s?|arretee?s?|arret(?: maladie| de travail)?|guerie?s?|cause|raison|suite|convalescence|remis[es]{0,2}|remettre|porteu(?:r|se)s?|subi[rte]?)"
            r"(?: actuellement| gravement| depuis [a-z0-9]{1,8} (?:ans?|mois))?(?: d'| de| du| des| pour| a cause d[eu'] ?| suite a| a| aux?)")
-_HAS_FR = r"(?:(?<![a-z])(?<! y )(?:j'|n'|m'|t'|l'|qu'il |qu'elle )?(?:a|ai|ont|as|avait|avez|avons|aurait|fait|faisait|fais|eu|eue|attrape|contracte|developpe|declare|soigne|traite|cache)(?: eu| fait| encore| deja| toujours| aussi| une grosse| une forte)?)"
+_HAS_FR = r"(?:(?<![a-z])(?<! y )(?:j'|n'|m'|t'|l'|qu'il |qu'elle )?(?:a|ai|ont|as|avait|avez|avons|aurait|fait|faisait|fais|eu|eue|(?<!\d )g|jai|attrape|contracte|developpe|declare|soigne|traite|cache)(?: eu| fait| encore| deja| toujours| aussi| une grosse| une forte)?)"
 _THE_FR = r"(?: ?(?:un|une|des|de|du|d'|le|la|les|l'|sa|son|ses|ma|mon|leur|sur))?(?: (?:grosse|forte|grave|legere|petite|severe|importante|double|vilaine|sorte de|probleme de|problemes de)){0,2}"
 _SAID_FR = re.compile(rf"{_START}(?:(?:{_ILL_FR}|{_HAS_FR}(?= (?:un|une|des|de|du|d'|le|la|les|l'))){_THE_FR}|(?:sa|son|ses|ma|mon|mes|leur|votre|ta|ton)) ?(?P<v>{_LOOSE_FR}{_TAIL_FR}){_STOP}(?! (?:\d|de \d|numerique|sociale|economique|financiere|informatique|electrique|budgetaire))")
 # "malade du coeur", "mal au dos", "opéré du genou", "greffe de rein"
@@ -175,7 +180,7 @@ _NEXT_FR = r"(?:[ -](?:[a-z-]{3,}(?:iques?|aires?|al|ale|ales|aux|eux|euse|euses
 _FREE_FR = re.compile(rf"{_START}(?:(?<!a )(?<!ont )(?<!avons )(?<!avoir )atteinte?s? (?:d'une |d'un |de la |de l'|du |de |d')(?!(?:l'|la |le )?(?:objectif|cible|but|seuil|niveau|limite|quota|resultat|performance|majorite|plafond|retraite|vie privee|integrite|image|securite|confidentialite|nouve|record|plein fouet|sommet|bon port|age))(?:tres |grave |forme (?:rare |grave |severe )?d(?:e |'une? ))?|(?:m'a|lui a|leur a|t'a|nous a|vous a|a ete|ete|vient d'etre|etre)(?: recemment| enfin)? diagnostique(?:e?s?) (?:avec |d'|comme |une? |de |la |le |l'){{1,2}}|(?:m'a|lui a|leur a) (?:decouvert|detecte) une? )"
                       rf"(?!(?:accord|probleme|panne|bug|talent)[^a-z])(?P<v>[a-z][a-z'-]{{2,}}{_NEXT_FR}{{0,3}}){_STOP}")
 _LOOSE_EN = _any(r"""depression(?! (?:in|of) (?:the )?(?:19|18|20)\d\d)(?<!of the depression)  burn-?outs?  strokes?(?<!r strokes)(?<!'s strokes)(?<!his strokes)  (?:(?<=a )|(?<=bad )|(?<=his )|(?<=her )|(?<=my )|(?<=with ))cold(?= ?(?:$|[.,;:!?)\n]|(?:and|since|for|so|that|today|yesterday|last|this|but|now|again|or|from|right|when)[^a-z]))  (?:the )?flu  influenza  covid(?:-?19)?  coronavirus  anxiety  stress(?! (?:(?:at|in|on) the (?!office|workplace|job)|test|level|concentration))  fractures?  infections?  allerg(?:y|ies)  paralysis  disabilit(?:y|ies)  vertigo  fevers?  gout  tb  ms(?! (?:office|teams|word|excel|access|project|sql|windows|dos|build|degree|outlook|paint|store|azure|visio|in|edge|planner|forms|sharepoint|power|onenote|loop|copilot|exchange|dynamics|server|certified|exam)[^a-z])  concussion
-    addictions?(?: to [a-z]{4,12})?  seizures?  exhaustion  infertile  cysts?  nodules?  lumps?(?= (?:in|on|under) (?:his|her|my|the|one) )  polyps?  headaches?  backaches?  palpitations  high sugar  blood pressure  blood sugar  cholesterol  heart (?:issues?|trouble)  (?:nervous|mental) breakdown  schizoid  rash  acne  std(?! (?:dev|err|out|in|lib|deviation|error|:))  stis?  eating disorder""")
+    addictions?(?: to [a-z]{4,12})?  seizures?  exhaustion  infertile  cysts?  nodules?  lumps?(?= (?:in|on|under) (?:his|her|my|the|one) )  polyps?  headaches?  backaches?  palpitations  high sugar  blood pressure  blood sugar  cholesterol  heart (?:issues?|trouble)  (?:nervous|mental) breakdown  schizoid  rash  acne  gerd(?! (?:dam|talks|crisis|negotiations))  std(?! (?:dev|err|out|in|lib|deviation|error|:))  stis?  eating disorder""")
 _ILL_EN = (r"(?:(?:suffer(?:s|ed|ing)?|recover(?:s|ed|ing)?|died|dies|absent|sick|ill|off(?: work| sick)?|hospitali[sz]ed|treated|admitted|operated|diagnosed|battl(?:es|ed|ing)|fight(?:s|ing)|surviv(?:ed|or)|history|because|due|living|struggl(?:es|ed|ing)|cop(?:es|ing)|deal(?:s|t|ing)|leave|caught|has|have|had|having|got|gets|developed|contracted|"
            r"prone|passed away|died|on|victim|out|down)(?: (?:from|with|of|for|to|because of|due to))?)(?: (?:a|an|the|his|her|my|their|some|severe|chronic|mild|serious|acute|major|bad|minor|clinical|very|long-term|ongoing|recurrent|high|low|terrible|suspected|untreated)){0,3}")
 _SAID_EN = re.compile(rf"{_START}(?:{_ILL_EN}|(?:his|her|my|their|your|[a-z]{{3,}}'s)(?: (?:severe|chronic|recent|ongoing|long-term|postnatal))?) (?P<v>{_LOOSE_EN}){_STOP}(?! ?(?:[-_=]|is (?:getting|faster)|width|color|era|stage|test|price|call|start|war|drink|of (?!the (?:kidney|lung|eye|liver|leg|foot))|storage|front|weather|water))")
@@ -189,12 +194,13 @@ _LOOSE_AR = _any(r"""السكر(?! (?:في|ب))  الضغط(?! في)  سكر(?=(
     الصداع(?: النصفي)?  الكوليسترول  كوليسترول  كورونا  الكورونا  كوفيد(?:[ -]?19)?  الانفلونزا  انفلونزا  الحمي  حمي(?: شديده)?  قلق(?: مزمن| نفسي)?(?! (?:بشان|من|حول|ازاء|علي|بخصوص))  القلق  الاعاقه  اعاقه  السمنه  الادمان  ادمان  الخبيث  المرض الخبيث  مرض خبيث  المرض العضال  مرض (?:نفسي|مزمن|نادر|عقلي|وراثي|خطير|جلدي|عضال)  امراض(?: ال[ء-ي]+| مزمنه)?
     توحد  السل  سل  درن  الانهيار العصبي  انهيار عصبي  حاله نفسيه  الاختناق  (?:ال)?دوار(?: البحر)?(?= ?(?:$|[.،,:؟!\n]| و| شديد| مستمر))  الصفراء?(?= ?(?:$|[.،,؟!\n]))  دوخه  نزيف  كسر(?:ا|ين)? (?:في )?(?:ال)?(?:يد|ذراع|ساق|قدم|كتف|حوض|انف|ركبه|رجل|ضلع|كاحل|اصبع|جمجمه)[ء-ي]*  حروق  جروح  تسمم(?: غذائي)?  اغماء  الم (?:في |ب)?(?:ال)?[ء-ي]{2,}  الام (?:في |ب)?(?:ال)?[ء-ي]{2,}  وجع (?:في |ب)?(?:ال)?[ء-ي]{2,}  الزهري  السيلان  الحصبه  الحصبه الالمانيه  اجهاض  الاجهاض  ارتفاع (?:في )?(?:الضغط|السكر)  البروستات[اه]?  العقم  النقرس  الفتق  الزائده  المراره  البواسير  الدوالي  الشلل  شلل""")
 _SAID_AR = re.compile(rf"(?<![ء-ي])[وف]?(?!(?:بسبب|جراء|اثر|نتيجه) (?:ال)?(?:ضغط|قلق|سكر|شلل|ادمان|انهيار)(?! (?:ال)?(?:دم|عصبي|نفسي|مزمن)))(?:{_ILL_AR}(?: |(?<= ب)|(?<= ل))|{_HAS_AR} )[بل]?(?P<v>{_LOOSE_AR}{_AR_TAIL}){_END}(?! (?:في |ب)?(?:ال)?(?:عمل|شغل|مالي|مروري|زمني|نفسي في|الاسعار|السوق))")
-_ORGAN_AR = re.compile(rf"(?<![ء-ي])[وف]?[بل]?(?P<v>(?!(?:فشل|تلف|انسداد|قصور|ضعف|خلل) كلي(?![ء-ي])(?! (?:حاد|مزمن))|كسر قلبي|[ء-ي]+ بيد |(?:مشكله|مشاكل|خلل) (?:ظهر|سمع|بصر|عين|يد|قدم|راس|صدر|حلق) )(?:(?:ال)?(?:مشاكل(?! في راس)(?! اليد)|مشكله(?! في راس)(?! في اليد)(?! اليد)(?! الراس)|الام|الم|وجع|اوجاع|امراض|مرض|سرطان|ورم|اورام|عمليه|عمليات|جراحه|زراعه(?! (?:ال)?لوز)|كسر|التهاب|ضعف|قصور|فشل|تلف|انسداد|تضخم|تليف|حصي|حصوات|نزيف|ضمور|اعتلال|حساسيه|تشوه|خلل))(?: (?:حاده?|مزمنه?|شديده?|بسيطه?|خطيره?|صحيه|وظائف|عضله|في عضله))?(?: (?:في |ب|من |علي )| ){_BODY_AR}{_AR_TAIL}){_END}")
+_MIXED = re.compile(rf"(?<![ء-ي])[وف]?{_HAS_AR} (?:ال)?(?:la |le |l'|une? |des |du )?(?P<v>{_LOOSE_FR}{_TAIL_FR}){_STOP}")
+_ORGAN_AR = re.compile(rf"(?<![ء-ي])[وف]?[بل]?(?P<v>(?!(?:فشل|تلف|انسداد|قصور|ضعف|خلل) كلي(?![ء-ي])(?! (?:حاد|مزمن))|كسر قلبي|[ء-ي]+ بيد |(?:مشكله|مشاكل|خلل) (?:ظهر|سمع|بصر|عين|يد|قدم|راس|صدر|حلق) )(?:(?:ال)?(?:مشاكل(?! في راس)(?! اليد)|مشكله(?! في راس)(?! في اليد)(?! اليد)(?! الراس)|الام|الم|وجع|اوجاع|امراض|مرض|سرطان|ورم|اورام|عمليه|عمليات|جراحه|زراعه(?! (?:ال)?لوز)|كسر|التهاب|ضعف|قصور|فشل|تلف|انسداد|تضخم|تليف|حصي|حصوات|نزيف|ضمور|اعتلال|حساسيه|تشوه|خلل|صعوب(?:ه|ات)))(?: (?:حاده?|مزمنه?|شديده?|بسيطه?|خطيره?|صحيه|وظائف|عضله|في عضله))?(?: (?:في |ب|من |علي )| ){_BODY_AR}{_AR_TAIL}){_END}")
 _NOT_AR = r"(?!(?:(?:و|ف)?(?:هو|هي|هم|انه|انها|انا|لكن|كما|منذ|قبل|بعد|حسب|خلال|حتي|عن|في|علي|الي|من|مع|ان|لا|لم|لن|ما|قد|كان|كانت|ثم|او|ولا|لذلك|لذا|حيث|بحسب|بينما|عندما|اثناء|ويحتاج|يحتاج|تحتاج|الان|اليوم|امس|هذا|هذه|ذلك|الذي|التي|بما|مما|ادت|ادي|نقل|نقلت|عام|يوم|السنه|العام|الشهر|الاسبوع|جدا|فقط|ايضا|بسبب|لدي|عند)(?![ء-ي])|[وي][ء-ي]{3}))"
 _FREE_AR = re.compile(rf"(?<![ء-ي])[وف]?(?:مصاب(?:ه|ون|ين)?|اصيب(?:ت|وا)?|(?:تشخيص(?:ه|ها|ي)?|شخصت|شخصوه|شخصه|شخصها)(?: [ء-ي]+){{0,3}}?|اصابته?ا?|الاصابه|تشخيص (?:اصابته?ا?|الاصابه)) (?:بمرض |بداء |بمتلازمه |بنوع من |ب)(?=[ء-ي]{{3}})(?P<v>{_NOT_AR}(?!(?:نجاح|خيبه|احباط|شكل|طلق|رصاص|شظايا|نيران|اعيره|عيار|قذيفه|صاروخ|حجاره|عدد|مدينه|الطلق|الرصاص|الغه?|سكين|دقه|سرعه|انه|ان|خسائر|اضرار|صدمه من|دهشه|عطل|اعطال|ملل|الملل|ذعر|الذعر|ارهاق السوق)[^ء-ي])[ء-ي]+(?: {_NOT_AR}(?:ال)?[ء-ي]+){{0,2}}){_END}")
 # Dialects in Latin letters: "mama 3andaha el sokkar"
 _CHAT_WORD = (r"(?:(?:el|al|ed|es|as|er|ar|l|il)[ -]?)?(?:(?:2|q|k|9)[ouw]+lon(?: (?:3|a)as[ae]bi)?|s[ou]+k+[aeou]*r[iy]?|d[ae]?(?:gh|8|g)[ -]?[aeo]?t|tension(?! (?:fel|fil|f|dans|electri))|(?:9|2|q|g|k)alb(?! (?:kbir|tayeb|abya))|k(?:e|i)l[aeiy]+(?! (?:gh?od|el youm|lyoum|taw|m3a))|kabed|rab[ouw]+|s[ae]r[ae]?tan|canc[ei]r(?: (?:mta3|ta3|dyal|fel|fi|f) (?:el |l|es |s)?[a-z0-9]{3,9})?|(?:7|h)ass?as[iy]+[ae]h?|(?:j|g)al[td]?a|an[ei]mi[ae]|(?:fa[92qk]r|fakr) (?:el[ -]?)?dam+|"
-              r"[ei]kti[2a3']?ab|depression|asthme|diab[ea]te?s?|gh?od{2,}a|8od+a|dis[kq](?:ue)?(?! (?:d[uo]r|ext|usb|\d))|r[ou]+m[ae]ti[sz]m[ea]?|corona|sida|sar3|jlala|kelwa|kolest[aeo]r[ou]+l|b[ou]+[ -]?z[ae]?l+[ou]+m|ch?(?:9|q|k)i(?:9|q|k)a|epilepsie|migraine|khabith|mo[zs]men)")
+              r"[ei]kti[2a3']?ab|depression|asthme|diab[ea]te?s?|gh?od{2,}a|8od+a|dis[kq](?:ue)?(?! (?:d[uo]r|ext|usb|\d|full|space|fail|err|usage|i/?o|read|write|quota|image|is |was |plein|satur))|r[ou]+m[ae]ti[sz]m[ea]?|corona|sida|sar3|jlala|kelwa|kolest[aeo]r[ou]+l|b[ou]+[ -]?z[ae]?l+[ou]+m|ch?(?:9|q|k)i(?:9|q|k)a|epilepsie|migraine|khabith|mo[zs]men)")
 _CHAT = re.compile(rf"(?<![^\W_])(?:3and?(?:o|ou|u|aha|ha|i|y|hom|hum|ah)?|3nd(?:o|ou|u|ha|i|y|hom)|(?:ma|m)3(?:ah|aha|ou|o)|fi(?:h|ha)(?! (?:el |l)?s[ou]k)|(?:l?walid[ai]?|baba|mama|mm?i|yemma|ommi|jad+[ai]?|khoya|okhti|rajli|mrati|3ammi|khali)(?: (?:dyali|mte3i|mta3i|ta3i))? fi(?:h|ha)|(?:mrid|mridh|marid|mareed|mreed|mrida|marida|mridha|mareeda)(?: b[ie]?| bel| bil| bl)?|(?:y|t)3ani (?:men|mn|min)|[mn]osab(?:a)? b[ei]?)(?: (?:mard|marad|mrd|b))?(?: |-|(?<=b))"
                    rf"(?P<v>{_CHAT_WORD})(?![^\W_])|(?<![^\W_])(?P<w>b[ou]+[ -]?z[ae]?l+[ou]+m|operation (?:dyal|mta3|ta3) (?:el[ -]?|l)?(?:3[ae]?[iy]n(?:in|ih|o|ou|i)?|(?:9|2|q|g)alb|rokba|dhhar|dhar)|3amali(?:ya|yya|a|yet|et) (?:(?:3al|3la|fel|fi|fil|f|lel|mta3|ta3) ?)?(?:el[ -]?|l)?(?:9|2|q|g)alb|3amali(?:ya|yya|a) (?:jira7iya|jir[ae]hiya))(?![^\W_])")
 
@@ -221,21 +227,33 @@ _TITLES = _any("""diagnostics?(?: (?:medical|principal|final|associe|retenu|clin
 # These name an illness only among patients: "Motif : panne", "Traitement : 1 200", "Condition: new".
 _DOUBTFULS = _any("""motifs?  symptom(?:e?s)?  (?:ال)?اعراض  health(?: status)?  sante  prescriptions?  ordonnances?  blessures?  injur(?:y|ies)  drugs?  (?:ال)?اصابه  traitements?  treatments?  conditions?  reasons?  operations?  interventions?  procedures?  causes?  resultats?  السبب  ملاحظات طبيه  النتيجه  العمليه""")
 # What stands below or behind these can be a holiday too: only the words that we know are hidden.
-_ABSENCE = re.compile(r"[^\w]*(?:(?:motifs?|types?|natures?|raisons?|causes?) (?:de l'|d'|de |du )?(?:absences?|arrets?|conges?)|(?:absence|leave) (?:reason|type)|(?:reason|type) (?:for|of) (?:absence|leave)|(?:ال)?(?:سبب|نوع) (?:ال)?(?:غياب|اجازه)|motifs?|reasons?)[^\w]*")
+_ABSENCE = re.compile(r"[^\w]*(?:(?:motifs?|types?|natures?|raisons?|causes?) (?:de l'|d'|de |du )?(?:absences?|arrets?|conges?)|(?:absence|leave) (?:reason|type)|(?:reason|type) (?:for|of) (?:absence|leave)|(?:ال)?(?:سبب|نوع) (?:ال)?(?:غياب|اجازه)|السبب|motifs?|reasons?)[^\w]*")
 _AND = r"(?: ?(?:/|&|,|\+| et | and | ou | or | و) ?[^/|;\t\n:]{2,30})?"
 _MORE = r"(?:\(s\))?(?: ?\([^()\n]{1,20}\)| \d{1,2}| (?:declaree?s?|actuel(?:le)?s?|en cours|signalee?s?|constatee?s?|traitee?s?|confirmee?s?|(?:du |de la |de l')(?:patiente?|malade|assuree?|employee?|eleve|agent)|current|reported|known|(?:ال)?(?:حالي|سابق|حال|مصرح ب|معروف)[هي]?ه?|المريض|الموظف))?"
 _TITLE, _DOUBTFUL = re.compile(rf"[^\w]*(?:n° )?(?:[^/|;\t\n:]{{2,30}} ?/ ?)?{_TITLES}{_MORE}{_AND}[^\w]*"), re.compile(rf"[^\w]*{_DOUBTFULS}[^\w]*")
 # The other titles of such a table.
-_HEAD = re.compile(r"[^\w]*(?:(?:nom|prenom|name|patient|malade|employe|salarie|assure|eleve|agent|employee|worker|matricule|id|ref|reference|n°|no|num|numero|number|code|date|jours?|days?|duree|duration|debut|fin|start|end|age|sexe|sex|gender|service|departement|department|medecin|docteur|doctor|physician|ville|city|telephone|tel|phone|cin|email|"
-                   r"montant|amount|prix|price|statut|status|commentaires?|comments?|produits?|products?|articles?|quantites?|qty|designation|remarques?|notes?|observations?|medicaments?|posologie|dose|acte|chambre|room|full name|first name|last name|student|classe|class|grade|dossier|file|adresse|address|pays|country|societe|company|client|manager|responsable|poste|job|الاسم|اسم|المريض|الموظف|الطبيب|التاريخ|تاريخ|المده|الايام|العمر|السن|القسم|الرقم|رقم|الهاتف|المبلغ|ملاحظات|الجنس|الحاله|الجرعه|اللقب|المدينه|البلد|الجنسيه|العنوان|الصف|الشركه|الوظيفه|الملف|المدير)(?![^\W\d_])[^\n]{0,24})")
-_PEOPLE = re.compile(r"[^\w]*(?:nom(?: (?:et |& ?)?prenom)?|prenom|patiente?|malade|employee?|salariee?|assuree?|eleve|agent|name|full name|employee|worker|student|patient|الاسم(?: [ء-ي]+){0,2}|المريض|الموظف|الطالب|التلميذ)[^\w]*")
-# A payslip, fields and houses have "Maladie" and "Traitement" too, and golf has a handicap.
-_OTHER = re.compile(rf"{_START}(?:rubriques?|cotisations?|organisme|taux|part (?:salariale|patronale)|parcelles?|cultures?|verger|crops?|field|batiments?|facades?|joueurs?|players?|tickets?){_STOP}|{_AR}(?:ال)?(?:محصول|حقل|مبني|لاعب){_END}")
-_ABOUT_SOMEBODY = re.compile(r"[^\w]*(?:nom|prenom|name|full name|patiente?|malade|matricule|dossier|employee?|salariee?|assuree?|eleve|agent|worker|student|الاسم|المريض|الموظف|الطالب|التلميذ)(?![^\W\d_])")
+_HEAD = re.compile(r"[^\w]*(?:(?:nom|prenom|name|patient|malade|employe|salarie|assure|eleve|agent|joueur|joueuse|player|employee|worker|matricule|id|ref|reference|n°|no|num|numero|number|code|date|jours?|days?|duree|duration|debut|fin|start|end|age|sexe|sex|gender|service|departement|department|medecin|docteur|doctor|physician|ville|city|telephone|tel|phone|cin|email|"
+                   r"montant|amount|prix|price|statut|status|commentaires?|comments?|produits?|products?|articles?|quantites?|qty|designation|remarques?|notes?|observations?|medicaments?|posologie|dose|acte|chambre|room|full name|first name|last name|student|classe|class|grade|dossier|file|adresse|address|pays|country|societe|company|client|manager|responsable|poste|job|الاسم|اسم|المريض|الموظف|اللاعب|الطبيب|التاريخ|تاريخ|المده|الايام|العمر|السن|القسم|الرقم|رقم|الهاتف|المبلغ|ملاحظات|الجنس|الحاله|الجرعه|اللقب|المدينه|البلد|الجنسيه|العنوان|الصف|الشركه|الوظيفه|الملف|المدير)(?![^\W\d_])[^\n]{0,24})")
+# The titles alone, or with what only a title has behind it: in a table that has begun, "Service Achats" and "Department B" are values.
+_ONLY = re.compile(r"[^\w]*(?:(?:nom|prenom|name|date|duree|nombre|n°|numero|number|ref|id|الاسم|اسم|تاريخ|رقم|عدد|مده)(?![^\W\d_])[^\n]{0,24}|(?:patient|malade|employe|employee|salarie|assure|eleve|student|agent|worker|matricule|reference|no|num|code|jour|day|age|sexe|sex|gender|service|departement|department|medecin|docteur|doctor|ville|city|telephone|tel|phone|cin|email|montant|amount|prix|price|statut|status|"
+                   r"commentaire|comment|produit|product|article|quantite|quantity|qty|designation|remarque|note|observation|dose|posologie|acte|chambre|room|classe|class|dossier|adresse|address|pays|country|societe|company|client|manager|responsable|poste|job|debut|fin|start|end|reprise|rubrique|libelle|base|taux|cotisation|total|stock|couleur|colou?r|taille|size|lot|ticket|bug|issue|owner|priorite|priority|joueur|player|parcelle|culture|"
+                   r"المريض|الموظف|الطبيب|التاريخ|المده|الايام|العمر|السن|القسم|الرقم|الهاتف|المبلغ|ملاحظات|الجنس|الحاله|الجرعه|اللقب|المدينه|البلد|الجنسيه|العنوان|الصف|الشركه|الوظيفه|الملف|المدير|المنتج|الكميه|السعر|اللون|البيان|التذكره)(?:e|e?s)?(?: (?:id|no|n°|name|number|code))?)[^\w]*")
+_NUMBER = re.compile(r"[\d\s.,/:%€$+-]+(?: ?(?:dt|eur|tnd|jours?|days?|j|h))?")
+_YEAR = re.compile(r"(?:19|20)\d\d")
+# Tables of bugs, and of goods, have a "Diagnosis" and a "Treatment" too.
+_TICKET = re.compile(r"[^\w]*(?:tickets?|bugs?|issues?|incidents?|(?:ال)?تذكره|(?:ال)?بلاغ)(?: ?(?:id|ids|n°|no|number|key|#))?[^\w]*")
+_REPAIR = re.compile(r"[^\w]*(?:assignees?|assigned to|fix(?:ed in)?|commit|build|sprint|severity|stack ?trace)[^\w]*")
+_GOODS = re.compile(r"[^\w]*(?:articles?|produits?|products?|items?|machines?|vehicules?|vehicles?|equipements?|equipment|materiels?|materiau[x]?|(?:ال)?(?:منتج(?:ات)?|سلعه|اله|سياره|ماده|صنف))[^\w]*")
+_PEOPLE = re.compile(r"[^\w]*(?:nom(?: (?:et |& ?)?prenom)?|prenom|patiente?|malade|employee?|salariee?|assuree?|eleve|agent|joueu(?:r|se)|name|full name|employee|worker|student|patient|player|الاسم(?: [ء-ي]+){0,2}|المريض|الموظف|الطالب|التلميذ|اللاعب)[^\w]*")
+# A payslip, fields and houses have "Maladie" and "Traitement" too.
+_OTHER = re.compile(rf"{_START}(?:rubriques?|cotisations?|organisme|taux|part (?:salariale|patronale)|parcelles?|cultures?|verger|crops?|field|plantes?|batiments?|facades?|tickets?){_STOP}|{_AR}(?:ال)?(?:محصول|حقل|مبني){_END}")
+_ABOUT_SOMEBODY = re.compile(r"[^\w]*(?:nom|prenom|name|full name|patiente?|malade|matricule|dossier|employee?|salariee?|assuree?|eleve|agent|joueu(?:r|se)|worker|student|player|الاسم|المريض|الموظف|الطالب|التلميذ|اللاعب)(?![^\W\d_])")
 _DIAGNOSIS = re.compile(r"diagnos|تشخيص")
+_PLAYER = re.compile(rf"{_START}(?:joueu(?:r|se)s?|players?|golfeurs?|golfers?|clubs?){_STOP}|{_AR}(?:ال)?لاعب{_END}")   # of golf, with a handicap that is none
 _MONEY = re.compile(rf"{_START}(?:montants?|amounts?|salaires?|salary|primes?|brut|net){_STOP}|{_AR}(?:ال)?(?:مبلغ|راتب){_END}")
 # Beside a name these are of the person: "Nom;Traitement"
 _OF_PEOPLE = re.compile(r"[^\w]*(?:traitements?|treatments?|symptom(?:e?s)?|(?:ال)?اعراض|blessures?|injur(?:y|ies)|sante|health(?: status)?|prescriptions?|ordonnances?|drugs?|(?:ال)?اصابه)[^\w]*")
+_TREATED = re.compile(r"[^\w]*(?:traitements?|treatments?|symptom(?:e?s)?|(?:ال)?اعراض|blessures?|injur(?:y|ies)|prescriptions?|ordonnances?|drugs?|(?:ال)?اصابه|operations?|interventions?|procedures?|العمليه)[^\w]*")
 _MEDICAL = re.compile(rf"(?<!\w)(?:patiente?s?|malades?|medecins?|docteurs?|doctors?|physicians?|hopita(?:l|ux)|hospitals?|cliniques?|clinics?|certificat medical|medical certificate|ordonnances?|prescriptions?|consultations?|hospitalisations?|infirmi[a-z]{{2,4}}|nurses?|dr|arrets? (?:maladie|de travail)|sick leave|conge maladie|cnam|mutuelle)(?!\w)|"
                       rf"{_AR}(?:ال)?(?:مريض|مريضه|مرضي|طبيب|طبيبه|دكتور|دكتوره|مستشفي|مصحه|عياده|شهاده طبيه|اجازه مرضيه|وصفه|ممرض|ممرضه|تقرير طبي|طبي|طبيه){_END}")
 # Somebody, for a label such as "Diagnostic :", which a program or a garage writes too.
@@ -251,6 +269,7 @@ _FIGURE = re.compile(r"[^\w]*\d[\d\s.,/:-]*(?:$|%|e etage|(?:jours?|days?|heures
 _SOFT = re.compile(r"(?:infections?|grippee?s?|virus|cancers?|paralysies?|stress|anxiety|depression|tension|fractures?|(?:broken|jambe cassee|bras casse)[a-z ]{0,14}|hernies?|hemorragies?|memory loss|[a-z ]{0,20}problems|coma|allerg[a-z ']{1,30}|insuffisance [a-z ]{1,20}|(?:ال)?(?:نزيف|شلل|قلق|ضغط|سكر|سرطان|فيروس|انهيار|ضعف|خلل|تلف|كسر|جروح|نقص|انسداد|مشكله|مشاكل|فتق|ادمان|حساسيه|حراره)[ء-ي ]{0,24})")
 _THINGS = re.compile(rf"{_START}(?:laptop|pc|postes? \d{{1,3}}|serveurs?|servers?|computers?|network|reseau|website|site web|appli?|chairs?|tables?|desks?|sofa|stool|crane|pneus?|moteur|machine|economi[ea]|economy|markets?|marches?|investors?|dinar|inflation|transports|budget|supplier|fournisseurs?|chantier|batter|weld|beam|bug|reunions?|syndicats){_STOP}|"
                      rf"{_AR}(?:ال)?(?:اقتصاد|سوق|مدينه|دينار|شركه|مشروع|نقل|حركه|حاسوب|جهازي?|كمبيوتر|هاتفي?|محرك|منتخب|فريق|دوله|رافعه|مضخه|كوشوك|عجله|اطار|سياره|طريق|بقال|محل|مخزن|متوفر|اسعار|سعر|قهوه|زيت|دقيق|اسمنت|بنوك|ميناء|مواني|تطبيق|خادم|شبكه){_END}")
+_OURS = re.compile(rf"{_START}(?:mon fils|ma fille|mon mari|ma femme|ma mere|mon pere|my (?:son|daughter|husband|wife|mother|mum|mom|father|dad)){_STOP}|{_AR}(?:عندي|اني|انا|ابني|ابنتي|بنتي|ولدي|زوجي|زوجتي|امي|ابي|والدي|والدتي|اخي|اختي){_END}")
 # In a horoscope Cancer is a sign.
 _STARS = re.compile(r"horoscope|zodia|astrolog|belier|gemeaux|ascendant|(?:21|22) (?:juin|june)|الابراج|(?<![ء-ي])(?:ال)?برج |الجوزاء|مواليد (?:ال)?(?:سرطان|اسد)|الاسد ?:")
 # "[PER_1]", hidden before
@@ -300,6 +319,7 @@ def _labels(low: str) -> list[tuple[int, int]]:
     medical = _beside([m.start() for m in _MEDICAL.finditer(low)], spans)
     somebody = _beside([m.start() for m in _SOMEBODY.finditer(low)], spans)
     things = _beside([m.start() for m in _THING.finditer(low)], spans)
+    record = _beside([m.start() for n, m in enumerate(labels) if _TITLE.fullmatch(m.group("t")) is not None and somebody[n] and not things[n]], spans)   # "diagnostic": ..., "traitement": ...
     done = 0
     for n, m in enumerate(labels):
         if m.start() < done:   # in the value of the one before
@@ -309,7 +329,7 @@ def _labels(low: str) -> list[tuple[int, int]]:
             sure = (_TITLE.fullmatch(title) is not None or _SYMPTOM.search(title) is not None) and somebody[n]   # "Motif :" behind a name is no illness yet
             thing = things[n]
             value = low[a:_until(low, a)]
-            if not medical[n] and (thing or not sure) and _TITLE.match(value) is None:
+            if not medical[n] and not (record[n] and _TREATED.fullmatch(title) is not None) and (thing or not sure) and _TITLE.match(value) is None:
                 k = _KNOWN.match(value)   # "Diagnostic : vertiges" names one in any place
                 if not thing and k is not None and k.end() == len(value) and _TITLE.fullmatch(title) is not None:
                     out.append((a, a + len(value)))
@@ -357,19 +377,21 @@ def _columns(low: str) -> list[tuple[int, int]]:
     "Allergie" or "Maladie" is a value: only a row made of titles begins another one."""
     out: list[tuple[int, int]] = []
     rows = [(m.start(), m.group()) for m in _ROW.finditer(low)]
-    mark, width, columns, absences, last, loose, other = "", 0, [], [], 0, False, False
+    mark, width, columns, absences, last, loose, other, people, sick, note = "", 0, [], [], 0, False, False, False, False, False
     for n, (at, row) in enumerate(rows):
-        gap = at - last > 1
-        last = at + len(row)
+        blank = at - last > 1
+        gap = blank or note
+        last, note = at + len(row), False
         sign = ""
-        if gap and mark in ("," , "،"):   # a line of a letter has commas too
+        if gap and loose and mark in (",", "،"):   # a line of a letter has commas too
             mark = ""
         for x in "\t|;؛,،":
             if sign == "" and x in row and ((mark == x and (loose or x not in ",،")) or x not in ",،" or re.search(r",\S", row) is not None or _all_titles(row, x)):   # "Nom, Maladie, Ville" is a row, "Bonjour, merci" is not
                 sign = x
         if sign == "" or len(row) > 20000:
-            if gap or len(row) > 40:   # a line of its own, such as "Total", ends no table
+            if blank:   # a line of its own, such as "Total" or a remark, ends no table
                 mark = ""
+            note = len(row) > 40
             continue
         cells = _split(row, sign)
         names = [_plain(row[a:b]) for a, b in cells]
@@ -377,49 +399,65 @@ def _columns(low: str) -> list[tuple[int, int]]:
         if len(full) == 0:
             continue
         if mark != sign or (gap and len(cells) != width):
-            mark, width, columns, absences, other = sign, 0, [], [], False
+            mark, width, columns, absences, other, people, sick = sign, 0, [], [], False, False, False
             loose = re.search(r",\S", row) is None
-        figures = any(re.fullmatch(r"[\d\s.,/:%€$+-]+(?: ?(?:dt|eur|tnd|jours?|days?|j|h))?", names[k]) is not None for k in full)   # a title is no figure
-        titles = [k for k in full if _TITLE.fullmatch(names[k]) is not None]
-        below = _plain(_first(rows[n + 1][1], sign)) if n + 1 < len(rows) else ""
-        begins = width == 0 and (below == "" or _TITLE.fullmatch(below) is not None or _DOUBTFUL.fullmatch(below) is not None or _HEAD.fullmatch(below) is not None)
-        if width == 0 and figures and not begins:
+        absence = [_ABSENCE.fullmatch(x) is not None for x in names]
+        of_ill = [_TITLE.fullmatch(x) is not None for x in names]
+        of_else = [absence[k] or _HEAD.fullmatch(x) is not None for k, x in enumerate(names)]
+        doubtful = [_DOUBTFUL.fullmatch(x) is not None for x in names]
+        titles, heads = [k for k in full if of_ill[k]], [k for k in full if of_else[k]]
+        figures = any(_NUMBER.fullmatch(names[k]) is not None and (len(titles) + len(heads) == 0 or _YEAR.fullmatch(names[k]) is None) for k in full)   # a title is no figure, but for a year
+        below = rows[n + 1][1] if n + 1 < len(rows) else ""
+        under = _plain(_first(below, sign))
+        begins = width == 0 and (under == "" or _TITLE.fullmatch(under) is not None or _DOUBTFUL.fullmatch(under) is not None or _HEAD.fullmatch(under) is not None)
+        sure = [k for k in full if of_ill[k] or absence[k] or doubtful[k] or _ONLY.fullmatch(names[k]) is not None]
+        if width == 0:
+            header = begins or not figures
+        else:   # "Ruth,Field engineer,Department B,sore foot" is none
+            header = not figures and ((len(sure) > 1 and full[0] == sure[0]) or (gap and of_else[full[0]] and (len(sure) > 1 or (len(titles) == 0 and re.search(r"\d", row) is None))))
+        if width == 0 and not header:
             titles = []
-        if gap and len(titles) == 0 and any(_HEAD.fullmatch(names[k]) is not None for k in full) and re.search(r"\d", row) is None:   # the titles of another table
-            width, columns, absences, other = 0, [], [], False
-        heads = [k for k in full if _HEAD.fullmatch(names[k]) is not None or _ABSENCE.fullmatch(names[k]) is not None]
-        known = len([k for k in full if k in titles or _DOUBTFUL.fullmatch(names[k]) is not None or _HEAD.fullmatch(names[k]) is not None or _OTHER.search(names[k]) is not None])
-        if not figures and (width == 0 or known > 1):   # a row of titles says what its table is about: "Patient;Diagnostic;Ticket modérateur" is of people
-            ticket = re.match(r"[^\w]*tickets?[^\w]*$", names[full[0]]) is not None
-            people = any(_ABOUT_SOMEBODY.match(names[k]) is not None for k in full) and not ticket
-            other = _OTHER.search(_plain(row)) is not None and not people and _DIAGNOSIS.search(_plain(row)) is None
+        plain = _plain(row)
+        pairs = len(full) > 3 and len(full) % 2 == 0 and (sick or len(titles) > 0) and len(columns) == 0 and all((of_ill[k] or of_else[k] or doubtful[k]) == (i % 2 == 0) for i, k in enumerate(full))
+        if pairs and width == 0 and _title_or_head(under) is False and len(_split(below, sign)) == len(cells):   # "Nom;Atelier;Pathologie;Reprise", and not "Nom | Ali | Diagnostic | vertiges"
+            pairs = False
+        if header and not figures and not pairs:   # a row of titles says what its table is about: "Patient;Diagnostic;Ticket modérateur" is of people
+            ticket = _TICKET.fullmatch(names[full[0]]) is not None or any(_REPAIR.fullmatch(names[k]) is not None for k in full)
+            people = any(_ABOUT_SOMEBODY.match(names[k]) is not None for k in full)
+            other = (ticket and not people) or (_OTHER.search(plain) is not None and (ticket or not people) and _DIAGNOSIS.search(plain) is None)
             if other:
                 width, columns, absences = 0, [], []
         if other:
             titles = []
-        elif _MEDICAL.search(row) is None and _THING.search(_plain(row)) is not None:   # "Appareil;Diagnostic;Prix"
+        elif _MEDICAL.search(row) is None and (_THING.search(plain) is not None or (header and not people and _GOODS.fullmatch(names[full[0]]) is not None)):   # "Appareil;Diagnostic;Prix"
             titles = [k for k in titles if _CLEAR.search(names[k]) is not None]
-        elif len(titles) > 0 or any(_MEDICAL.search(names[k]) is not None or _PEOPLE.fullmatch(names[k]) is not None for k in heads):
+        elif len(titles) > 0 or sick or any(_MEDICAL.search(names[k]) is not None or _PEOPLE.fullmatch(names[k]) is not None for k in heads):
             medical = len(titles) > 0 or any(_MEDICAL.search(names[k]) is not None for k in heads)
-            titles = [k for k in full if k in titles or (_DOUBTFUL.fullmatch(names[k]) is not None and (medical or (_OF_PEOPLE.fullmatch(names[k]) is not None and _MONEY.search(_plain(row)) is None)))]
+            golf, paid = _PLAYER.search(plain) is not None, _MONEY.search(plain) is not None
+            titles = [k for k in full if (of_ill[k] and not (golf and "handicap" in names[k])) or (doubtful[k] and (medical or (not paid and _OF_PEOPLE.fullmatch(names[k]) is not None)))]
         beside: list[int] = []
-        if len(full) > 3 and len(full) % 2 == 0 and len(titles) > 0 and all((k in titles or k in heads) == (i % 2 == 0) for i, k in enumerate(full)):   # "Nom | Ali | Diagnostic | vertiges"
+        if pairs and len(titles) > 0:   # "Nom | Ali | Diagnostic | vertiges"
             beside = [k + 1 for k in titles]
-        elif len(full) > 1 and full[0] in titles and full[1] not in titles and full[1] not in heads and len(columns) == 0 and (begins or width > 0):   # "Diagnostic | vertiges"
+        elif len(full) > 1 and len(titles) > 0 and full[0] == titles[0] and full[1] not in titles[:2] and not of_else[full[1]] and len(columns) == 0 and (begins or width > 0):   # "Diagnostic | vertiges"
             beside = full[1:]   # or a column for each person
-        elif len(full) > 1 and (all(k in titles or k in heads for k in full) or ((width == 0 or gap or len(cells) != width) and len(titles) + len(heads) > 0 and (width == 0 or len(heads) > 0) and (width == 0 or len(titles) > 0))):
+        elif header and len(full) > 1:
             columns, width = titles, len(cells)
-            absences = [k for k in full if _ABSENCE.fullmatch(names[k]) is not None]
+            absences = [] if other else [k for k in full if absence[k]]
         else:
-            for k in columns:
-                beside += [x for x in range(k, k + 1 + max(0, len(cells) - width)) if x < len(cells)]
+            end = 0
+            for k in columns:   # with a cell too many, the value stands in its place or in one behind it
+                for x in range(max(k, end), k + 1 + max(0, len(cells) - width)):
+                    if x < len(cells):
+                        beside.append(x)
+                end = max(end, k + 1 + max(0, len(cells) - width))
             for k in absences:
                 if k < len(cells):
-                    for rx in (_KNOWN, _BIRTH):
+                    for rx in (_KNOWN, _BIRTH) if people else (_KNOWN,):   # "Maternité;112" in a list of kinds of leave is of nobody
                         for m in rx.finditer(row[cells[k][0]:cells[k][1]]):
                             out.append((at + cells[k][0] + m.start("v"), at + cells[k][0] + m.end("v")))
         if width == 0 and len(full) > 1:
             width = len(cells)
+        sick = sick or len(titles) > 0   # the row "Traitement | ..." below the row "Diagnostic | ..."
         for k in beside:
             a, b = cells[k]
             cell = row[a:b]
@@ -431,6 +469,10 @@ def _columns(low: str) -> list[tuple[int, int]]:
     return out
 
 
+def _title_or_head(name: str) -> bool:
+    return _TITLE.fullmatch(name) is not None or _HEAD.fullmatch(name) is not None
+
+
 def _all_titles(row: str, mark: str) -> bool:
     if len(row) > 400:
         return False
@@ -440,6 +482,12 @@ def _all_titles(row: str, mark: str) -> bool:
 
 def _plain(cell: str) -> str:
     return re.sub(r"[_\-*\" \r]+", " ", cell).strip()
+
+
+def is_title(name: str) -> bool:
+    """Can a column or a label of this name hold an illness or a treatment?"""
+    plain = _plain(_fold(name[:200]))
+    return _TITLE.fullmatch(plain) is not None or _DOUBTFUL.fullmatch(plain) is not None
 
 
 def _first(row: str, mark: str) -> str:
@@ -482,13 +530,13 @@ def _of_a_thing(low: str, a: int, b: int) -> bool:
     before = re.search(r"[^.!?؟\n]*$", low[max(0, a - 70):a])
     after = re.match(r"[^.!?؟\n]*", low[b:b + 40])
     near = ("" if before is None else before.group()) + " \n " + ("" if after is None else after.group())
-    return _THINGS.search(near) is not None and _MEDICAL.search(near) is None
+    return _THINGS.search(near) is not None and _MEDICAL.search(near) is None and _OURS.search(near) is None
 
 
 def _prose(low: str) -> list[tuple[int, int]]:
     """The names, and the words said of a person."""
     found: list[tuple[int, int]] = []
-    for rx in (_NAMED, _NAMED_EN, _NAMED_AR, _SAID_FR, _FREE_FR, _SAID_EN, _FREE_EN, _SAID_AR, _ORGAN_AR, _FREE_AR, _CAUSE):
+    for rx in (_NAMED, _NAMED_EN, _NAMED_AR, _SAID_FR, _FREE_FR, _SAID_EN, _FREE_EN, _SAID_AR, _MIXED, _ORGAN_AR, _FREE_AR, _CAUSE):
         for m in rx.finditer(low):
             if not _is_title(low, m.start("v"), m.end("v")) and not _of_a_thing(low, m.start("v"), m.end("v")):
                 found.append(m.span("v"))
@@ -526,7 +574,7 @@ def find_illnesses(text: str) -> list[tuple[int, int]]:
     flat, at = _flat(low)
     for a, b in _prose(flat):
         found.append((a, b) if len(at) == 0 else (at[a], at[b - 1] + 1))
-    for rx in (_CAPITALS, _CODE):
+    for rx in (_CAPITALS, _CODE, _A_NAME):
         for m in rx.finditer(text):
             found.append(m.span("v"))
     stars = _STARS.search(low) is not None

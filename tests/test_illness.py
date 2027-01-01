@@ -34,8 +34,8 @@ def left(text):
     ("خضعت والدتي لعملية القلب المفتوح في مارس.", "خضعت والدتي ل█ في مارس."),
     ("Je suis sous chimiothérapie jusqu'en juin.", "Je suis sous █ jusqu'en juin."),
     ("Opéré du genou droit en avril", "Opéré du █ en avril"),
-    ("Sa femme est enceinte de 5 mois.", "Sa femme est █ de 5 mois."),
-    ("زوجتي حامل في الشهر السادس.", "زوجتي █ في الشهر السادس."),
+    ("Sa femme est enceinte de 5 mois.", "Sa femme est █."),
+    ("زوجتي حامل في الشهر السادس.", "زوجتي █."),
     ("تتناول الأنسولين مرتين يوميًا.", "تتناول █ مرتين يوميًا."),
     # a word with other meanings, said of a person
     ("Il est malade du cœur et suivi à la clinique.", "Il est malade du █ et suivi à la clinique."),
@@ -66,7 +66,7 @@ def left(text):
     ("Sa dépendance aux antidouleurs inquiète.", "Sa █ aux antidouleurs inquiète."),
     ("يعاني من دوار البحر", "يعاني من █"),
     # pregnancy and handicap, and brands of medicines
-    ("Ma collègue enceinte de 6 mois demande un siège.", "Ma collègue █ de 6 mois demande un siège."),
+    ("Ma collègue enceinte de 6 mois demande un siège.", "Ma collègue █ demande un siège."),
     ("Suite à ma grossesse j'ai changé de poste.", "Suite à ma █ j'ai changé de poste."),
     ("My husband is deaf.", "My husband is █."),
     ("مرتي حبلى في الشهر السادس", "مرتي █ في الشهر السادس"),
@@ -80,6 +80,17 @@ def left(text):
     # codes
     ("CIM-10 : E11.9", "CIM-10 : █"),
     ("ICD-10 F32.1, F41", "ICD-10 █"),
+    # said of a name
+    ("Just between us, Priya is pregnant.", "Just between us, Priya is █."),
+    ("Mme Haddad est enceinte de quatre mois.", "Mme Haddad est █."),
+    ("[PER_1] est enceinte, [PER_2] est sourd.", "[PER_1] est █, [PER_2] est █."),
+    ("زميلتي هناء حامل في الشهر السادس.", "زميلتي هناء █."),
+    ("خويا عندو dépression.", "خويا عندو █."),
+    ("صار عندي كسر بالحوض بعد حادث سيارة.", "صار عندي █ بعد حادث سيارة."),
+    ("يعاني من حساسية شديدة من الفول السوداني.", "يعاني من █."),
+    ("ووصف لها سوماتريبتان ثم ليفوثيروكس.", "ووصف لها █ ثم █."),
+    ("She is wheelchair-bound after a spinal cord injury.", "She is █ after a █."),
+    ("He takes naltrexone, hx of HTN.", "He takes █, hx of █."),
 ])
 def test_what_somebody_suffers_from_is_hidden(text, shown):
     assert left(text) == shown
@@ -116,6 +127,8 @@ def test_what_somebody_suffers_from_is_hidden(text, shown):
     "أزمة السكر والقهوة تتواصل", "لدي قلق بشأن موعد التسليم", "الهجوم بالسلاح الكيماوي", "100 كرون سويدي", "الاقتصاد يعاني من نزيف حاد", "جهازي أصيب بفيروس",
     "3andi el ghda m3a client", "3andi disque externe 1 tera", "La réforme a accouché d'une souris.", "I'm allergic to meetings.", "He is allergic to the change.", "On attend un enfant de huit ans.",
     "HEARING AIDS AND VISUAL AIDS", "La loi de Parkinson dit que le travail s'étale.", "Symptoms: app crashes at login", "Son intolérance à la fraude est connue.",
+    "Love is blind.", "L'amour est aveugle.", "Paris est paralysée par la grève.", "The zone is blind to radar.", "L'enceinte est fermée.",
+    "زميلتي سلمى حاملة شهادة الماجستير.", "GERD dam talks resume in Cairo.", "ajouter 100 g de la farine", "Reason: disk full", "يحتاج إلى جراحة عاجلة في هيكل التكاليف.",
 ])
 def test_the_same_words_elsewhere_stay(text):
     assert left(text) == text
@@ -202,6 +215,36 @@ def test_the_same_words_elsewhere_stay(text):
     ("Nom;Diagnostic\n[PER_1];[ILLNESS_1] chronique", ["chronique"]),
     ("Patient : [PER_1]\nDiagnostic : vertiges chez [PER_2]", ["vertiges chez"]),
     ("Allergies : [ILLNESS_1], arachide", ["arachide"]),
+    # four titles are no pairs; words that look like titles in a row of values end no table; nor does a remark, nor empty lines
+    ("Nom;Atelier;Pathologie;Reprise\nPaul;Fonderie;glossodynie;12/06", ["glossodynie"]),
+    ("الاسم;الفرع;التشخيص;العودة\nسامي;سوسة;عرق لاصق;12/06", ["عرق لاصق"]),
+    ("Nom | Ali | Diagnostic | glossodynie\nAge | 40 | Traitement | pommade", ["glossodynie", "pommade"]),
+    ("Nom | Ali | Diagnostic | Traitement", []),
+    ("Name,Job,Department,Illness\nPaul,Field engineer,Department B,sore foot\nRuth,Nurse,ICU,bad knee", ["sore foot", "bad knee"]),
+    ("Nom;Service;Remarque;Diagnostic\nPaul;Cultures et vergers;voir ticket 12;glossodynie", ["glossodynie"]),
+    ("Nom;Diagnostic;Ville\nPaul;glossodynie;Sfax\nNote : liste à mettre à jour avant vendredi par le service\nRuth;vertiges;Tunis", ["glossodynie", "vertiges"]),
+    ("Nom,Diagnostic,Ville\n\nPaul,glossodynie,Sfax\n\nRuth,vertiges,Tunis", ["glossodynie", "vertiges"]),
+    ("Nom;Pathologie;2026\nPaul;glossodynie;3", ["glossodynie"]),
+    ("Nom | Paul\nDiagnostic | glossodynie\nTraitement | pommade", ["glossodynie", "pommade"]),
+    ("Nom;Diagnostic;Ville\nPaul;glossodynie;Sfax;rechute", ["glossodynie", "Sfax"]),   # a cell too many: it can be the one before or behind
+    ("Player | Injury | Treatment\nDean | sore calf | ice", ["sore calf", "ice"]),
+    ("Joueur;Handicap;Club\nPaul;douze;Sfax", []),
+    ("Nom;السبب;Jours\nسامي;انهيار عصبي;3", ["انهيار عصبي"]),
+    # bugs and goods have a diagnosis and a treatment too, and a list of kinds of leave is of nobody
+    ("Ticket;Diagnosis;Status\n201;null pointer;open", []),
+    ("Bug,Diagnosis\n201,null pointer", []),
+    ("التذكرة\tالتشخيص\tالحالة\n91\tانقطاع الشبكة\tمفتوحة", []),
+    ("ID;Diagnosis;Assignee\n201;null pointer;Paul", []),
+    ("Ticket;Diagnostic;Statut\n4411;fuite mémoire;ouvert\nPatient;Diagnostic;Statut\nPaul;glossodynie;sorti", ["glossodynie"]),
+    ("Ticket;Patient;Diagnostic\n12;Paul;glossodynie", ["glossodynie"]),
+    ("Machine;Diagnostic;Date\nPresse 3;roulement usé;12/03", []),
+    ("المنتج;العلاج;اللون\nلوح خشب;ضد الرطوبة;بني", []),
+    ("Type de congé,Jours max\nMaladie,360\nMaternité,112", []),
+    ("Nom,Type de congé\nSalma,Maternité", ["Maternité"]),
+    # a diagnosis in the same record says that the treatment is one
+    ('{"nom": "Ruth", "diagnostic": "asthme", "traitement": "Zolgensma"}', ["asthme", "Zolgensma"]),
+    ("Nom : Ruth\nTraitement : Zolgensma\nDiagnostic : asthme", ["Zolgensma", "asthme"]),
+    ("owner: Dan\ndiagnosis: disk full on the server\ntreatment: restart", []),
     # titles that name no illness here
     ("Produit;Motif;Prix\nVis;rouille;5", []),
     ("Date;Traitement;Statut\n01/02;import clients;ok", []),
@@ -223,7 +266,7 @@ def test_off_unless_asked(monkeypatch):
 
 
 def test_the_switch_uncovers_nothing(monkeypatch):
-    """The illness is one value, whatever was recognised inside it, and a name beside it keeps its own tag."""
+    """An illness takes what nothing else hid, with the name that is a part of it; what else stands there keeps its own tag."""
     for text in ("Il a la maladie de Karim Haddad", "Patient : Karim Haddad, Diagnostic : grippe, tél. 98 452 117", "Nom;Diagnostic\nKarim Haddad;voir Dr Ines Mabrouk 98 452 117"):
         monkeypatch.setenv("HIDE_ILLNESS", "0")
         before = {i for e in detect(text) for i in range(e.start, e.end) if text[i].isalnum()}
@@ -239,3 +282,28 @@ def test_a_long_hostile_text_is_read_in_time(text):
     began = time.perf_counter()
     illnesses(text)
     assert time.perf_counter() - began < 10
+
+
+@pytest.mark.parametrize("text, shown", [
+    ("Le patient 12 :\nTraitement : mot de passe Tunis2026!xK", "Le patient 12 :\nTraitement : [ILLNESS_1] [SECRET_1]"),
+    ("Patient: demo\nDiagnosis: see key sk-live-4f9aKq27LmZx81Qe for details", "Patient: demo\nDiagnosis: [ILLNESS_1] [SECRET_1] [ILLNESS_2]"),
+    ("Le patient 12 :\nDiagnostic : suivi tel 98 452 117 le soir", "Le patient 12 :\nDiagnostic : [ILLNESS_1] [PHONE_1] [ILLNESS_2]"),
+    ("Le patient 12 :\nAllergies : voir Mme Ines Mabrouk", "Le patient 12 :\nAllergies : [ILLNESS_1] [PER_1]"),
+    ("Le patient 12 :\nDiagnostic : maladie de Parkinson", "Le patient 12 :\nDiagnostic : [ILLNESS_1]"),
+    ("التشخيص: داء السكري من النوع الثاني", "التشخيص: [ILLNESS_1]"),
+])
+def test_a_password_in_a_medical_field_stays_a_password(monkeypatch, text, shown):
+    """The gateway takes only secrets and terms out of an answer, and a coding session looks for a password again, not for an illness."""
+    monkeypatch.setenv("HIDE_ILLNESS", "1")
+    safe, values = redact(text)
+    assert safe == shown
+    for tag, value in values.items():
+        safe = safe.replace(tag, value)
+    assert safe == text
+
+
+def test_many_columns_take_no_time():
+    started = time.perf_counter()
+    illnesses("maladie;" * 1100 + "\n" + ("ab;" * 6000 + "\n") * 5)
+    illnesses("maladie;" * 2400 + "\n" + ("ab;" * 2400 + "\n") * 11)
+    assert time.perf_counter() - started < 15   # one of these took a minute and four gigabytes

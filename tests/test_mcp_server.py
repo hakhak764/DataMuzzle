@@ -1060,6 +1060,17 @@ def test_illnesses_are_hidden_when_asked(monkeypatch):
         assert "_ILLNESS_" in out and not [v for v in ("patite", "vertiges", "diab") if v in out], out
 
 
+def test_a_secret_in_a_medical_field_keeps_its_kind(monkeypatch):
+    """The session looks for a password in later texts, and not for an illness."""
+    monkeypatch.setenv("HIDE_ILLNESS", "1")
+    text = "Dossier du patient 12\nTraitement : mot de passe Tunis2026!xK"
+    for profile in ("full", "dev"):
+        spans = anyio.run(detector.find, [text], profile)[0].spans
+        assert {"ILLNESS", "SECRET"} <= {kind for kind, _, _ in spans} and "Tunis2026!xK" in {text[s:e] for kind, s, e in spans if kind == "SECRET"}, spans
+        later, = anyio.run(detector.find, ["connexion avec Tunis2026!xK"], profile, [(kind, text[s:e]) for kind, s, e in spans])
+        assert [kind for kind, _, _ in later.spans] == ["SECRET"]
+
+
 def test_an_amount_beside_a_known_number_uncovers_nothing(monkeypatch):
     text = "Facture\nTuiles : 1 200,000\nReste 11 450,750\n\nBonjour,\nVoici le devis.\nMerci.\n\nRIB : 08 006 0123456789012 34\n\nVirements de salaire novembre :\nRim Bouzid 08 006 0123456789012 34 535,000 DT\nSalaire : 1 200,000, prime 450,750"
     hidden = []

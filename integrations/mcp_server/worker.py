@@ -21,7 +21,7 @@ sys.path[:0] = [str(HERE / "_core" if (HERE / "_core").is_dir() else HERE.parent
 
 from gateway.injection import injection_suspected  # noqa: E402
 from gateway.names import AR_TITLES, LAT_TITLES  # noqa: E402
-from gateway.pii import Entity, add_amounts, detect, hide_illness, hide_salaries, illnesses, salaries  # noqa: E402
+from gateway.pii import Entity, add_amounts, add_illnesses, detect, hide_illness, hide_salaries, illnesses, salaries  # noqa: E402
 from gateway.rules.escapes import ESCAPE, unescape  # noqa: E402
 from gateway.rules.tables import table_spans  # noqa: E402
 from gateway.secrets import load_terms  # noqa: E402
@@ -167,15 +167,29 @@ def _paid(text: str, hidden: list[Span], amounts: list[Span]) -> list[Span]:
     return [("AMOUNT", *whole) for whole in left if whole is not None]
 
 
+def _ill(text: str, hidden: list[Span], ill: list[Span]) -> list[Span]:
+    """Both, where an illness takes what nothing else hid."""
+    if not ill:
+        return hidden
+    escapes = list(ESCAPE.finditer(text))
+    begins = [m.start() for m in escapes]
+    out = []
+    for x in add_illnesses(text, [Entity(k, s, e, text[s:e]) for k, s, e in hidden], ill):
+        whole = _whole_escapes(escapes, begins, x.start, x.end) if x.type == "ILLNESS" else (x.start, x.end)
+        if whole is not None:
+            out.append((x.type, *whole))
+    return out
+
+
 def spread(text: str, spans: list[Span], known: list[tuple[str, str]]) -> list[Span]:
     """Join the spans, and add the other places where a recognised value appears without the words that gave it away.
 
     known: values already recognised in other texts of the session.
     """
-    own = merge([x for x in spans if x[0] != "AMOUNT"])
+    own = _ill(text, merge([x for x in spans if x[0] not in ("AMOUNT", "ILLNESS")]), [x for x in spans if x[0] == "ILLNESS"])
     paid = _paid(text, own, [x for x in spans if x[0] == "AMOUNT"])
     values, on_one_line = {}, {}
-    seen = [*known, *((k, text[s:e]) for k, s, e in spans if k != "AMOUNT"), *((k, text[s:e]) for k, s, e in paid)]
+    seen = [*known, *((k, text[s:e]) for k, s, e in spans if k not in ("AMOUNT", "ILLNESS")), *((k, text[s:e]) for k, s, e in own + paid if k in ("AMOUNT", "ILLNESS"))]
     for kind, value in sorted(seen, key=lambda x: x[0] != "AMOUNT"):   # amounts first: a CIN that also stood in a row of pay stays a CIN
         value = value.rstrip('\\"')   # as it stands in JSON: hiding the closing quote elsewhere would break that file
         if distinctive(kind, value) and not re.search(r"[\r\n]", value):

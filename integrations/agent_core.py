@@ -33,8 +33,9 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from gateway.coded import join, read_codes  # noqa: E402  (AGPL core, run locally)
-from gateway.pii import Entity, add_amounts, add_cells, detect, hide_illness, hide_salaries, illnesses, salaries  # noqa: E402  (AGPL core, run locally)
+from gateway.pii import Entity, add_amounts, add_cells, add_illnesses, detect, hide_illness, hide_salaries, illnesses, salaries  # noqa: E402  (AGPL core, run locally)
 from gateway.rules.country_patterns import _fold_lookalikes  # noqa: E402  (MIT rule pack)
+from gateway.rules.illness import is_title  # noqa: E402  (MIT rule pack)
 from gateway.rules.tables import message_spans  # noqa: E402  (MIT rule pack)
 
 PREFIX = "DM_"
@@ -165,7 +166,7 @@ def find(text: str, prof: str | None = None) -> list[Entity]:
         ill = [(e.type, e.start, e.end) for e in illnesses(text)]
         if read:
             ill += [(e.type, starts[e.start], ends[e.end - 1]) for e in illnesses(plain)]
-        found = add_cells(text, found, around_placeholders(text, ill, PLACEHOLDER))
+        found = add_illnesses(text, found, around_placeholders(text, ill, PLACEHOLDER))
     # After keep(): detect() takes "1450.500<tab>140.408" for a phone or a card, keep() lets that go, and it can still be what somebody earns.
     return add_amounts(text, found, salaries(text)) if hide_salaries() else found
 
@@ -561,6 +562,13 @@ def mask_value(value, vault: Vault, prof: str | None = None, inside: bool = Fals
     """walk(value, vault.mask), and also the tables that are values of JSON themselves: [["login", "password"], ["ada", "soleil"]], [{"login": "ada",
     "password": "soleil"}] and {"columns": ["login", "password"], "rows": [["ada", "soleil"]]}. String by string, no title stands over "soleil"."""
     total = 0
+    if isinstance(value, dict) and hide_illness():   # {"name": "Paul", "allergies": ["kiwi", "latex"]}: a list under one title
+        row = {k: v for k, v in value.items() if k not in SKIP_KEYS and not isinstance(v, (list, dict))}
+        lists = [k for k, v in value.items() if isinstance(k, str) and isinstance(v, list) and 0 < len(v) <= 200 and all(isinstance(x, str) for x in v) and is_title(k)]
+        for k in lists if len(row) <= 50 else []:
+            rows, _ = vault.mask_rows(["#", *row, k], [["#", *row.values(), x] for x in value[k]], prof)
+            total += sum(new[-1] != x for new, x in zip(rows, value[k]))
+            value = {**value, k: [new[-1] for new in rows]}
     if isinstance(value, list) and len(value) > 1 and all(isinstance(row, list) for row in value):
         value, total = vault.mask_rows([], value, prof)
         inside = True
