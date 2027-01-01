@@ -113,8 +113,8 @@ Known limits:
 - **Rare names get through.** Read your message before you send it; that is what the underlines are for. French surnames in capitals
   are found beside a common first name (LEFEBVRE Julien), after a word about pay (la paie de MARTIN, 421000 MARTIN), or in a column or
   list of them, not alone in a sentence. A first name without a surname gets through.
-- **Illness, pregnancy, a garnished salary** and the like are not values, and nothing warns you about them. With the name hidden the
-  site still reads them.
+- **Illness and pregnancy go out as they are** unless you turn on "Illness or treatment" ([docs/35](35-illness.md)); about one in five still passes then. A garnished salary
+  and the like are not values, and nothing warns you about them. With the name hidden the site still reads them.
 - **Tables are read by their column titles.** Under a title such as Password, Phone, "Mot de passe" or "رقم الهاتف" every cell is hidden,
   whether the columns are split by tabs, commas, semicolons, `|` or a run of spaces. Without a title row, or with columns one space
   apart, only the usual rules apply, and a password that is a plain word stays visible.

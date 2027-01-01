@@ -148,7 +148,8 @@ def keep(text: str, e: Entity, prof: str = "dev") -> bool:
     return True
 
 
-def find(text: str, prof: str | None = None) -> list[Entity]:
+def find(text: str, prof: str | None = None, ill: bool = True) -> list[Entity]:
+    """ill: off for a caller that adds them itself, after the values it remembers."""
     prof = prof or profile()
     if not text or not text.strip():
         return []
@@ -162,13 +163,18 @@ def find(text: str, prof: str | None = None) -> list[Entity]:
                  for e in detect(plain, tables=False, amounts=False, addresses=prof == "full") if e.start < e.end and keep(plain, e, prof)]
         found = join(text, found, coded)
     found = add_cells(text, found, cells)
-    if hide_illness():
-        ill = [(e.type, e.start, e.end) for e in illnesses(text)]
-        if read:
-            ill += [(e.type, starts[e.start], ends[e.end - 1]) for e in illnesses(plain)]
-        found = add_illnesses(text, found, around_placeholders(text, ill, PLACEHOLDER))
     # After keep(): detect() takes "1450.500<tab>140.408" for a phone or a card, keep() lets that go, and it can still be what somebody earns.
-    return add_amounts(text, found, salaries(text)) if hide_salaries() else found
+    found = add_amounts(text, found, salaries(text)) if hide_salaries() else found
+    return add_illnesses(text, found, ill_in(text)) if ill and hide_illness() else found
+
+
+def ill_in(text: str) -> list[tuple[str, int, int]]:
+    """Where illnesses stand in a text, also in one written in codes."""
+    ill = [(e.type, e.start, e.end) for e in illnesses(text)]
+    if read := read_codes(text):
+        plain, starts, ends = read
+        ill += [(e.type, starts[e.start], ends[e.end - 1]) for e in illnesses(plain)]
+    return around_placeholders(text, ill, PLACEHOLDER)
 
 
 def around_placeholders(text: str, spans: list[tuple[str, int, int]], placeholder: re.Pattern) -> list[tuple[str, int, int]]:
@@ -325,17 +331,21 @@ class Vault:
 
     def _find(self, text: str, prof: str | None) -> list[Entity]:
         """What to replace, in order and apart from each other."""
-        found = find(text, prof)
-        for e in found:
+        found = find(text, prof, ill=False)
+        ill = ill_in(text) if text.strip() and hide_illness() else []
+        for e in found + [x for x in add_illnesses(text, found, ill) if x.type == "ILLNESS"]:
             self._look_for(e.type, e.value)
         # A password recognised under its title in users.csv comes back without the title: "grep ada users.csv"
         again = occurrences(text, self.wanted, self.lengths)
+        ill += around_placeholders(text, [x for x in again if x[0] == "ILLNESS"], PLACEHOLDER)
+        again = [x for x in again if x[0] != "ILLNESS"]
         hard = [e for e in found if e.type != "AMOUNT"]   # an amount is no edge: an account number and the wage beside it both go
         begins, ends = [e.start for e in hard], list(itertools.accumulate((e.end for e in hard), max))
         again = [(k, a, b) for k, a, b in again if (i := bisect.bisect_right(ends, a)) == len(hard) or b <= begins[i] or (
             a <= begins[i] and ends[bisect.bisect_left(begins, b) - 1] <= b)]   # apart from what is found, or all around it
         apart, last = [], 0
-        for e in add_cells(text, found, around_placeholders(text, again, PLACEHOLDER)):
+        found = add_cells(text, found, around_placeholders(text, again, PLACEHOLDER))
+        for e in add_illnesses(text, found, ill) if ill else found:   # last: a password that we know stays one in "Traitement : ..."
             if e.start >= last:
                 apart.append(e)
                 last = e.end
@@ -564,9 +574,9 @@ def mask_value(value, vault: Vault, prof: str | None = None, inside: bool = Fals
     total = 0
     if isinstance(value, dict) and hide_illness():   # {"name": "Paul", "allergies": ["kiwi", "latex"]}: a list under one title
         row = {k: v for k, v in value.items() if k not in SKIP_KEYS and not isinstance(v, (list, dict))}
-        lists = [k for k, v in value.items() if isinstance(k, str) and isinstance(v, list) and 0 < len(v) <= 200 and all(isinstance(x, str) for x in v) and is_title(k)]
+        lists = [k for k, v in value.items() if isinstance(k, str) and isinstance(v, list) and v and not any(isinstance(x, (list, dict)) for x in v) and is_title(k)]
         for k in lists if len(row) <= 50 else []:
-            rows, _ = vault.mask_rows(["#", *row, k], [["#", *row.values(), x] for x in value[k]], prof)
+            rows, _ = vault.mask_rows(["#", *row, k], [["#", *(row.values() if i == 0 else [""] * len(row)), x] for i, x in enumerate(value[k])], prof)
             total += sum(new[-1] != x for new, x in zip(rows, value[k]))
             value = {**value, k: [new[-1] for new in rows]}
     if isinstance(value, list) and len(value) > 1 and all(isinstance(row, list) for row in value):

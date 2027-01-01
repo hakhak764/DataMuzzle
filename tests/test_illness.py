@@ -91,6 +91,11 @@ def left(text):
     ("ووصف لها سوماتريبتان ثم ليفوثيروكس.", "ووصف لها █ ثم █."),
     ("She is wheelchair-bound after a spinal cord injury.", "She is █ after a █."),
     ("He takes naltrexone, hx of HTN.", "He takes █, hx of █."),
+    ("Salma is bipolar and takes lithium.", "Salma is █ and takes █."),
+    ("My neighbour is deaf in one ear.", "My neighbour is █."),
+    ("Elle a une allergie aux œufs.", "Elle a une █."),
+    ("عنده عسر القراءة.", "عنده █."),
+    ("بعد الحادث انكسرت رجله.", "بعد الحادث █."),
 ])
 def test_what_somebody_suffers_from_is_hidden(text, shown):
     assert left(text) == shown
@@ -127,6 +132,7 @@ def test_what_somebody_suffers_from_is_hidden(text, shown):
     "أزمة السكر والقهوة تتواصل", "لدي قلق بشأن موعد التسليم", "الهجوم بالسلاح الكيماوي", "100 كرون سويدي", "الاقتصاد يعاني من نزيف حاد", "جهازي أصيب بفيروس",
     "3andi el ghda m3a client", "3andi disque externe 1 tera", "La réforme a accouché d'une souris.", "I'm allergic to meetings.", "He is allergic to the change.", "On attend un enfant de huit ans.",
     "HEARING AIDS AND VISUAL AIDS", "La loi de Parkinson dit que le travail s'étale.", "Symptoms: app crashes at login", "Son intolérance à la fraude est connue.",
+    "أنا حامل لشهادة الإجازة.", "عندي سكر وطحين.", "Our company is pregnant with ideas.", "La Banque est sourde.", r"C:\new\temp\report.txt",
     "Love is blind.", "L'amour est aveugle.", "Paris est paralysée par la grève.", "The zone is blind to radar.", "L'enceinte est fermée.",
     "زميلتي سلمى حاملة شهادة الماجستير.", "GERD dam talks resume in Cairo.", "ajouter 100 g de la farine", "Reason: disk full", "يحتاج إلى جراحة عاجلة في هيكل التكاليف.",
 ])
@@ -245,6 +251,15 @@ def test_the_same_words_elsewhere_stay(text):
     ('{"nom": "Ruth", "diagnostic": "asthme", "traitement": "Zolgensma"}', ["asthme", "Zolgensma"]),
     ("Nom : Ruth\nTraitement : Zolgensma\nDiagnostic : asthme", ["Zolgensma", "asthme"]),
     ("owner: Dan\ndiagnosis: disk full on the server\ntreatment: restart", []),
+    # written inside a string of JSON or of a program
+    (r'{"note": "RAS\nhépatite C"}', ["hépatite C"]),
+    (r'{"note": "ligne\nasthme", "b": "RAS\népilepsie"}', ["asthme", "épilepsie"]),
+    (r'{"csv": "Nom;Allergies\nSami;lait\nEva;noix", "to": "billing queue"}', ["lait", "noix"]),
+    (r'{"body": "{\"nom\": \"Ruth\", \"diagnostic\": \"glossodynie\"}"}', ["glossodynie"]),
+    (r'{"note": "Diagnostic du patient :\tvertiges graves\r\nRAS"}', ["vertiges graves"]),
+    ("Nom;;Ali Ben;Diagnostic;;glossodynie", ["glossodynie"]),
+    ("1. Nom;2. Diagnostic\nAli;glossodynie", ["glossodynie"]),
+    ("رقم التذكرة,التشخيص,الحل\n12,انقطاع الشبكة,إعادة التشغيل", []),
     # titles that name no illness here
     ("Produit;Motif;Prix\nVis;rouille;5", []),
     ("Date;Traitement;Statut\n01/02;import clients;ok", []),
@@ -290,6 +305,7 @@ def test_a_long_hostile_text_is_read_in_time(text):
     ("Le patient 12 :\nDiagnostic : suivi tel 98 452 117 le soir", "Le patient 12 :\nDiagnostic : [ILLNESS_1] [PHONE_1] [ILLNESS_2]"),
     ("Le patient 12 :\nAllergies : voir Mme Ines Mabrouk", "Le patient 12 :\nAllergies : [ILLNESS_1] [PER_1]"),
     ("Le patient 12 :\nDiagnostic : maladie de Parkinson", "Le patient 12 :\nDiagnostic : [ILLNESS_1]"),
+    ("Le patient 12 :\nDiagnostic : maladie de Parkinson Mr John Whitfield", "Le patient 12 :\nDiagnostic : [ILLNESS_1] [PER_1]"),
     ("التشخيص: داء السكري من النوع الثاني", "التشخيص: [ILLNESS_1]"),
 ])
 def test_a_password_in_a_medical_field_stays_a_password(monkeypatch, text, shown):

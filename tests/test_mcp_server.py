@@ -1069,6 +1069,16 @@ def test_a_secret_in_a_medical_field_keeps_its_kind(monkeypatch):
         assert {"ILLNESS", "SECRET"} <= {kind for kind, _, _ in spans} and "Tunis2026!xK" in {text[s:e] for kind, s, e in spans if kind == "SECRET"}, spans
         later, = anyio.run(detector.find, ["connexion avec Tunis2026!xK"], profile, [(kind, text[s:e]) for kind, s, e in spans])
         assert [kind for kind, _, _ in later.spans] == ["SECRET"]
+        known, = anyio.run(detector.find, ["Ticket\tTraitement en cours\n7\tDoliprane Tunis2026!xK"], profile, [("SECRET", "Tunis2026!xK")])
+        assert [kind for kind, _, _ in known.spans] == ["ILLNESS", "SECRET"]
+
+
+def test_an_illness_in_a_table_inside_json_ends_with_its_string(monkeypatch):
+    monkeypatch.setenv("HIDE_ILLNESS", "1")
+    text = json.dumps({"csv": "Nom;Allergies\nIda;lait", "to": "billing queue", "note": "RAS\nhépatite C"})
+    for profile in ("full", "dev"):
+        out = one("mask_text", config={"profile": profile}, text=text)[1]
+        assert "lait" not in out and "patite" not in out and "billing queue" in out, out
 
 
 def test_an_amount_beside_a_known_number_uncovers_nothing(monkeypatch):

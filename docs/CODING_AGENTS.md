@@ -112,7 +112,7 @@ From `python bench/run_agent_bench.py` (profile `dev`, the default):
   purpose: they are real personal data. Reading tables adds a false alarm in 5 of 6,000 source and documentation files of a Linux machine.
 - **In a live session:** `python bench/live_claude_code.py` runs the real Claude Code (2.1.358, 1 January 2027) against a stand-in for the AI company on
   the same machine and reads what it receives. 10 of 10 cases without a real value; 3 of 10 before the changes of [docs/36](36-when-a-check-fails.md).
-- **Speed:** about 80 ms per hook call, plus about 4 ms per kilobyte of output.
+- **Speed:** about 80 ms per hook call, plus about 4 ms per kilobyte of output; `HIDE_ILLNESS=1` roughly doubles the second.
 
 Run it on code you know is clean: `python bench/run_agent_bench.py path/to/src`.
 

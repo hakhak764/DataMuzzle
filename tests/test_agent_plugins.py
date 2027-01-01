@@ -5,6 +5,7 @@ import os
 import stat
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -109,6 +110,35 @@ def test_a_secret_in_a_medical_field_is_still_looked_for(monkeypatch, state):
         shown, _ = v.mask("Dossier du patient 12\nTraitement : mot de passe Tunis2026!xK\nDiagnostic : suivi tel 98 452 117 le soir", "dev")
         assert shown.count("[DM_ILLNESS_") == 3 and "[DM_SECRET_1]" in shown and "[DM_PHONE_1]" in shown
         assert v.mask("connexion avec Tunis2026!xK puis 98 452 117", "dev")[0] == "connexion avec [DM_SECRET_1] puis [DM_PHONE_1]"
+
+
+def test_a_password_that_is_known_stays_one_in_a_medical_field(monkeypatch, state):
+    monkeypatch.setenv("HIDE_ILLNESS", "1")
+    with core.open_vault("ill4") as v:
+        v.mask("mot de passe : Soleil2026x!\nCIN : 07654321", "dev")
+        assert v.mask("Nom;Traitement\nIda;Doliprane Soleil2026x!\nEva;voir 07654321", "dev")[0] == (
+            "Nom;Traitement\nIda;[DM_ILLNESS_1] [DM_SECRET_1]\nEva;[DM_ILLNESS_2] [DM_NATID_1]")
+
+
+def test_json_stays_json(monkeypatch, state):
+    """The n of "\\n" is no part of the next word, and a table in one string does not reach into the next."""
+    monkeypatch.setenv("HIDE_ILLNESS", "1")
+    for value in ({"note": "RAS\nhépatite C\trhinite", "to": "billing"}, {"csv": "Nom;Allergies\nIda;lait", "to": "billing queue", "n": 3}, {"antecedents": 'dit "asthme"\net "toux"', "to": "x"}):
+        for text in (json.dumps(value), json.dumps(value, ensure_ascii=False), json.dumps({"body": json.dumps(value)})):
+            with core.open_vault("ill5") as v:
+                shown, n = v.mask(text, "dev")
+                assert n and json.loads(shown) and v.restore(shown)[0] == text
+                assert "billing" in shown or "billing" not in text
+
+
+def test_long_lists_in_a_record_take_no_time(monkeypatch, state):
+    """Each item had the whole record beside it: 15 KB took 46 seconds."""
+    monkeypatch.setenv("HIDE_ILLNESS", "1")
+    record = {**{f"f{i}": f"texte libre {i} " * 20 for i in range(40)}, "allergies": [f"chose {i}" for i in range(200)]}
+    with core.open_vault("ill6") as v:
+        started = time.perf_counter()
+        shown, n = core.mask_value(record, v, "dev")
+        assert time.perf_counter() - started < 15 and n == 200 and shown["allergies"][199] == "[DM_ILLNESS_200]"
 
 
 def test_a_list_under_a_medical_title(monkeypatch, state):

@@ -227,7 +227,9 @@ def add_illnesses(text: str, found: list[Entity], cells: list[tuple[str, int, in
 
     def goes_with_it(x: Entity) -> bool:
         i = bisect_right(begins, x.end - 1) - 1
-        return x.type in ("PER", "LOC") and i >= 0 and spans[i][1] > x.start and (len(x.value.split()) < 2 or len(illnesses(x.value)) > 0)
+        if x.type not in ("PER", "LOC") or i < 0 or spans[i][1] <= x.start:
+            return False
+        return len(x.value.split()) < 2 or [(e.start, e.end) for e in illnesses(x.value)] == [(0, len(x.value))]   # "Parkinson Karim Haddad" is also somebody
 
     own, parts = [], []
     for x in found:

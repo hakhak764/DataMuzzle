@@ -475,3 +475,5 @@ def test_illnesses_in_codes_at_the_gateway(monkeypatch):
     assert detect_coded(text) == []
     monkeypatch.setenv("HIDE_ILLNESS", "1")
     assert [(e.type, read_codes(e.value)[0]) for e in detect_coded(text)] == [("ILLNESS", "dépression sévère")]
+    text = json.dumps({"antecedents": "RIB TN59\u00a01000\u00a06035\u00a01835\u00a09847\u00a08831"})
+    assert [e.type for e in detect_coded(text)] == ["ILLNESS", "IBAN"]   # the longer finding does not name the account
