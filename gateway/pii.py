@@ -13,6 +13,7 @@ from itertools import accumulate
 from .names import find_names_locations
 from .normalize import normalize, to_original
 from .rules.country_patterns import PATTERNS, _cnpj_ok, _cpf_ok, _fold_lookalikes, _luhn_ok  # noqa: F401  (MIT rule pack)
+from .rules.illness import find_illnesses  # MIT rule pack
 from .rules.intl_ids import find_intl_ids  # MIT rule pack
 from .rules.addresses import find_addresses
 from .rules.documents import BESIDE_A_NAME  # MIT rule pack
@@ -151,8 +152,16 @@ def _keep_older(numtext: str, spans: list[tuple[str, int, int]], older: list[tup
     return [x for n, x in enumerate(spans) if not gone[n]]
 
 
+def _on(name: str) -> bool:
+    return os.environ.get(name, "").strip().lower() not in {"", "0", "false", "no", "off", "non"}   # "oui" is a yes too
+
+
 def hide_salaries() -> bool:
-    return os.environ.get("HIDE_SALARIES", "").strip().lower() not in {"", "0", "false", "no", "off", "non"}   # "oui" is a yes too
+    return _on("HIDE_SALARIES")
+
+
+def hide_illness() -> bool:
+    return _on("HIDE_ILLNESS")
 
 
 def salaries(text: str) -> list[Entity]:
@@ -163,6 +172,16 @@ def salaries(text: str) -> list[Entity]:
     for s, e in find_salaries(_fold_digits(norm)):
         start, end = to_original(idx, s, e)
         out.append(Entity("AMOUNT", start, end, text[start:end]))
+    return out
+
+
+def illnesses(text: str) -> list[Entity]:
+    """Illnesses, operations and treatments. detect() leaves them alone unless HIDE_ILLNESS=1: an AI can't answer a medical question without them."""
+    norm, idx = normalize(text)
+    out = []
+    for s, e in find_illnesses(norm):
+        start, end = to_original(idx, s, e)
+        out.append(Entity("ILLNESS", start, end, text[start:end]))
     return out
 
 
@@ -198,6 +217,43 @@ def add_cells(text: str, found: list[Entity], cells: list[tuple[str, int, int]])
             s, k = max(s, own[k].end), k + 1
         out += [x] if s == x.start else _rest(text, x.type, s, x.end)
     return sorted(out, key=lambda x: x.start)
+
+
+def add_illnesses(text: str, found: list[Entity], cells: list[tuple[str, int, int]]) -> list[Entity]:
+    """An illness takes only what nothing else hid, so that the switch uncovers nothing: the password in "Traitement : mot de passe Tunis2026!xK" stays
+    a password, now and when it comes back alone. A name that belongs to the illness goes with it: "maladie de Parkinson"."""
+    spans = [[e.start, e.end] for e in add_cells(text, [], cells)]
+    begins = [s for s, _ in spans]
+
+    def goes_with_it(x: Entity) -> bool:
+        i = bisect_right(begins, x.end - 1) - 1
+        if x.type not in ("PER", "LOC") or i < 0 or spans[i][1] <= x.start:
+            return False
+        return len(x.value.split()) < 2 or [(e.start, e.end) for e in illnesses(x.value)] == [(0, len(x.value))]   # "Parkinson Karim Haddad" is also somebody
+
+    own, parts = [], []
+    for x in found:
+        (parts if goes_with_it(x) else own).append(x)
+    rest: list[tuple[str, int, int]] = []
+    hard, n = sorted((x.start, x.end) for x in own), 0
+    for a, b in spans:
+        while n < len(hard) and hard[n][1] <= a:
+            n += 1
+        k, s = n, a
+        while k < len(hard) and hard[k][0] < b:
+            rest += _between(text, s, hard[k][0])
+            s, k = max(s, hard[k][1]), k + 1
+        rest += _between(text, s, b) if s > a else [("ILLNESS", a, b)]
+    return sorted(own + add_cells(text, parts, rest), key=lambda x: x.start)
+
+
+def _between(text: str, s: int, e: int) -> list[tuple[str, int, int]]:
+    """What is left of an illness beside another value. A backslash stays with the letter behind it: "\\u00e9pilepsie", "asthme\\""."""
+    while s < e and text[s] in " \t\r\n,،;:.()/\"'-–":
+        s += 1
+    while e > s and text[e - 1] in " \t\r\n,،;:.()/\"'-–\\":
+        e -= 1
+    return [("ILLNESS", s, e)] if any(c.isalnum() for c in text[s:e]) else []
 
 
 _CODE_LETTERS = re.compile(r"(?<![^\W_])(?!(?:TEL|GSM|FAX|MOB|CIN|CNI|NIN|ID|NO|USD|EUR|TND|SAR|AED|MAD|DZD)\Z)[A-Z]{1,3}\Z")
@@ -279,6 +335,7 @@ def _with_addresses(text: str, spans: list[tuple[str, int, int, bool]], addresse
 def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: list[str] | None = None, tables: bool = True,
            _depth: int = 0, amounts: bool = True, addresses: bool = True) -> list[Entity]:
     """tables: also read the cells under a title such as "password" (rules/tables.py). Off for a caller that reads its tables itself.
+    amounts: off for a caller that adds what HIDE_SALARIES and HIDE_ILLNESS ask for itself.
     addresses: off for a caller that leaves places readable: an address can hold the name of a person, who then gets no tag of their own."""
     norm, idx = normalize(text)
     norm = _fold_digits(norm)
@@ -370,8 +427,11 @@ def detect(text: str, use_llm: bool = False, use_presidio: bool = False, terms: 
             found = add_cells(text, found, message_spans(text, "full", [(x.type, x.start, x.end) for x in found]))
         except ValueError:
             found.append(Entity("UNVERIFIED", 0, 0, ""))   # fail closed: a table too large to check
-    if amounts and hide_salaries():
-        found = add_amounts(text, found, [ent("AMOUNT", s, e) for s, e in find_salaries(norm)])
+    if amounts:
+        if hide_illness():
+            found = add_illnesses(text, found, [("ILLNESS", x.start, x.end) for x in illnesses(text)])
+        if hide_salaries():
+            found = add_amounts(text, found, [ent("AMOUNT", s, e) for s, e in find_salaries(norm)])
     return sorted(found, key=lambda x: x.start)
 
 

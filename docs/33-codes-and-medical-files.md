@@ -60,7 +60,7 @@ One older mistake went with it: "حي" (a quarter) was also read at the end of "
 - **Words we don't know**, above all in dialects: "الكود سيكري", "الموديباس", "نومرو الدوسي".
 - **A code in words**: "four eight one two".
 - **A medical number without its label**, or in a table under a title that doesn't say what it is.
-- **An illness** is not hidden at all. "He has diabetes" stays readable, as before.
+- **An illness** stays readable ("He has diabetes") unless you turn on `HIDE_ILLNESS` ([docs/35](35-illness.md)).
 
 ## What it costs
 

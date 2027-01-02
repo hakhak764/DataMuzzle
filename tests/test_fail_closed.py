@@ -441,3 +441,39 @@ def test_a_value_from_a_file_in_another_encoding(tmp_path, monkeypatch):
         masked = v.mask(text)[0]
     with core.open_vault("s") as v:
         assert masked == "password=[DM_SECRET_1]\nbuild ok" and v.restore(masked)[0] == text
+
+
+# --- HIDE_ILLNESS=1, along each of these ways
+
+@pytest.mark.parametrize("command, output, ill", [
+    ("tail -1 patients.csv", "Adam Benali;51;vertiges depuis mars;Sfax\n", "vertiges depuis mars"),
+    ("grep -n Martin *.csv", "2:Lea Martin;34;syndrome de Zellig;Lyon\n", "syndrome de Zellig"),
+    ("python x.py", "ValueError: patient 7 souffre d'une hépatite C\nExit code 1\n", "hépatite C"),
+    ("cat a.json", json.dumps({"note": "Il souffre d'une dépression sévère"}), "d\\u00e9pression"),
+    ("cat b.json", json.dumps({"التشخيص": "داء السكري من النوع الثاني"}), "\\u0627\\u0644\\u0633\\u0643\\u0631\\u064a"),
+    ("curl x", "<p>Ma s&oelig;ur souffre d'&eacute;pilepsie.</p>", "pilepsie"),
+])
+def test_illnesses_when_asked(hook, tmp_path, command, output, ill):
+    (tmp_path / "patients.csv").write_text("Nom;Âge;Diagnostic;Ville\nLea Martin;34;syndrome de Zellig;Lyon\nAdam Benali;51;vertiges depuis mars;Sfax\n", encoding="utf-8")
+    event = _tool({"stdout": output}, tool_input={"command": command}, cwd=tmp_path)
+    assert "DM_ILLNESS" not in json.dumps(hook(event)[1])   # off unless asked
+    masked = _output(hook(event, HIDE_ILLNESS="1")[1])["stdout"]
+    assert ill not in masked and "[DM_ILLNESS_1]" in masked, masked
+
+
+def test_illnesses_in_a_file_named_with_at(hook, tmp_path):
+    (tmp_path / "note.txt").write_text("Mon fils est asthmatique et suit un traitement.", encoding="utf-8")
+    event = {"hook_event_name": "UserPromptSubmit", "session_id": "s", "prompt": "résume @note.txt", "cwd": str(tmp_path)}
+    assert hook(event)[1] is None
+    answer = hook(event, HIDE_ILLNESS="1")[1]
+    assert answer["decision"] == "block" and "asthmatique" not in answer["reason"]
+
+
+def test_illnesses_in_codes_at_the_gateway(monkeypatch):
+    text = json.dumps({"note": "Il souffre d'une dépression sévère"})
+    monkeypatch.delenv("HIDE_ILLNESS", raising=False)
+    assert detect_coded(text) == []
+    monkeypatch.setenv("HIDE_ILLNESS", "1")
+    assert [(e.type, read_codes(e.value)[0]) for e in detect_coded(text)] == [("ILLNESS", "dépression sévère")]
+    text = json.dumps({"antecedents": "RIB TN59\u00a01000\u00a06035\u00a01835\u00a09847\u00a08831"})
+    assert [e.type for e in detect_coded(text)] == ["ILLNESS", "IBAN"]   # the longer finding does not name the account

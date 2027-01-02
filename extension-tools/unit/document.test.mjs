@@ -49,6 +49,14 @@ test("the sheet of a bank: customer numbers, family papers and balances; the boo
   for (const books of ["Compte|Intitulé|Débit|Crédit|Solde\n411002|Loyer|350.5|350.5|0", "Compte|Débit|Crédit|Solde du compte\n411002|350.5||350.5", "Date|Commande|N° client|Total\n01/02/2026|1200|411|45.5",
     "رقم الحساب|اسم الحساب|مدين|دائن|رصيد الحساب\n1101|الصندوق|5000|3200|1800", "Compte|Libellé|Solde du compte\n411000|Clients|12500.5", "Article|Stock|Solde disponible\nVis 4mm|1200|800", "Produit|CIF|FOB\nAcier|125000|118000"]) assert.equal(await hide(table(books)), books);
 });
+test("the user can hide what people suffer from: a column, a form, a sentence", async () => {
+  const on = (t) => hide(table(t), undefined, { categories: { illness: true } }).then((s) => s.replace(/\[(\w+)_KQT\d+\]/g, "[$1]"));
+  const sheet = "Nom|Diagnostic|Jours\nTrabelsi Mehdi|vertiges|5\nSous-total||5\nBen Salah Nejla|tympan percé|3";
+  assert.equal(await on(sheet), "Nom|Diagnostic|Jours\n[NAME]|[ILLNESS]|5\nSous-total||5\n[NAME]|[ILLNESS]|3");
+  assert.equal(await hide(table(sheet)), "Nom|Diagnostic|Jours\n[NAME_KQT1]|vertiges|5\nSous-total||5\n[NAME_KQT2]|tympan percé|3");
+  assert.equal(await on("Patient|Trabelsi Mehdi\nDiagnostic|vertiges\nTraitement en cours|Levothyrox 50"), "Patient|[NAME]\nDiagnostic|[ILLNESS]\nTraitement en cours|[ILLNESS]");
+  assert.equal(await on("Il souffre d'une hépatite C depuis 2019."), "Il souffre d'une [ILLNESS] depuis 2019.");
+});
 test("the user can hide what people earn: columns, rows, and the lines of a payslip", async () => {
   const on = (t) => hide(table(t), undefined, { categories: { salary: true } }).then((s) => s.replace(/\[(\w+)_KQT\d+\]/g, "[$1]"));
   assert.equal(await on("Matricule|Nom|Salaire brut|Net à payer\n1001|Trabelsi Mehdi|1850.5|1520\nTotal||2950.5|2500.65"), "Matricule|Nom|Salaire brut|Net à payer\n1001|[NAME]|[AMOUNT]|[AMOUNT]\nTotal||[AMOUNT]|[AMOUNT]");

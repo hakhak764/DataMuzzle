@@ -1050,6 +1050,37 @@ def test_salaries_are_hidden_when_asked(monkeypatch):
         assert not [v for v in ("1450", "140.408", "1190") if v in out], out
 
 
+def test_illnesses_are_hidden_when_asked(monkeypatch):
+    text = "Mme Ines Mabrouk souffre d'une hépatite C."
+    monkeypatch.delenv("HIDE_ILLNESS", raising=False)
+    assert "hépatite C" in one("mask_text", text=text)[1]
+    monkeypatch.setenv("HIDE_ILLNESS", "1")
+    for profile in ("full", "dev"):
+        out = one("mask_text", config={"profile": profile}, text=text + '\nNom\tDiagnostic\nSana\tvertiges\n{"note": "elle a un diab\\u00e8te"}')[1]
+        assert "_ILLNESS_" in out and not [v for v in ("patite", "vertiges", "diab") if v in out], out
+
+
+def test_a_secret_in_a_medical_field_keeps_its_kind(monkeypatch):
+    """The session looks for a password in later texts, and not for an illness."""
+    monkeypatch.setenv("HIDE_ILLNESS", "1")
+    text = "Dossier du patient 12\nTraitement : mot de passe Tunis2026!xK"
+    for profile in ("full", "dev"):
+        spans = anyio.run(detector.find, [text], profile)[0].spans
+        assert {"ILLNESS", "SECRET"} <= {kind for kind, _, _ in spans} and "Tunis2026!xK" in {text[s:e] for kind, s, e in spans if kind == "SECRET"}, spans
+        later, = anyio.run(detector.find, ["connexion avec Tunis2026!xK"], profile, [(kind, text[s:e]) for kind, s, e in spans])
+        assert [kind for kind, _, _ in later.spans] == ["SECRET"]
+        known, = anyio.run(detector.find, ["Ticket\tTraitement en cours\n7\tDoliprane Tunis2026!xK"], profile, [("SECRET", "Tunis2026!xK")])
+        assert [kind for kind, _, _ in known.spans] == ["ILLNESS", "SECRET"]
+
+
+def test_an_illness_in_a_table_inside_json_ends_with_its_string(monkeypatch):
+    monkeypatch.setenv("HIDE_ILLNESS", "1")
+    text = json.dumps({"csv": "Nom;Allergies\nIda;lait", "to": "billing queue", "note": "RAS\nhépatite C"})
+    for profile in ("full", "dev"):
+        out = one("mask_text", config={"profile": profile}, text=text)[1]
+        assert "lait" not in out and "patite" not in out and "billing queue" in out, out
+
+
 def test_an_amount_beside_a_known_number_uncovers_nothing(monkeypatch):
     text = "Facture\nTuiles : 1 200,000\nReste 11 450,750\n\nBonjour,\nVoici le devis.\nMerci.\n\nRIB : 08 006 0123456789012 34\n\nVirements de salaire novembre :\nRim Bouzid 08 006 0123456789012 34 535,000 DT\nSalaire : 1 200,000, prime 450,750"
     hidden = []

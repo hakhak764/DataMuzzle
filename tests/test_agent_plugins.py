@@ -5,6 +5,7 @@ import os
 import stat
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -84,6 +85,74 @@ def test_salaries_are_masked_when_asked(monkeypatch):
         for e in core.find(table, prof):
             shown[e.start:e.end] = "x" * (e.end - e.start)
         assert not [c for c in shown if c.isdigit()], "".join(shown)
+
+
+def test_illnesses_are_masked_when_asked(monkeypatch, state):
+    text = "Mme Ines Mabrouk souffre d'une hépatite C.\nstroke: 2px\nNom;Diagnostic\nKarim Haddad;vertiges"
+    monkeypatch.delenv("HIDE_ILLNESS", raising=False)
+    before = core.find(text, "dev")
+    assert "ILLNESS" not in {e.type for e in before}
+    monkeypatch.setenv("HIDE_ILLNESS", "1")
+    for prof in ("dev", "full"):
+        assert [e.value for e in core.find(text, prof) if e.type == "ILLNESS"] == ["hépatite C", "vertiges"]
+    with core.open_vault("ill") as v:
+        shown, _ = v.mask("Il a un diabète. Le diabète se soigne.", "dev")
+        assert shown == "Il a un [DM_ILLNESS_1]. Le [DM_ILLNESS_1] se soigne." and v.restore(shown)[0] == "Il a un diabète. Le diabète se soigne."
+        assert v.mask(shown, "dev") == (shown, 0)
+        assert v.mask("Patient : Ali\nDiagnostic : [DM_ILLNESS_1]", "dev")[0].endswith("Diagnostic : [DM_ILLNESS_1]")
+        assert v.mask("<path stroke='red'/> le sucre", "dev")[1] == 0   # nothing of it is looked for in the rest of the session
+
+
+def test_a_secret_in_a_medical_field_is_still_looked_for(monkeypatch, state):
+    """Hidden as an illness, the password would show as soon as it comes back alone."""
+    monkeypatch.setenv("HIDE_ILLNESS", "1")
+    with core.open_vault("ill2") as v:
+        shown, _ = v.mask("Dossier du patient 12\nTraitement : mot de passe Tunis2026!xK\nDiagnostic : suivi tel 98 452 117 le soir", "dev")
+        assert shown.count("[DM_ILLNESS_") == 3 and "[DM_SECRET_1]" in shown and "[DM_PHONE_1]" in shown
+        assert v.mask("connexion avec Tunis2026!xK puis 98 452 117", "dev")[0] == "connexion avec [DM_SECRET_1] puis [DM_PHONE_1]"
+
+
+def test_a_password_that_is_known_stays_one_in_a_medical_field(monkeypatch, state):
+    monkeypatch.setenv("HIDE_ILLNESS", "1")
+    with core.open_vault("ill4") as v:
+        v.mask("mot de passe : Soleil2026x!\nCIN : 07654321", "dev")
+        assert v.mask("Nom;Traitement\nIda;Doliprane Soleil2026x!\nEva;voir 07654321", "dev")[0] == (
+            "Nom;Traitement\nIda;[DM_ILLNESS_1] [DM_SECRET_1]\nEva;[DM_ILLNESS_2] [DM_NATID_1]")
+
+
+def test_json_stays_json(monkeypatch, state):
+    """The n of "\\n" is no part of the next word, and a table in one string does not reach into the next."""
+    monkeypatch.setenv("HIDE_ILLNESS", "1")
+    for value in ({"note": "RAS\nhépatite C\trhinite", "to": "billing"}, {"csv": "Nom;Allergies\nIda;lait", "to": "billing queue", "n": 3}, {"antecedents": 'dit "asthme"\net "toux"', "to": "x"}):
+        for text in (json.dumps(value), json.dumps(value, ensure_ascii=False), json.dumps({"body": json.dumps(value)})):
+            with core.open_vault("ill5") as v:
+                shown, n = v.mask(text, "dev")
+                assert n and json.loads(shown) and v.restore(shown)[0] == text
+                assert "billing" in shown or "billing" not in text
+
+
+def test_long_lists_in_a_record_take_no_time(monkeypatch, state):
+    """Each item had the whole record beside it: 15 KB took 46 seconds."""
+    monkeypatch.setenv("HIDE_ILLNESS", "1")
+    record = {**{f"f{i}": f"texte libre {i} " * 20 for i in range(40)}, "allergies": [f"chose {i}" for i in range(200)]}
+    with core.open_vault("ill6") as v:
+        started = time.perf_counter()
+        shown, n = core.mask_value(record, v, "dev")
+        assert time.perf_counter() - started < 15 and n == 200 and shown["allergies"][199] == "[DM_ILLNESS_200]"
+
+
+def test_a_list_under_a_medical_title(monkeypatch, state):
+    """What a database tool answers: no title stands over an item of a list."""
+    record = {"ref": "A17", "allergies": ["kiwi fruit", "latex gloves"], "tags": ["new", "urgent"]}
+    monkeypatch.delenv("HIDE_ILLNESS", raising=False)
+    with core.open_vault("ill3") as v:
+        assert core.mask_value(record, v, "dev") == (record, 0)
+    monkeypatch.setenv("HIDE_ILLNESS", "1")
+    with core.open_vault("ill3") as v:
+        for value in (record, [record, {"ref": "A18", "allergies": []}]):
+            shown, n = core.mask_value(value, v, "dev")
+            first = shown if isinstance(shown, dict) else shown[0]
+            assert n == 2 and first == {**record, "allergies": ["[DM_ILLNESS_1]", "[DM_ILLNESS_2]"]}
 
 
 def test_salaries_of_a_table_that_is_json(monkeypatch, state):

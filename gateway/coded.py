@@ -7,7 +7,7 @@ original what it finds in either.
 import html
 import re
 
-from .pii import Entity, detect
+from .pii import Entity, add_illnesses, detect
 
 _CODE = re.compile(
     r"(?P<json>(?<!\\)\\+u(?:[dD][89abAB][0-9a-fA-F]{2}\\+u[dD][c-fC-F][0-9a-fA-F]{2}|[0-9a-fA-F]{4}))"   # \u0645, and the two halves of an emoji
@@ -101,4 +101,8 @@ def detect_coded(text: str, use_llm: bool = False, *args, find=detect, **kwargs)
     for e in find(plain, use_llm, *args, **kwargs):
         s, t = (starts[e.start], ends[e.end - 1]) if e.start < e.end else (0, 0)
         found.append(Entity(e.type, s, t, text[s:t]))
-    return join(text, find(text, False, *args, **kwargs), found)
+    first = find(text, False, *args, **kwargs)
+    ill = [(e.type, e.start, e.end) for e in first + found if e.type == "ILLNESS"]   # last, as in detect(): an IBAN in codes stays an IBAN
+    if not ill:
+        return join(text, first, found)
+    return add_illnesses(text, join(text, [e for e in first if e.type != "ILLNESS"], [e for e in found if e.type != "ILLNESS"]), ill)

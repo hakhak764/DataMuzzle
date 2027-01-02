@@ -113,8 +113,8 @@ Known limits:
 - **Rare names get through.** Read your message before you send it; that is what the underlines are for. French surnames in capitals
   are found beside a common first name (LEFEBVRE Julien), after a word about pay (la paie de MARTIN, 421000 MARTIN), or in a column or
   list of them, not alone in a sentence. A first name without a surname gets through.
-- **Illness, pregnancy, a garnished salary** and the like are not values, and nothing warns you about them. With the name hidden the
-  site still reads them.
+- **Illness and pregnancy go out as they are** unless you turn on "Illness or treatment" ([docs/35](35-illness.md)); about one in five still passes then. A garnished salary
+  and the like are not values, and nothing warns you about them. With the name hidden the site still reads them.
 - **Tables are read by their column titles.** Under a title such as Password, Phone, "Mot de passe" or "رقم الهاتف" every cell is hidden,
   whether the columns are split by tabs, commas, semicolons, `|` or a run of spaces. Without a title row, or with columns one space
   apart, only the usual rules apply, and a password that is a plain word stays visible.
@@ -128,6 +128,7 @@ Known limits:
   endings while you type.
 - **Salaries stay visible** unless you turn that on in the settings, because the AI can't check or add up amounts it doesn't see. With it on,
   about nine amounts in ten were hidden on three reviewers' new texts ([docs/29](29-salaries.md)).
+- **Illnesses and treatments stay visible** unless you turn that on too, because the AI can't answer a medical question without them ([docs/35](35-illness.md)).
 - **Cities and countries stay visible** unless you turn that on: "restaurants in Tunis" has to stay a useful question. A small
   town can still be taken for a name. Street addresses are hidden when they have a number and a usual kind of street.
 - **Files** have limits of their own, [below](#files). Upload buttons that use the newer file-picker API can't be watched.

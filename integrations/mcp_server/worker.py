@@ -21,7 +21,7 @@ sys.path[:0] = [str(HERE / "_core" if (HERE / "_core").is_dir() else HERE.parent
 
 from gateway.injection import injection_suspected  # noqa: E402
 from gateway.names import AR_TITLES, LAT_TITLES  # noqa: E402
-from gateway.pii import Entity, add_amounts, detect, hide_salaries, salaries  # noqa: E402
+from gateway.pii import Entity, add_amounts, add_illnesses, detect, hide_illness, hide_salaries, illnesses, salaries  # noqa: E402
 from gateway.rules.escapes import ESCAPE, unescape  # noqa: E402
 from gateway.rules.tables import table_spans  # noqa: E402
 from gateway.secrets import load_terms  # noqa: E402
@@ -130,18 +130,18 @@ def find(text: str, profile: str, terms: list[str]) -> list[Span]:
                         if t - s < OVERLAP and ((s == 0 and splits_a_word(a)) or (t == len(part) and splits_a_word(b))):
                             continue
                         spans.append((e.type, a + s, a + t))
-    return spans + (_amounts(text) if hide_salaries() else [])
+    return spans + (_whole(text, salaries) if hide_salaries() else []) + (_whole(text, illnesses) if hide_illness() else [])
 
 
-def _amounts(text: str) -> list[Span]:
-    """What people earn, read in the whole text: the title of the column can stand a thousand rows above."""
+def _whole(text: str, read) -> list[Span]:
+    """What people earn or suffer from, read in the whole text: the title of the column can stand a thousand rows above."""
     spans, escapes = [], list(ESCAPE.finditer(text))
     begins = [m.start() for m in escapes]
     for reading, starts, ends in [(text, None, None)] + ([unescape(text)] if escapes else []):
-        for e in salaries(reading):
+        for e in read(reading):
             whole = (starts[e.start], ends[e.end - 1]) if starts else _whole_escapes(escapes, begins, e.start, e.end)
             if whole is not None:
-                spans.append(("AMOUNT", *whole))
+                spans.append((e.type, *whole))
     return spans
 
 
@@ -167,16 +167,31 @@ def _paid(text: str, hidden: list[Span], amounts: list[Span]) -> list[Span]:
     return [("AMOUNT", *whole) for whole in left if whole is not None]
 
 
+def _ill(text: str, hidden: list[Span], ill: list[Span]) -> list[Span]:
+    """Both, where an illness takes what nothing else hid."""
+    if not ill:
+        return hidden
+    escapes = list(ESCAPE.finditer(text))
+    begins = [m.start() for m in escapes]
+    out = []
+    for x in add_illnesses(text, [Entity(k, s, e, text[s:e]) for k, s, e in hidden], ill):
+        whole = _whole_escapes(escapes, begins, x.start, x.end) if x.type == "ILLNESS" else (x.start, x.end)
+        if whole is not None:
+            out.append((x.type, *whole))
+    return out
+
+
 def spread(text: str, spans: list[Span], known: list[tuple[str, str]]) -> list[Span]:
     """Join the spans, and add the other places where a recognised value appears without the words that gave it away.
 
     known: values already recognised in other texts of the session.
     """
-    own = merge([x for x in spans if x[0] != "AMOUNT"])
+    hard, ill = merge([x for x in spans if x[0] not in ("AMOUNT", "ILLNESS")]), [x for x in spans if x[0] == "ILLNESS"]
+    own = _ill(text, hard, ill)
     paid = _paid(text, own, [x for x in spans if x[0] == "AMOUNT"])
     values, on_one_line = {}, {}
-    seen = [*known, *((k, text[s:e]) for k, s, e in spans if k != "AMOUNT"), *((k, text[s:e]) for k, s, e in paid)]
-    for kind, value in sorted(seen, key=lambda x: x[0] != "AMOUNT"):   # amounts first: a CIN that also stood in a row of pay stays a CIN
+    seen = [*known, *((k, text[s:e]) for k, s, e in spans if k not in ("AMOUNT", "ILLNESS")), *((k, text[s:e]) for k, s, e in own + paid if k in ("AMOUNT", "ILLNESS"))]
+    for kind, value in sorted(seen, key=lambda x: x[0] not in ("AMOUNT", "ILLNESS")):   # these first: a CIN that also stood in a row of pay stays a CIN
         value = value.rstrip('\\"')   # as it stands in JSON: hiding the closing quote elsewhere would break that file
         if distinctive(kind, value) and not re.search(r"[\r\n]", value):
             values[value] = kind
@@ -193,20 +208,20 @@ def spread(text: str, spans: list[Span], known: list[tuple[str, str]]) -> list[S
     def fits(s: int, e: int) -> bool:
         i = max(0, bisect.bisect_right(begins, s) - 1)
         while i < len(own) and own[i][1] < e:
-            if own[i][2] > s and not (s <= own[i][1] and own[i][2] <= e):
+            if own[i][2] > s and not (s <= own[i][1] and own[i][2] <= e) and not (own[i][0] == "ILLNESS" and own[i][1] <= s and e <= own[i][2]):
                 return False
             i += 1
         return True
 
     more = [x for x in more if fits(x[1], x[2])]
-    own = merge(own + [x for x in more if x[0] != "AMOUNT"])
+    own = _ill(text, merge(hard + [x for x in more if x[0] not in ("AMOUNT", "ILLNESS")]), ill + [x for x in more if x[0] == "ILLNESS"])
     own += _paid(text, own, paid + [x for x in more if x[0] == "AMOUNT"])
     return around_placeholders(text, sorted(own, key=lambda x: x[1]), _PLACEHOLDER)
 
 
 def check(text: str, profile: str, terms: list[str], known: list[tuple[str, str]]) -> list[Span]:
     found = find(text, profile, terms)
-    return spread(text, found + table_spans(text, profile, found), known)
+    return spread(text, found + table_spans(text, profile, [x for x in found if x[0] != "ILLNESS"]), known)
 
 
 def handle(request: dict) -> dict:
